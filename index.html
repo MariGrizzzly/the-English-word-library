@@ -216,7 +216,7 @@ header{position:relative;padding:8px 12px}.header-inner{display:flex;flex-direct
 @media(min-width:1000px){main:has(.desk-scene){padding-top:16px}.desk-scene{padding:18px 22px 24px;gap:17px 22px;grid-template-columns:minmax(155px,.82fr) minmax(0,2.4fr) minmax(165px,.85fr)}.desk-lesson{min-height:270px;transform:none}.desk-lesson .leaf{padding:20px 20px 30px}.desk-lesson .lesson-title{font-size:clamp(28px,3vw,40px);margin:14px 0 8px}.desk-lesson .left-leaf .ornament{margin:8px 0;font-size:24px}.desk-lesson .left-leaf p{margin:9px 0}.desk-lesson .lesson-count{padding:10px 0;margin:12px 0}.desk-lesson .right-leaf p{margin:10px 0}.desk-lesson button{padding:12px 8px}.desk-incoming,.desk-club{padding:15px 13px}.desk-incoming h2,.desk-club h2{font-size:23px;margin:6px 0 10px}.desk-incoming button,.desk-club button{padding:10px 6px;margin-top:8px;font-size:13px}.desk-club .club-line{padding:6px 0}.desk-incoming button+button{margin-top:5px}.desk-incoming{transform:rotate(-1.2deg)}.desk-club{transform:rotate(1.2deg)}}
 @media(max-width:999px){.desk-scene .desk-head{flex-wrap:wrap;gap:10px}.desk-date{font-size:17px}.desk-scene .desk-progress-strip{width:100%;justify-content:space-between}.desk-stat{padding:3px 12px;flex-wrap:wrap;gap:4px}.desk-goal-track{left:12px;right:12px}.desk-stat strong{font-size:22px}}
 @media(max-width:550px){.desk-scene .desk-head{padding-bottom:10px}.desk-scene .desk-progress-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 12px;align-items:center}.desk-stat{display:flex;flex-direction:column;align-items:flex-start;gap:3px;white-space:normal;padding:0 8px;min-width:0}.desk-stat:first-child{padding-left:0;position:relative}.desk-stat:first-child strong{padding-left:16px}.desk-star{position:absolute;top:0;left:0;font-size:13px}.desk-stat strong{font-size:20px}.desk-stat>span:not(.desk-star):not(.desk-goal-track){font-size:10px}.desk-stat-goal{padding-bottom:5px}.desk-goal-track{left:8px;right:8px;bottom:0}.desk-progress-arrow{font-size:13px;margin:0}.desk-bottom{gap:12px}.desk-bottom .error-volume,.desk-bottom .desk-games{min-height:100px;padding:12px 10px 12px 18px;transform:none}.desk-bottom .error-volume strong,.desk-bottom .desk-games strong{font-size:18px}.desk-bottom small{font-size:9px}.desk-bottom span{font-size:12px}}
-</style>
+ .context-first-card{gap:10px!important;padding:20px!important}.context-first-card .card-flip-area,.context-first-card .card-flip-caption{background:transparent!important;color:#294438;box-shadow:none!important;border:0;padding:8px;transform:none!important;width:100%;border-radius:0}.context-first-card .card-flip-caption{color:#786d56;font-size:13px;border-top:1px solid #d8cbb2;margin-top:8px}.context-first-card #cardContext{width:100%}.context-first-card .context-sentence{font-size:clamp(20px,3vw,30px);margin:7px 0 10px}.word-added-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;background:#294438;color:#fff4db;border:1px solid #bba67b;padding:12px 20px;box-shadow:0 6px 20px #0003;border-radius:6px;max-width:calc(100vw - 32px);width:max-content;text-align:center}.word-added-toast[hidden]{display:none}.daily-hint{text-align:center;margin:10px 0}.daily-hint .hint-trigger{font-size:13px;padding:6px 10px;border-bottom:1px dashed #aa9875;border-radius:0;background:transparent;box-shadow:none}.hint-note{font-size:15px;color:#756b59;padding:5px}.feedback .context-token{color:inherit;text-decoration:underline;text-decoration-color:#9caa90;text-underline-offset:3px}.context-token{min-height:0!important;min-width:0!important}.context-first-card .context-token{padding:0!important}.exercise-page .context-token{display:inline!important;width:auto!important}.exercise-page .context-token:hover{cursor:pointer}</style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23243f32%22%2F%3E%3Cpath%20d%3D%22M32%2017Q21%2010%208%2015v34q13-5%2024%202%2011-7%2024-2V15q-13-5-24%202Z%22%20fill%3D%22%23f3e7ca%22%20stroke%3D%22%23bca06a%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M32%2017v34M14%2023l12%202m-12%205%2012%202m12-7%2012-2m-12%209%2012-2%22%20stroke%3D%22%239b8150%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M44%2013v13l4-3%204%203V13%22%20fill%3D%22%23a44d42%22%2F%3E%3C%2Fsvg%3E"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script></head>
 <body class="library-locked">
 <header>
@@ -608,7 +608,7 @@ function showDaily(){
  else if(t.stage==='intro'){title='Запоминаем';html='<button class="study-card" id="introCard" onclick="flipIntro()"><span class="study-term">'+esc(w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>'}
  else if(t.stage==='recognize'){title='Выбери перевод';const seen=new Set([norm(w.ru)]);const others=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const k=norm(x.ru);if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);html='<div class="prompt">'+esc(w.en)+'</div><div class="options">'+shuffle([w,...others]).map(x=>'<button class="alt" onclick="dailyAnswer('+ (x.id===w.id)+')">'+esc(x.ru)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>'}
  else{title=t.stage==='support'?'Восстанови слово':'Напиши по-английски';html='<div class="prompt">'+esc(w.ru)+'</div>'+(t.stage==='support'?'<p class="prompt-sub">'+esc([...w.en].map((c,i)=>i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</p>':'')+'<input id="dailyResponse" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ответ по-английски" onkeydown="if(event.key===\'Enter\')checkDaily()"><div class="page-actions"><button onclick="checkDaily()">Проверить</button><button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>'}
- m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+title+'</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div><p><button class="ghost exit-daily" onclick="go(\'home\')">Сохранить закладку и выйти</button></p>'+pageFoot(d.attempts+1)+'</article></div>';
+ m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+title+'</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div>'+pageFoot(d.attempts+1)+'</article></div>';
 }
 const originalHome=renderHome;
 renderHome=function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.setAttribute('onclick','startDaily()');b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}m.querySelector('.desk-lesson .ink-link')?.remove();const right=m.querySelector('.desk-lesson .right-leaf');if(right){const counts=right.querySelector('.lesson-count');const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent='Осталось сегодня: '+remaining.length+' из '+state.words.length+' в словаре';}const club=m.querySelector('.desk-club .club-line');if(club)club.innerHTML='Ты<b>'+mastered().length+' / '+state.words.length+'</b><small>Освоено во всём словаре</small>';};
@@ -837,7 +837,7 @@ const contextBaseDaily=showDaily;showDaily=function(){
  if(page!=='daily'||daily?.queue[0]?.stage!=='context'){contextBaseDaily();return}
  const w=dailyWord(),d=daily;if(!w?.example||w.example.split('___').length!==2){d.queue[0].stage='support';contextBaseDaily();return}
  clearTimeout(advanceTimer);d.locked=false;persistDaily();
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Значение в контексте</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div><p class="prompt-sub">Напиши перевод выделенного слова</p><div class="context-sentence">'+clickableSentence(w)+'</div><p class="context-hint">Незнакомое слово? Нажми на него.</p><div id="lookupPanel" aria-live="polite"></div><input id="dailyResponse" autocomplete="off" placeholder="Ответ по-русски" onkeydown="if(event.key===\'Enter\'&&!event.isComposing)checkDaily()"><div class="page-actions"><button onclick="checkDaily()">Проверить</button><button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div><div id="feedback" aria-live="polite"></div><p><button class="ghost exit-daily" onclick="go(\'home\')">Сохранить закладку и выйти</button></p></article></div>';focusAnswer();
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Значение в контексте</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div><p class="prompt-sub">Напиши перевод выделенного слова</p><div class="context-sentence">'+clickableSentence(w)+'</div><div id="lookupPanel" aria-live="polite"></div><input id="dailyResponse" autocomplete="off" placeholder="Ответ по-русски" onkeydown="if(event.key===\'Enter\'&&!event.isComposing)checkDaily()"><div class="page-actions"><button onclick="checkDaily()">Проверить</button><button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div><div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();
 };
 function ruKey(t){return norm(t).replace(/[.,!?;:]+$/,'').replace(/\s+/g,' ')}
 const contextBaseCheck=checkDaily;checkDaily=async function(){
@@ -851,8 +851,8 @@ const contextBaseCheck=checkDaily;checkDaily=async function(){
  try{const g=await libraryAI('grade',{question:'В этом английском предложении '+contextSentence+' переведи только '+w.en+' на русский. Допустимые значения: '+w.ru+'. Оцени только смысл слова, принимай падежи и синонимы.',answer:input.value});if(page!=='daily'||daily?.queue[0]!==t||cloudUser?.id!==uid)return;daily.locked=false;dailyAnswer(g.correct===true)}catch(e){if(page==='daily'&&daily?.queue[0]===t&&cloudUser?.id===uid){daily.locked=false;input.disabled=false;$('feedback').innerHTML='<div class="feedback">Не удалось проверить синоним. Словарный перевод: '+esc(w.ru)+'</div><button class="alt" onclick="dailyAnswer(true)">Мой перевод совпадает по смыслу</button><button class="ghost" onclick="dailyAnswer(false)">Повторить слово</button>'}}
 };
 let lookupDraft=null;
-async function lookupContext(word){
- const panel=$('lookupPanel');if(!panel||daily.locked)return;const request=++lookupToken,uid=cloudUser?.id,sentence=contextSentence;
+async function lookupContext(word,sentenceOverride){
+ const panel=$('lookupPanel');if(!panel)return;const request=++lookupToken,uid=cloudUser?.id,sentence=sentenceOverride||contextSentence;
  lookupDraft=null;panel.innerHTML='<div class="lookup-card">Ищем значение '+esc(word)+'… <button class="ghost" onclick="closeLookup()">Закрыть</button></div>';
  try{
  const existing=state.words.find(w=>answerKey(w.en)===answerKey(word));
@@ -870,7 +870,7 @@ async function addLookupWord(){
  const ru=$('lookupTranslation')?.value.trim();if(!ru)return;const existing=state.words.find(w=>answerKey(w.en)===answerKey(item.en));if(existing){panel.textContent='Уже в общей библиотеке';return}
  const w={id:makeWordId(),en:item.en,ru,theme:item.theme||'Новые поступления',sources:['Контекстное упражнение: '+item.sentence],notes:'',example:typeof item.example==='string'&&item.example.split('___').length===2?item.example:'',level:0,due:0,correct:0,wrong:0};
  state.words.push(w);save();lookupDraft=null;panel.textContent='Сохраняем…';
- try{await flushCloud();if($('lookupPanel')===panel&&cloudUser?.id===uid)panel.innerHTML='<div class="lookup-card">✓ Добавлено в общий словарь <button class="ghost" onclick="closeLookup()">Закрыть</button></div>'}catch(e){if($('lookupPanel')===panel)panel.textContent='Сохранено локально. Облачная синхронизация: '+e.message}
+ try{await flushCloud();if(cloudUser?.id===uid){if($('lookupPanel')===panel)panel.replaceChildren();showWordAddedToast(w.en)}}catch(e){if($('lookupPanel')===panel)panel.textContent='Сохранено локально. Облачная синхронизация: '+e.message}
 }
 
 
@@ -878,7 +878,7 @@ async function addLookupWord(){
 const LESSON_CAP=24, NEW_CAP=5;
 let exerciseBank=new Map(),bankOwner='',bankLoading=false,bankGeneration=false,bankMessage='';
 function bankKey(w){return answerKey(w.en)+'|'+norm(w.ru)+'|v2'}
-function bankData(w){const b=exerciseBank.get(w.id);return b?.word_key===bankKey(w)?b.data:null}
+function bankData(w){const b=exerciseBank.get(w.id);if(b?.word_key!==bankKey(w))return null;const data={...b.data};if(!validContrast(data.contrast,w.en))data.contrast=[];if(data.similar&&!safeSimilar(data.similar,w.en))delete data.similar;return data}
 function cleanBank(raw){
  const b={},txt=(v,n=420)=>typeof v==='string'&&v.trim()&&v.length<=n?v.trim():'',blank=v=>{const t=txt(v,600);return t&&t.split('___').length===2?t:''};
  b.contexts=Array.isArray(raw.contexts)?[...new Set(raw.contexts.map(blank).filter(Boolean))].slice(0,3):[];
@@ -991,7 +991,7 @@ const dailyLabels={intro:'Знакомство',recognize:'Выбери пере
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
 function taskContext(t,w,showWord){
  const p=t.example.split('___');contextSentence=p.join(showWord?w.en:'[пропуск]');
- return '<div class="context-sentence">'+tokenMarkup(p[0])+(showWord?'<strong class="context-target">'+esc(w.en)+'</strong>':'<strong class="context-target">____</strong>')+tokenMarkup(p[1])+'</div><p class="context-hint">Незнакомое слово? Нажми на него.</p><div id="lookupPanel" aria-live="polite"></div>';
+ return '<div class="context-sentence">'+tokenMarkup(p[0])+(showWord?'<strong class="context-target">'+esc(w.en)+'</strong>':'<strong class="context-target">____</strong>')+tokenMarkup(p[1])+'</div><div id="lookupPanel" aria-live="polite"></div>';
 }
 function lessonInput(placeholder='Ответ по-английски'){return '<form onsubmit="event.preventDefault();checkDaily()"><input id="dailyResponse" maxlength="400" autocomplete="off" placeholder="'+esc(placeholder)+'"><div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>'}
 function showLessonEnd(){
@@ -1019,7 +1019,7 @@ showDaily=function(){
  }else{
  html='<div class="prompt">'+esc(w.ru)+'</div>'+(stage==='support'?'<p class="prompt-sub">'+esc([...w.en].map((c,i)=>i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</p>':'')+lessonInput();
  }
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(d.attempts+1,d.limit)+' / '+Math.min(d.attempts+d.queue.length,d.limit)+' заданий</small></div><div class="progress"><i style="width:'+100*d.attempts/Math.max(1,d.attempts+d.queue.length)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div><p><button class="ghost exit-daily" onclick="go(\'home\')">Сохранить закладку и выйти</button></p></article></div>';
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(d.attempts+1,d.limit)+' / '+Math.min(d.attempts+d.queue.length,d.limit)+' заданий</small></div><div class="progress"><i style="width:'+100*d.attempts/Math.max(1,d.attempts+d.queue.length)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
  focusAnswer();
 };
 function playDailyWord(){try{const u=new SpeechSynthesisUtterance(dailyWord().en);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){$('feedback').textContent='Озвучка недоступна. Можно пропустить.'}}
@@ -1038,7 +1038,7 @@ function finishAdaptive(ok,feedback=''){
  if(ok===false&&t.kind==='review'&&d.attempts+d.queue.length<d.limit)d.queue.push({id:w.id,kind:'retry'});
  if(!d.queue.some(x=>x.id===w.id)){
  const success=rec.correct>0&&ok===true;
- if(success){w.level=rec.errors?Math.max(1,w.level||0):Math.min(6,(w.level||0)+1);w.confidence=2;w.due=Date.now()+(rec.errors?1:[0,1,3,7,14,30,90][w.level])*86400000;d.done.push(w.id)}
+ if(success){w.level=rec.errors?Math.max(1,w.level||0):Math.min(6,(w.level||0)+1);w.confidence=2;w.due=Date.now()+((rec.errors||rec.assisted)?1:[0,1,3,7,14,30,90][w.level])*86400000;d.done.push(w.id)}
  else{w.level=Math.max(0,(w.level||0)-1);w.confidence=1;w.due=Date.now()+86400000;d.deferred.push(w.id)}
  }
  save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
@@ -1286,6 +1286,79 @@ previewPack=async function(i,scroll=true){
  if(request===packRequest&&page==='packs'&&selectedPack===i)drawRenewablePack(i,rows,false,rows.length<10?'Часть слов уже есть в словаре. Можно пополнить подборку ещё раз.':'');
  }catch(e){if(request===packRequest&&page==='packs'&&selectedPack===i)drawRenewablePack(i,rows,false,'Не удалось пополнить набор: '+e.message)}
  finally{packGenerating=false}
+};
+
+
+/* Context-first cards and contextual help. */
+function containsTerm(sentence,term){
+ const hay=' '+answerKey(sentence).replace(/[^a-z0-9 -]/g,' ')+' ',needle=' '+answerKey(term).replace(/[^a-z0-9 -]/g,' ')+' ';
+ return hay.replace(/\s+/g,' ').includes(needle.replace(/\s+/g,' '));
+}
+function validContrast(pair,term){return Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string'&&containsTerm(x,term))&&answerKey(pair[0])!==answerKey(pair[1])}
+function safeSimilar(item,term){
+ if(!item||typeof item.other!=='string'||typeof item.prompt!=='string'||typeof item.explanation!=='string')return false;
+ // These synonyms overlap in meaning; the cached absolute distinction is false.
+ const pair=[answerKey(term),answerKey(item.other)].sort().join('|');
+ return pair!=='connected|related';
+}
+let wordToastTimer;
+function showWordAddedToast(en){
+ let toast=$('wordAddedToast');if(!toast){toast=document.createElement('div');toast.id='wordAddedToast';toast.className='word-added-toast';toast.setAttribute('role','status');document.body.appendChild(toast)}
+ toast.textContent='✓ '+en+' — добавлено в общий словарь';toast.hidden=false;clearTimeout(wordToastTimer);wordToastTimer=setTimeout(()=>{toast.hidden=true},2600)
+}
+function lookupFromText(button){lookupContext(button.dataset.word,button.dataset.sentence)}
+function linkedEnglish(text,sentence=text){
+ return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(sentence)+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
+}
+function feedbackMarkup(text){
+ // Keep the original text, but let the learner look up English vocabulary in it.
+ return String(text).split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(String(text).slice(0,500))+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
+}
+const previousAdaptiveView=showDaily;
+showDaily=function(){
+ const t=daily?.queue[0],w=t&&dailyWord();
+ if(page==='daily'&&w&&t.stage==='contrast'&&(!Array.isArray(t.choices)||!validContrast(t.choices.map(x=>x.text),w.en))){delete t.stage;delete t.choices;delete t.explanation}
+ if(page==='daily'&&w&&t.stage==='similar'&&(!t.choices?.every(x=>safeSimilar({other:x.text,prompt:t.example,explanation:t.explanation},w.en)))){delete t.stage;delete t.choices;delete t.explanation;delete t.example}
+ previousAdaptiveView();
+ if(page!=='daily'||!daily?.queue.length)return;
+ const task=daily.queue[0],word=dailyWord();
+ if(!word)return;
+ if(task.stage==='intro'||task.stage==='reversecard'){
+ if(!task.example)task.example=lessonContext(word,task);
+ const card=$('introCard');if(card){
+ card.outerHTML='<div class="study-card context-first-card" id="introCard" data-back="0"><button class="card-flip-area" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(word.en)+'</span></button><div id="cardContext">'+(task.example?taskContext(task,word,true):'')+'</div><button class="card-flip-caption" onclick="flipAdaptiveCard()">Перевернуть карточку ↻</button></div>';
+ }
+ }
+ if(['cloze','story','dialogue'].includes(task.stage)){
+ const form=$('dailyResponse')?.closest('form');
+ if(form)form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Подсказка</button><div id="dailyHintText" aria-live="polite"></div></div>');
+ }
+ if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
+};
+flipAdaptiveCard=function(){
+ const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||daily.locked)return;
+ const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.querySelector('.study-term').textContent=back?w.en:w.ru;
+ b.querySelector('.card-flip-caption').textContent=back?'Перевернуть карточку ↻':'Вернуться к слову ↻';
+ const actions=$('introActions');
+ if(!back)actions.innerHTML=(t.association?'<p class="prompt-sub">'+esc(t.association)+'</p>':'')+(t.kind==='intro'?'<button onclick="finishIntro()">Продолжить</button>':'<div class="page-actions"><button onclick="dailyAnswer(true)">Знала</button><button class="alt" onclick="dailyAnswer(false)">Не помню</button></div>');
+ else actions.replaceChildren();
+};
+function revealLessonHint(){
+ const t=daily?.queue[0],w=t&&dailyWord(),el=$('dailyHintText');if(!el||!w||daily.locked)return;
+ t.hintLevel=Math.min(2,(t.hintLevel||0)+1);const mask=w.en.split(' ').map(part=>part.length<=1?part:part[0]+'·'.repeat(part.length-1)).join(' ');
+ el.innerHTML='<div class="hint-note">'+esc(w.ru)+(t.hintLevel===2?' · '+esc(mask):'')+'</div>';
+ const button=document.querySelector('.hint-trigger');if(button){button.textContent='Показать первые буквы';button.disabled=t.hintLevel===2}
+ persistDaily();focusAnswer();
+}
+const adaptiveFinishBeforeFeedback=finishAdaptive;
+finishAdaptive=function(ok,feedback=''){
+ const t=daily?.queue[0],w=t&&dailyWord();
+ // A hinted answer remains useful practice, but does not extend the review interval as far.
+ if(t?.hintLevel&&ok===true&&w){const rec=lessonRecord(w);rec.assisted=true}
+ adaptiveFinishBeforeFeedback(ok,feedback);
+ if(!t||!w)return;
+ const f=$('feedback'),box=f?.querySelector('.feedback');
+ if(box&&box.textContent){const txt=box.textContent;box.innerHTML=feedbackMarkup(txt);contextSentence=txt.slice(0,500);if(!$('lookupPanel'))f.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>')}
 };
 
 render();
