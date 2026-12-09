@@ -197,7 +197,7 @@ body{background:#30251c}header{background:#192a23;border-bottom:1px solid #aa956
 .catalog-top{grid-template-columns:1fr 1.6fr auto;align-items:center}
 .feedback.error{background:#f4e3dc;color:#802e22;border:1px solid #d5afa0}.feedback.ok{background:#e5eee4;color:#244b35}
 @media(max-width:720px){.catalog-top{grid-template-columns:1fr 1fr}.catalog-top button{grid-column:1/-1;justify-self:start}}
-.study-card{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:25px;width:100%;min-height:235px;margin:20px auto;background:#fffaf0;color:#243f32;border:1px solid #cbbd9e;border-radius:8px;box-shadow:3px 4px 0 #e5dac4,0 10px 24px #46351e18;padding:24px}.study-term{font:clamp(28px,5vw,48px) Georgia,serif;overflow-wrap:anywhere;max-width:100%}.study-caption{font-size:13px;color:#776b55}.feedback.typo{background:#f5e9c9;color:#75521b;border:1px solid #d5bd85}#introActions{text-align:center;margin:15px 0}.study-card[data-back="1"]{background:#f0eadc}</style>
+.study-card{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:25px;width:100%;min-height:235px;margin:20px auto;background:#fffaf0;color:#243f32;border:1px solid #cbbd9e;border-radius:8px;box-shadow:3px 4px 0 #e5dac4,0 10px 24px #46351e18;padding:24px}.study-term{font:clamp(28px,5vw,48px) Georgia,serif;overflow-wrap:anywhere;max-width:100%}.study-caption{font-size:13px;color:#776b55}.feedback.typo{background:#f5e9c9;color:#75521b;border:1px solid #d5bd85}#introActions{text-align:center;margin:15px 0}.study-card[data-back="1"]{background:#f0eadc}.letter-bank,.tile-answer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}.tile-answer{min-height:58px;border-bottom:1px solid #cbbd9e;padding:12px;font:26px Georgia,serif;white-space:pre-wrap}.letter-tile{min-width:42px;padding:10px}.letter-tile:disabled{opacity:.3}.bingo-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bingo-cell{min-height:72px;overflow-wrap:anywhere;padding:10px}.bingo-cell[data-marked="yes"]{background:#dce7d9;color:#30563c;opacity:1}#marathonClock{font-variant-numeric:tabular-nums;color:#244b35}@media(max-width:500px){.bingo-board{grid-template-columns:repeat(2,minmax(0,1fr))}} </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23243f32%22%2F%3E%3Cpath%20d%3D%22M32%2017Q21%2010%208%2015v34q13-5%2024%202%2011-7%2024-2V15q-13-5-24%202Z%22%20fill%3D%22%23f3e7ca%22%20stroke%3D%22%23bca06a%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M32%2017v34M14%2023l12%202m-12%205%2012%202m12-7%2012-2m-12%209%2012-2%22%20stroke%3D%22%239b8150%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M44%2013v13l4-3%204%203V13%22%20fill%3D%22%23a44d42%22%2F%3E%3C%2Fsvg%3E"></head>
 <body>
 <header>
@@ -606,6 +606,39 @@ const baseDailyView=showDaily;showDaily=function(){baseDailyView();focusAnswer()
 const baseExerciseView=showExercise;showExercise=function(){baseExerciseView();focusAnswer();if(!session)return;const s=session;if(s.mode===0||s.mode===1){const w=s.ws[s.i];if(w){const p=document.querySelector('.exercise-page .prompt');if(p){p.outerHTML='<button class="study-card" onclick="reveal()"><span class="study-term">'+esc(s.mode===0?w.en:w.ru)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button>';const b=document.querySelector('.exercise-page button[onclick="reveal()"]:not(.study-card)');b?.remove()}}}};
 reveal=function(){if(!session||session.answered)return;const w=session.ws[session.i],b=document.querySelector('.study-card');if(!b)return;const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.innerHTML='<span class="study-term">'+esc((session.mode===0)!==back?w.ru:w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span>';$('feedback').innerHTML='<div class="page-actions"><button class="alt" onclick="answer(false)">Не помню</button><button onclick="answer(true)">Знаю</button></div>'};
 function pairSide(id,left){if(!session||session.mode!==4)return;if(left){session.chosen=id;document.querySelectorAll('[data-left]').forEach(e=>e.style.opacity=Number(e.dataset.left)===id?'0.55':'1');return}if(session.chosen!==null)pair(id)}
+
+
+let marathonTimer=null;
+function stopMarathon(){if(marathonTimer!==null){clearInterval(marathonTimer);marathonTimer=null}}
+const previousGo=go;go=function(p){stopMarathon();previousGo(p)};
+const previousStart=start;start=function(mode,scope){stopMarathon();if(mode===7&&(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')){alert('В этом браузере озвучка недоступна. Выбери другое упражнение.');return}previousStart(mode,scope)};
+const exerciseView=showExercise;
+showExercise=function(){
+ stopMarathon();
+ if(!session)return;
+ const s=session;
+ if(s.mode===8&&s.i<s.ws.length){showBingo();return}
+ exerciseView();
+ if(s.i>=s.ws.length)return;
+ const w=s.ws[s.i];
+ if(s.mode===5){const input=$('response');if(input){
+ const letters=shuffle(Array.from(w.en));s.tiles=letters;s.selectedTiles=[];
+ const prompt=document.querySelector('.exercise-page .prompt');if(prompt)prompt.textContent=w.ru;
+ input.insertAdjacentHTML('beforebegin','<div id="letterAnswer" class="tile-answer" aria-live="polite"></div><div id="letterBank" class="letter-bank"></div><div class="page-actions"><button class="alt" onclick="undoLetter()">Убрать последнюю</button><button class="alt" onclick="resetLetters()">Очистить</button></div>');
+ input.hidden=true;renderLetterBank();
+ }}
+ if(s.mode===6){const prompt=document.querySelector('.exercise-page .prompt');if(prompt){let index=0;prompt.textContent=Array.from(w.en).map(c=>/[a-z]/i.test(c)?(++index%3===2||index===1?'_':c):c).join('');prompt.insertAdjacentHTML('afterend','<p class="prompt-sub">'+esc(w.ru)+'</p>')}}
+ if(s.mode===9&&s.i<s.ws.length&&Date.now()-s.started<60000){const head=document.querySelector('.exercise-header');if(head){head.insertAdjacentHTML('beforeend','<strong id="marathonClock" role="timer"></strong>');const tick=()=>{if(session!==s||page!=='train'){stopMarathon();return}const left=Math.max(0,Math.ceil((60000-(Date.now()-s.started))/1000));const el=$('marathonClock');if(el)el.textContent=left+' сек.';if(!left){clearTimeout(advanceTimer);stopMarathon();s.i=s.ws.length;showExercise()}};tick();if(s.i<s.ws.length)marathonTimer=setInterval(tick,200)}}
+};
+function renderLetterBank(){const s=session;if(!s||!s.tiles)return;const value=s.selectedTiles.map(i=>s.tiles[i]).join('');$('response').value=value;$('letterAnswer').textContent=value||'Собери слово';$('letterBank').innerHTML=s.tiles.map((c,i)=>'<button class="alt letter-tile" '+(s.selectedTiles.includes(i)?'disabled':'')+' onclick="pickLetter('+i+')">'+esc(c===' '?'␣':c)+'</button>').join('')}
+function pickLetter(i){if(!session||session.answered||session.selectedTiles.includes(i))return;session.selectedTiles.push(i);renderLetterBank()}
+function undoLetter(){if(!session||session.answered)return;session.selectedTiles.pop();renderLetterBank()}
+function resetLetters(){if(!session||session.answered)return;session.selectedTiles=[];renderLetterBank()}
+const previousCheck=check;check=function(){if(session?.mode===5){if(!session.selectedTiles?.length||session.answered)return;const w=session.ws[session.i];answer(answerKey($('response').value)===answerKey(w.en));return}previousCheck()};
+function showBingo(){const s=session,m=$('main');if(!s.bingo){s.ws=s.ws.slice(0,9);s.bingo=shuffle(s.ws);s.marked=[]}const w=s.ws[s.i];const cells=s.bingo.map(x=>'<button class="alt bingo-cell" '+(s.marked.includes(x.id)?'disabled data-marked="yes"':'')+' onclick="bingoPick('+x.id+')">'+esc(x.en)+'</button>').join('');m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Словесное лото</small><small>'+s.marked.length+' / '+s.ws.length+'</small></div><div class="progress"><i style="width:'+100*s.marked.length/s.ws.length+'%"></i></div><div class="prompt">'+esc(w.ru)+'</div><p class="prompt-sub">Найди английское слово и заполни поле</p><div class="bingo-board">'+cells+'</div><div id="feedback" aria-live="polite"></div><p><button class="ghost" onclick="go(\'train\')">Закрыть главу</button></p></article></div>'}
+function bingoPick(id){const s=session;if(!s||s.mode!==8||s.answered||s.marked.includes(id))return;const w=s.ws[s.i];if(id===w.id)s.marked.push(id);else {s.answered=true;record(w,false);$('feedback').innerHTML='<div class="feedback error">Ошибка. Правильный ответ: <b>'+esc(w.en)+'</b></div><button class="alt" onclick="retryBingo()">Попробовать снова</button>';return}answer(true)}
+function retryBingo(){if(session?.mode===8){session.answered=false;showExercise()}}
+const baseAnswer=answer;answer=function(ok){if(!session||session.answered)return;if(session.mode===9&&Date.now()-session.started>=60000){session.i=session.ws.length;showExercise();return}baseAnswer(ok);document.querySelectorAll('.exercise-page .options button,.exercise-page .bingo-board button,.exercise-page .letter-bank button,.exercise-page input').forEach(e=>e.disabled=true)};
 
 render();
 </script>
