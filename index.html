@@ -198,7 +198,7 @@ body{background:#30251c}header{background:#192a23;border-bottom:1px solid #aa956
 .feedback.error{background:#f4e3dc;color:#802e22;border:1px solid #d5afa0}.feedback.ok{background:#e5eee4;color:#244b35}
 @media(max-width:720px){.catalog-top{grid-template-columns:1fr 1fr}.catalog-top button{grid-column:1/-1;justify-self:start}}
 </style>
-</head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23243f32%22%2F%3E%3Cpath%20d%3D%22M32%2017Q21%2010%208%2015v34q13-5%2024%202%2011-7%2024-2V15q-13-5-24%202Z%22%20fill%3D%22%23f3e7ca%22%20stroke%3D%22%23bca06a%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M32%2017v34M14%2023l12%202m-12%205%2012%202m12-7%2012-2m-12%209%2012-2%22%20stroke%3D%22%239b8150%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M44%2013v13l4-3%204%203V13%22%20fill%3D%22%23a44d42%22%2F%3E%3C%2Fsvg%3E"></head>
 <body>
 <header>
   <div class="header-inner">
@@ -296,7 +296,7 @@ function render(){
 function renderHome(m){
  const t=themes(), pending=due(), fresh=pending.filter(w=>!w.correct&&!w.wrong).length, repeats=pending.length-fresh, errors=state.words.filter(w=>w.wrong).length, latest=sources().slice(-1)[0];
  m.innerHTML=`<section class="desk-scene"><div class="desk-head"><h1>Мой читальный стол</h1><small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></div>
- <section class="open-book desk-lesson"><article class="leaf left-leaf"><div class="eyebrow">THE DAILY EDITION</div><h1 class="lesson-title">Твой урок<br>на сегодня</h1><div class="ornament">❧</div><p style="font:italic 17px Georgia;color:#756348">Every word opens a new world.</p><div class="folio">01</div></article><article class="leaf right-leaf"><div class="ribbon"></div><div class="eyebrow">ГЛАВА ДНЯ</div><div class="lesson-count"><div><b>${fresh}</b><small>Новых слов</small></div><div><b>${repeats}</b><small>На повторение</small></div></div><p>${pending.length?'Слов сегодня: '+pending.length:'На сегодня всё повторено'}</p><button onclick="start(2,'${pending.length?'due':'all'}')">${pending.length?'Начать урок':'Повторить ещё'} →</button><button class="ink-link" onclick="go('train')">Выбрать упражнение</button><div class="folio">02</div></article></section>
+ <section class="open-book desk-lesson"><article class="leaf left-leaf"><div class="eyebrow">THE DAILY EDITION</div><h1 class="lesson-title">Твой урок<br>на сегодня</h1><div class="ornament">❧</div><p style="font:italic 17px Georgia;color:#756348">Every word opens a new world.</p><div class="folio">01</div></article><article class="leaf right-leaf"><div class="ribbon"></div><div class="eyebrow">ГЛАВА ДНЯ</div><div class="lesson-count"><div><b>${fresh}</b><small>Новых слов</small></div><div><b>${repeats}</b><small>На повторение</small></div></div><p>${pending.length?'Слов сегодня: '+pending.length:'На сегодня всё повторено'}</p><button onclick="startDaily()">${pending.length?'Начать урок':'Повторить ещё'} →</button><button class="ink-link" onclick="go('train')">Выбрать упражнение</button><div class="folio">02</div></article></section>
  <aside class="desk-incoming"><div class="eyebrow">ACCESSIONS</div><h2>Новые поступления</h2><small>Последний источник</small><p style="font:19px Georgia;margin:7px 0">${esc(latest||'Пока нет слов')}</p><small>${latest?state.words.filter(w=>w.sources.includes(latest)).length+' слов':''}</small><button onclick="go('words');document.getElementById('bulk').focus()">+ Добавить слова</button></aside>
  <aside class="desk-club"><div class="eyebrow">READING CLUB</div><h2>Книжный клуб</h2><div class="club-line">Ты<b>${mastered().length} / ${state.words.length}</b><small>слов освоено</small></div><div class="club-line">Сестра<b>—</b><small>Нет подключения</small></div><button onclick="go('club')">Открыть клуб →</button></aside>
  <div class="desk-bottom"><button class="error-volume" onclick="openErrors()"><small>THE SECOND CHANCE</small><strong>Книга ошибок</strong><span>${errors} слов</span></button><article class="desk-slip"><h3>Читательский формуляр</h3><div class="ledger"><span>Книг<b>${t.length}</b></span><span>Слов<b>${state.words.length}</b></span><span>Освоено<b>${mastered().length}</b></span></div><button onclick="go('stats')">Мой прогресс →</button></article><button class="desk-games" onclick="go('train')"><small>THE PRACTICE COLLECTION</small><strong>Игровые книги</strong><span>12 механик</span></button></div></section>
@@ -324,7 +324,7 @@ function renderWords(m){
           <textarea id="bulk" style="margin-top:12px" placeholder="word — перевод\nanother word — перевод"></textarea>
           <div class="page-actions">
             <button class="alt" onclick="exportWords()">Экспорт CSV</button>
-            <button class="ghost" onclick="seedReset()">Сбросить к начальному уроку</button>
+            
           </div>
           <p id="msg" class="page-lead" style="margin-top:8px"></p>
         </div>
@@ -479,12 +479,7 @@ function exportWords(){
   a.click();
   URL.revokeObjectURL(a.href);
 }
-function seedReset(){
-  if(!confirm('Сбросить библиотеку к стартовому уроку?')) return;
-  localStorage.removeItem('word-library-v2');
-  localStorage.removeItem('word-library-v1');
-  location.reload();
-}
+
 function start(mode,scope){
   let ws;
   if(scope==='due') ws = due();
@@ -594,7 +589,7 @@ function showDaily(){
  m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+title+'</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div><p><button class="ghost exit-daily" onclick="go(\'home\')">Сохранить закладку и выйти</button></p>'+pageFoot(d.attempts+1)+'</article></div>';
 }
 const originalHome=renderHome;
-renderHome=function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.removeAttribute('onclick');b.onclick=startDaily;b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}const extra=m.querySelector('.desk-lesson .ink-link');if(extra)extra.remove();};
+renderHome=function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.setAttribute('onclick','startDaily()');b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}m.querySelector('.desk-lesson .ink-link')?.remove();const right=m.querySelector('.desk-lesson .right-leaf');if(right){const counts=right.querySelector('.lesson-count');const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent='Осталось сегодня: '+remaining.length+' из '+state.words.length+' в словаре';}const club=m.querySelector('.desk-club .club-line');if(club)club.innerHTML='Ты<b>'+mastered().length+' / '+state.words.length+'</b><small>Освоено во всём словаре</small>';};
 const originalGo=go;go=function(p){clearTimeout(advanceTimer);originalGo(p)};
 answer=function(ok){if(!session||session.answered)return;const current=session;session.answered=true;const w=session.ws[session.i];record(w,ok);if(ok){$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(session===current&&page==='train')next()},320)}else{$('feedback').innerHTML='<div class="feedback error">Ошибка · <b>'+esc(w.en)+'</b> — '+esc(w.ru)+'</div><button class="alt" onclick="next()">Продолжить</button>';}};
 
