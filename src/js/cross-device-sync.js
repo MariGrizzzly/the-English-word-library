@@ -1,0 +1,108 @@
+/* Cross-device progress synchronization: merge activity, never push a clean stale view. */
+let syncedSignature='',syncPending=false,personalRefreshBusy=false;
+const syncSnapshot=()=>JSON.parse(JSON.stringify({state,daily}));
+const syncSignature=x=>JSON.stringify(x);
+function mergeProgress(local,remote){
+ if(!remote?.state)return local;if(!local?.state)return remote;
+ const a=local.state,b=remote.state,history=new Map(),key=h=>[h.id,h.at,h.mode,h.ok].join('|');
+ for(const h of [...(b.history||[]),...(a.history||[])])history.set(key(h),h);
+ const all=[...history.values()].sort((x,y)=>x.at-y.at);
+ const ledger={};
+ for(const source of [b.lessonDays||{},a.lessonDays||{}])for(const [day,v] of Object.entries(source)){
+ const d=ledger[day]||(ledger[day]={fresh:[],review:[]});
+ for(const k of ['fresh','review'])d[k]=[...new Set([...d[k],...(v[k]||[])])];
+ }
+ function activity(st){const m=new Map();for(const h of st.history||[]){const d=m.get(h.id)||{at:0,correct:0,wrong:0};d.at=Math.max(d.at,h.at||0);d[h.ok?'correct':'wrong']++;m.set(h.id,d)}return m}
+ const am=activity(a),bm=activity(b),um=activity({history:all}),aw=new Map(a.words.map(w=>[w.id,w]));
+ const words=b.words.map(w=>{
+ const v=aw.get(w.id);if(!v)return w;aw.delete(w.id);
+ const x=am.get(w.id)||{},y=bm.get(w.id)||{},u=um.get(w.id)||{};
+ const latest=(x.at||0)>(y.at||0)?v:(x.at||0)<(y.at||0)?w:(v.due||0)>(w.due||0)?v:w;
+ const result={...v,...w};for(const k of ['level','due','confidence','lastMechanic','lastContext'])if(latest[k]!==undefined)result[k]=latest[k];
+ for(const k of ['correct','wrong'])result[k]=Math.max(v[k]||0,w[k]||0,(u[k]||0)+Math.max(0,(v[k]||0)-(x[k]||0),(w[k]||0)-(y[k]||0)));
+ return result;
+ });words.push(...aw.values());
+ const ad=local.daily,bd=remote.daily;
+ const chosen=!ad?bd:!bd?ad:(ad.createdAt||0)>(bd.createdAt||0)?ad:(ad.createdAt||0)<(bd.createdAt||0)?bd:(ad.attempts||0)>(bd.attempts||0)?ad:bd;
+ return {state:{...a,...b,words,history:all,lessonDays:ledger},daily:chosen||null};
+}
+function writeLocalSync(){if(!cloudUser)return;localStorage.setItem('wl-user-'+cloudUser.id,JSON.stringify(state));localStorage.setItem('wl-daily-'+cloudUser.id,JSON.stringify(daily))}
+function hasUnsyncedProgress(a,b){
+ if(!b?.state)return true;
+ const key=h=>[h.id,h.at,h.mode,h.ok].join('|'),remote=new Set((b.state.history||[]).map(key));
+ if((a.state.history||[]).some(h=>!remote.has(key(h))))return true;
+ for(const [day,v] of Object.entries(a.state.lessonDays||{}))for(const k of ['fresh','review'])if((v[k]||[]).some(id=>!b.state.lessonDays?.[day]?.[k]?.includes(id)))return true;
+ return false;
+}
+scheduleCloudSave=function(){
+ if(!cloudUser||!cloudReady)return;
+ if(syncSignature(syncSnapshot())===syncedSignature&&!syncPending)return;
+ syncPending=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud().catch(()=>{}),350);
+};
+flushCloud=function(){
+ clearTimeout(cloudTimer);if(!cloudUser||!cloudReady)return cloudBusy;
+ const user=cloudUser.id;
+ cloudBusy=cloudBusy.catch(()=>{}).then(async()=>{
+ if(cloudUser?.id!==user||!cloudReady)return;
+ const local=syncSnapshot(),signature=syncSignature(local),cid=club?.id;
+ if(!syncPending&&signature===syncedSignature)return;
+ try{
+ const rows=cid?local.state.words.map(wordRow):[],changed=rows.filter(w=>wordBaseline.get(w.word_id)!==JSON.stringify(w));
+ if(changed.length){unwrap(await cloud.from('library_words').upsert(changed));changed.forEach(w=>wordBaseline.set(w.word_id,JSON.stringify(w)))}
+ let merged=null,committed=false;
+ for(let attempt=0;attempt<3;attempt++){
+ const remote=unwrap(await cloud.from('library_state').select('data,updated_at').eq('user_id',user).maybeSingle());
+ merged=mergeProgress(local,remote?.data);
+ // Preserve explicit local catalog edits; progress fields remain merged.
+ const lm=new Map(local.state.words.map(w=>[w.id,w]));
+ for(const w of merged.state.words){const v=lm.get(w.id);if(v&&(!cid||changed.some(c=>c.word_id===w.id)))for(const k of ['en','ru','theme','sources','notes','example'])w[k]=v[k]}
+ const stamp=new Date().toISOString();
+ if(remote){const query=cloud.from('library_state').update({data:merged,updated_at:stamp}).eq('user_id',user);const result=unwrap(await (remote.updated_at?query.eq('updated_at',remote.updated_at):query.is('updated_at',null)).select('user_id'));if(result?.length){committed=true;break}}
+ else{const result=await cloud.from('library_state').insert({user_id:user,data:merged,updated_at:stamp});if(!result.error){committed=true;break}if(result.error.code!=='23505')throw result.error}
+ }
+ if(!committed)throw Error('Данные изменились на другом устройстве; повторим синхронизацию');
+ if(cloudUser?.id!==user)return;
+ if(syncSignature(syncSnapshot())===signature){
+ // Do not change the active question beneath the learner.
+ if(page!=='daily'&&!session){state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=syncSignature(syncSnapshot())}
+ else syncedSignature=signature;
+ syncPending=false;
+ }else{syncPending=true;scheduleCloudSave()}
+ if(cid)unwrap(await cloud.from('library_members').update({mastered:merged.state.words.filter(w=>w.level>=4).length,total:merged.state.words.length,updated_at:new Date().toISOString()}).eq('user_id',user));
+ statusCloud('Сохранено в облаке');
+ }catch(e){if(cloudUser?.id===user){syncPending=true;statusCloud('Не удалось синхронизировать: '+e.message);clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud().catch(()=>{}),5000)}throw e}
+ });
+ return cloudBusy;
+};
+async function refreshPersonalProgress(){
+ if(!cloudUser||!cloudReady||personalRefreshBusy||page==='daily'||session)return;
+ personalRefreshBusy=true;const user=cloudUser.id;
+ try{
+ await flushCloud();if(cloudUser?.id!==user||page==='daily'||session)return;
+ const before=syncSignature(syncSnapshot());
+ const remote=unwrap(await cloud.from('library_state').select('data').eq('user_id',user).maybeSingle());
+ if(cloudUser?.id!==user||page==='daily'||session||syncPending||syncSignature(syncSnapshot())!==before)return;
+ if(remote?.data?.state){const merged=mergeProgress(syncSnapshot(),remote.data);
+ const changed=syncSignature(merged)!==before;
+ state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=syncSignature(syncSnapshot());
+ if(changed&&['home','stats','club','account'].includes(page))render();
+ statusCloud('Синхронизировано с облаком')}
+ }catch(e){statusCloud('Не удалось обновить прогресс: '+e.message)}finally{personalRefreshBusy=false}
+}
+const accountLoadWithRecovery=loadAccount;
+loadAccount=async function(user){
+ clearTimeout(cloudTimer);syncPending=false;syncedSignature='';
+ let cached=null;try{const raw=localStorage.getItem('wl-user-'+user.id);if(raw)cached={state:JSON.parse(raw),daily:JSON.parse(localStorage.getItem('wl-daily-'+user.id)||'null')}}catch(e){}
+ await accountLoadWithRecovery(user);
+ clearTimeout(cloudTimer);if(cloudUser?.id!==user.id||!cloudReady)return;
+ const remote=syncSnapshot();syncedSignature=syncSignature(remote);syncPending=false;
+ if(cached&&hasUnsyncedProgress(cached,remote)){
+ try{localStorage.setItem('wl-recovery-'+user.id,JSON.stringify(cached))}catch(e){}
+ const merged=mergeProgress(cached,remote);state=merged.state;daily=merged.daily;writeLocalSync();syncPending=true;await flushCloud().catch(()=>{});render();
+ }else{writeLocalSync()}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(syncPending)flushCloud().catch(()=>{})}else refreshPersonalProgress()});
+window.addEventListener('focus',refreshPersonalProgress);
+window.addEventListener('online',()=>{if(syncPending)flushCloud().then(refreshPersonalProgress).catch(()=>{});else refreshPersonalProgress()});
+setInterval(()=>{if(!document.hidden){if(syncPending)flushCloud().catch(()=>{});else refreshPersonalProgress()}},15000);
+
