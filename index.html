@@ -1746,7 +1746,7 @@ showDaily=function(){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
  clearTimeout(advanceTimer);daily.locked=false;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>Перепиши правильный вариант. Позже вспомнишь его самостоятельно.</p><div class="prompt">'+esc(w.en)+'</div>'+lessonInput('Перепиши слово')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>Перепиши английское слово с экрана. Переводить его не нужно.</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
  }
  }
  ladderOldView();
@@ -1801,13 +1801,13 @@ finishAdaptive=function(ok,feedback=''){
  if(assisted)rec.assisted=true;
  let next=t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
  if(t.stage==='support'&&!ok&&rec.initialRating===2)rec.initialRating=1;
- if(t.stage==='correction'&&ok!==true)next='correction';
+ if(t.stage==='correction')next=ok===true?'write':null;
  if(t.stage==='correction'&&ok===true)rec.assisted=true;
  if(t.stage==='intro'&&rec.initialRating===2)rec.assisted=false;
  const independent=ok===true&&!assisted&&!neutral&&['write','cloze','dictation'].includes(t.stage);
  if(ok===null&&t.stage!=='intro')next=null;
  if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
- if(next==='correction')d.queue.unshift({id:w.id,kind:'ladder',stage:'correction'});
+ if(next==='correction')ladderQueue(d,w.id,'correction');
  else ladderQueue(d,w.id,next);
  }else if(!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,independent&&!next);
  save();persistDaily();
@@ -1823,7 +1823,7 @@ checkDaily=function(){
  if(!w||d.locked||!input?.value.trim())return;
  const value=input.value.trim(),grade=gradeText(value,w);
  if(t.stage==='correction'){
- if(grade!=='exact'){$('feedback').textContent='Перепиши правильное написание ещё раз.';input.value='';input.focus();return}
+ if(grade!=='exact'){const f=$('feedback');f.innerHTML='<div class="feedback typo">Введи английское слово: '+esc(w.en)+'. Можно пропустить и продолжить урок.</div>';input.select();input.focus();return}
  finishAdaptive(true);return;
  }
  if(grade==='typo'){t.typoNeutral=true;finishAdaptive(false,'Небольшая опечатка. Правильное написание: '+w.en+'. Исправим и повторим без подсказки.');return}
@@ -1832,7 +1832,7 @@ checkDaily=function(){
 const ladderOldAnswer=dailyAnswer;
 dailyAnswer=function(ok){
  if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
- const t=daily.queue[0];if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(false,'Правильное написание показано. Вернёмся к нему.');return}
+ const t=daily.queue[0];if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
  finishAdaptive(ok);
 };
 const ladderOldEstimate=updateLessonEstimate;
@@ -1903,6 +1903,8 @@ statusCloud=function(t){statusBeforeIndicator(t);const el=document.getElementByI
 const renderBeforeIndicator=render;
 render=function(){renderBeforeIndicator();if(!cloudReady||!cloudUser)return;const head=document.querySelector('header');if(!head)return;let el=document.getElementById('syncIndicator');if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');el.style.cssText='display:block;text-align:right;font-size:11px;padding:3px 12px;color:inherit;opacity:.85';head.appendChild(el)}el.textContent=syncPending?'Сохранение…':cloudStatus||'Облачное сохранение';};
 
+const goBeforeLessonSave=go;
+go=function(p){if(page==='daily'&&p!=='daily'&&cloudReady){persistDaily();flushCloud().catch(()=>{});}goBeforeLessonSave(p)};
 render();
 initCloud();
 </script>
