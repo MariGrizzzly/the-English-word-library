@@ -1940,7 +1940,7 @@ checkDaily=async function(){
  const buttons=[...input.closest('form').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
  $('feedback').textContent='Проверяем, подходит ли другой вариант перевода…';
  let result=null;
- try{result=await libraryAI('grade',{question:'Russian-to-English translation exercise. Russian source: '+w.ru+'. Reference answer: '+w.en+'. Accept grammatically natural equivalent translations, including articles or synonyms when the Russian source does not distinguish them. Do not require the exact reference wording. Reject material changes in meaning, missing key information, or unrelated text. Return correct=true only for a valid equivalent English translation.',answer:value})}catch(e){}
+ try{result=await libraryAI('grade',{question:'Russian-to-English translation exercise. Russian source: '+w.ru+'. Reference answer: '+w.en+'. Accept grammatically natural equivalent translations, including articles or synonyms when the Russian source does not distinguish them. For a phrase whose learning target is a construction such as work in/at a place, do not penalize incidental article choice. Preserve the requested core meaning. Do not require the exact reference wording. Reject material changes in meaning, missing key information, or unrelated text. Return correct=true only for a valid equivalent English translation.',answer:value})}catch(e){}
  if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid){if(daily===d&&d.queue[0]===t)d.locked=false;return}
  d.locked=false;input.disabled=false;buttons.forEach(b=>b.disabled=false);
  if(typeof result?.correct!=='boolean'){
@@ -1948,6 +1948,49 @@ checkDaily=async function(){
  }
  if(result.correct){finishAdaptive(true,note);return}
  finishAdaptive(false,'Изучаемый вариант: '+w.en+' — '+w.ru+(typeof result.feedback==='string'&&result.feedback.trim()?'. '+result.feedback.slice(0,350):''));
+};
+
+
+/* Recall the target construction, not incidental article choice. */
+function articleEquivalent(value,target){
+ const strip=x=>gradingTokens(x).filter(t=>!['a','an','the'].includes(t)).join(' ');
+ // Require an article in both versions, so a missing required article is not silently accepted.
+ const has=x=>gradingTokens(x).some(t=>['a','an','the'].includes(t));
+ return has(value)&&has(target)&&strip(value)===strip(target);
+}
+const priorTranslationAlternative=knownTranslationAlternative;
+knownTranslationAlternative=function(value,target){return articleEquivalent(value,target)||priorTranslationAlternative(value,target)};
+function cardRatingPartial(){
+ const current=session;if(!current||current.answered||![0,1].includes(current.mode))return;
+ const w=current.ws[current.i];if(!w)return;
+ current.answered=true;
+ w.confidence=1;w.due=Date.now()+86400000;
+ state.history.push({id:w.id,ok:true,mode:current.mode,at:Date.now(),assisted:true,rating:'partial'});
+ save();
+ const card=document.querySelector('.exercise-page .study-card');if(card)card.disabled=true;
+ $('feedback').innerHTML='<div class="feedback ok">Частично вспомнила — повторим завтра. Уровень освоения не повышен.</div><button class="alt" onclick="next()">Продолжить</button>';
+}
+reveal=function(){
+ if(!session||session.answered||![0,1].includes(session.mode))return;
+ const w=session.ws[session.i],b=document.querySelector('.exercise-page .study-card');if(!w||!b)return;
+ const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';
+ b.innerHTML='<span class="study-term">'+esc((session.mode===0)!==back?w.ru:w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span>';
+ $('feedback').innerHTML=back?'':'<div class="page-actions"><button onclick="answer(true)">Знала</button><button class="alt" onclick="cardRatingPartial()">Частично</button><button class="ghost" onclick="answer(false)">Не помню</button></div>';
+};
+const catalogCheckBeforeAlternatives=check;
+check=function(){
+ const current=session,w=current?.ws[current.i],input=$('response');
+ if(current?.mode===3&&w&&input?.value.trim()&&!current.answered&&knownTranslationAlternative(input.value,w.en)){
+ answer(true);clearTimeout(advanceTimer);$('feedback').innerHTML='<div class="feedback ok">✓ Верная конструкция / альтернативный перевод. Изучаемый вариант: '+esc(w.en)+'</div><button class="alt" onclick="next()">Продолжить</button>';return;
+ }
+ return catalogCheckBeforeAlternatives();
+};
+const catalogAnswerBeforeLock=answer;
+answer=function(ok){
+ const current=session;catalogAnswerBeforeLock(ok);
+ if(current&&session===current&&current.answered){
+ const card=document.querySelector('.exercise-page .study-card');if(card)card.disabled=true;
+ }
 };
 
 render();
