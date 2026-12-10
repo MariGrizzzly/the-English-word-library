@@ -1606,7 +1606,7 @@ function hasUnsyncedProgress(a,b){
 scheduleCloudSave=function(){
  if(!cloudUser||!cloudReady)return;
  if(syncSignature(syncSnapshot())===syncedSignature&&!syncPending)return;
- syncPending=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud().catch(()=>{}),350);
+ syncPending=true;statusCloud(navigator.onLine?'Сохранение…':'Нет сети · сохранено на устройстве');clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud().catch(()=>{}),350);
 };
 flushCloud=function(){
  clearTimeout(cloudTimer);if(!cloudUser||!cloudReady)return cloudBusy;
@@ -1618,10 +1618,11 @@ flushCloud=function(){
  try{
  const rows=cid?local.state.words.map(wordRow):[],changed=rows.filter(w=>wordBaseline.get(w.word_id)!==JSON.stringify(w));
  if(changed.length){unwrap(await cloud.from('library_words').upsert(changed));changed.forEach(w=>wordBaseline.set(w.word_id,JSON.stringify(w)))}
+ await sendJournal(local,user);
  let merged=null,committed=false;
  for(let attempt=0;attempt<3;attempt++){
  const remote=unwrap(await cloud.from('library_state').select('data,updated_at').eq('user_id',user).maybeSingle());
- merged=mergeProgress(local,remote?.data);
+ merged=await readJournal(user,mergeProgress(local,remote?.data));
  // Preserve explicit local catalog edits; progress fields remain merged.
  const lm=new Map(local.state.words.map(w=>[w.id,w]));
  for(const w of merged.state.words){const v=lm.get(w.id);if(v&&(!cid||changed.some(c=>c.word_id===w.id)))for(const k of ['en','ru','theme','sources','notes','example'])w[k]=v[k]}
@@ -1651,7 +1652,8 @@ async function refreshPersonalProgress(){
  const before=syncSignature(syncSnapshot());
  const remote=unwrap(await cloud.from('library_state').select('data').eq('user_id',user).maybeSingle());
  if(cloudUser?.id!==user||page==='daily'||session||syncPending||syncSignature(syncSnapshot())!==before)return;
- if(remote?.data?.state){const merged=mergeProgress(syncSnapshot(),remote.data);
+ if(remote?.data?.state){const merged=await readJournal(user,mergeProgress(syncSnapshot(),remote.data));
+ if(cloudUser?.id!==user||syncPending||syncSignature(syncSnapshot())!==before)return;
  const changed=syncSignature(merged)!==before;
  state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=syncSignature(syncSnapshot());
  if(changed&&['home','stats','club','account'].includes(page))render();
@@ -1840,6 +1842,66 @@ updateLessonEstimate=function(n){
  if($('lessonPlanInfo'))$('lessonPlanInfo').textContent='Обычно 4 задания на новое слово, дополнительные повторения при ошибках'+(review?' · повторение включено':'');
  if($('lessonTime'))$('lessonTime').textContent='~'+Math.max(1,Math.round((value*4+review)*20/60))+' мин';
 };
+
+
+/* Durable incremental progress journal; snapshots remain for catalog/session compatibility. */
+const journalKey=h=>[h.id,h.at,h.mode,h.ok].join('|');
+let journalUser='',knownAnswers=new Set(),knownDays=new Set(),journalChannel=null,journalBusy=false;
+const dayKey=(day,kind,id)=>[day,kind,id].join('|');
+function journalRows(snapshot,user){
+ const answers=(snapshot.state.history||[]).filter(h=>!knownAnswers.has(journalKey(h))).map(h=>({user_id:user,event_key:journalKey(h),payload:h}));
+ const days=[];for(const [day,v] of Object.entries(snapshot.state.lessonDays||{}))for(const kind of ['fresh','review'])for(const id of v[kind]||[])if(!knownDays.has(dayKey(day,kind,id)))days.push({user_id:user,day,kind,word_id:id});
+ return {answers,days};
+}
+async function sendJournal(snapshot,user){
+ if(journalUser!==user){journalUser=user;knownAnswers.clear();knownDays.clear()}
+ const {answers,days}=journalRows(snapshot,user);
+ for(let i=0;i<answers.length;i+=200){const batch=answers.slice(i,i+200);unwrap(await cloud.from('library_answer_events').upsert(batch,{onConflict:'user_id,event_key',ignoreDuplicates:true}));if(cloudUser?.id!==user)return;batch.forEach(r=>knownAnswers.add(r.event_key))}
+ for(let i=0;i<days.length;i+=200){const batch=days.slice(i,i+200);unwrap(await cloud.from('library_day_events').upsert(batch,{onConflict:'user_id,day,kind,word_id',ignoreDuplicates:true}));if(cloudUser?.id!==user)return;batch.forEach(r=>knownDays.add(dayKey(r.day,r.kind,r.word_id)))}
+}
+async function readJournal(user,snapshot){
+ const history=new Map((snapshot.state.history||[]).map(h=>[journalKey(h),h]));
+ const ledger=JSON.parse(JSON.stringify(snapshot.state.lessonDays||{}));
+ for(let offset=0;;offset+=500){
+ const rows=unwrap(await cloud.from('library_answer_events').select('event_key,payload').eq('user_id',user).order('event_key').range(offset,offset+499));
+ for(const r of rows){history.set(r.event_key,r.payload);knownAnswers.add(r.event_key)}
+ if(rows.length<500)break;
+ }
+ for(let offset=0;;offset+=500){
+ const rows=unwrap(await cloud.from('library_day_events').select('day,kind,word_id').eq('user_id',user).order('day').order('kind').order('word_id').range(offset,offset+499));
+ for(const r of rows){const d=ledger[r.day]||(ledger[r.day]={fresh:[],review:[]});d[r.kind]=[...new Set([...(d[r.kind]||[]),r.word_id])];knownDays.add(dayKey(r.day,r.kind,r.word_id))}
+ if(rows.length<500)break;
+ }
+ const next={state:{...snapshot.state,history:[...history.values()].sort((a,b)=>a.at-b.at),lessonDays:ledger},daily:snapshot.daily};
+ return next;
+}
+const oldFlushJournal=flushCloud;
+flushCloud=function(){
+ if(!cloudUser||!cloudReady)return oldFlushJournal();
+ const user=cloudUser.id;
+ // Local state is retained before starting network work, including a failed upload.
+ writeLocalSync();
+ return oldFlushJournal();
+};
+const journalLoad=loadAccount;
+loadAccount=async function(user){
+ if(journalChannel){await cloud.removeChannel(journalChannel);journalChannel=null}
+ journalUser=user.id;knownAnswers.clear();knownDays.clear();
+ await journalLoad(user);
+ if(cloudUser?.id!==user.id||!cloudReady)return;
+ try{
+ const before=syncSnapshot(),hydrated=await readJournal(user.id,before);
+ if(cloudUser?.id!==user.id)return;
+ if(hasUnsyncedProgress(hydrated,before)){state=mergeProgress(syncSnapshot(),hydrated).state;writeLocalSync();syncPending=true;await flushCloud();render()}
+ }catch(e){statusCloud('Ошибка загрузки журнала: '+e.message)}
+ journalChannel=cloud.channel('personal-progress-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'library_state',filter:'user_id=eq.'+user.id},()=>{if(cloudUser?.id===user.id&&!document.hidden)refreshPersonalProgress()}).subscribe();
+};
+const journalLogout=logoutLibrary;
+logoutLibrary=async function(){await journalLogout();if(!cloudUser&&journalChannel){await cloud.removeChannel(journalChannel);journalChannel=null;knownAnswers.clear();knownDays.clear()}};
+const statusBeforeIndicator=statusCloud;
+statusCloud=function(t){statusBeforeIndicator(t);const el=document.getElementById('syncIndicator');if(el){el.textContent=t;el.title=t}};
+const renderBeforeIndicator=render;
+render=function(){renderBeforeIndicator();if(!cloudReady||!cloudUser)return;const head=document.querySelector('header');if(!head)return;let el=document.getElementById('syncIndicator');if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');el.style.cssText='display:block;text-align:right;font-size:11px;padding:3px 12px;color:inherit;opacity:.85';head.appendChild(el)}el.textContent=syncPending?'Сохранение…':cloudStatus||'Облачное сохранение';};
 
 render();
 initCloud();
