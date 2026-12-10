@@ -283,7 +283,7 @@ const save = ()=> {localStorage.setItem(cloudUser?'wl-user-'+cloudUser.id:'word-
 const shuffle = a => a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const norm = s => String(s||'').toLowerCase().trim().replace(/ё/g,'е').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'');
 const modes=['Карточки EN → RU','Карточки RU → EN','Выбор перевода','Написание слова','Соединение пар','Сборка слова','Пропущенные буквы','Диктант','Словесное лото','Марафон на время','Работа над ошибками','Пропуски в предложениях'];
-const pages={home:'Главная',words:'Каталог',train:'Тренировки',ai:'Практика с ИИ',club:'Клуб',stats:'Прогресс'};
+const pages={home:'Главная',words:'Каталог',train:'Тренировки',club:'Клуб',stats:'Прогресс'};
 const bookClasses=['green','burgundy','brown','blue'];
 function go(p){ page=p; session=null; render(); }
 function themes(){ return [...new Set(state.words.map(w=>w.theme || 'General Collection'))]; }
@@ -310,7 +310,7 @@ function render(){
   else if(page==='club') renderClub(m);
   else if(page==='account') renderAccount(m);
   else if(page==='admin') renderAdmin(m);
-  else if(page==='ai') renderAI(m);
+  else if(page==='ai'){page='home';renderHome(m);}
   else if(page==='packs') renderPacks(m);
   else renderStats(m);
   m.insertAdjacentHTML("beforeend", `<div class="foot">The English Word Library by MariNastya</div>`);
@@ -772,7 +772,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudRead
 setInterval(()=>{if(!document.hidden&&cloudReady&&club&&page==='club')syncClubView()},30000);
 
 
-let aiBusy=false,sortBusy=false,aiHistory=[],aiTopic='Свободный диалог',aiMode='chat',aiTask=null,aiFeedback='',aiError='',aiDraft='';
+let sortBusy=false;
 async function libraryAI(mode,payload){
  if(!cloudReady||!cloudUser||!club)throw Error('Для практики с ИИ необходимо вступить в клуб.');
  const user=cloudUser.id;
@@ -801,33 +801,6 @@ async function sortWordsAI(ids){
  }catch(e){sortStatus('Слова сохранены. Автосортировка: '+e.message+'. Можно повторить.')}finally{sortBusy=false}
 }
 const oldWordsAI=renderWords;renderWords=function(m){oldWordsAI(m);$('msg')?.insertAdjacentHTML('afterend','<div class="page-actions"><button class="alt" onclick="sortWordsAI(state.words.filter(w=>w.theme===&quot;Новые поступления&quot;).map(w=>w.id))">Разложить новые слова по книгам</button></div><p id="aiSortStatus" role="status">'+(sortBusy?'Распределяем слова…':'')+'</p>')};
-function aiVocabulary(n=12){const ordered=shuffle(state.words.filter(w=>w.level<4));return (ordered.length?ordered:shuffle(state.words)).slice(0,n).map(w=>({en:w.en,ru:w.ru}))}
-function aiSwitch(mode){if(aiBusy)return;aiMode=mode;aiError='';render()}
-function aiTopicChange(t){aiTopic=t;aiHistory=[];aiError='';render()}
-function renderAI(m){
- const chat=aiMode==='chat';
- let h='<section class="page ai-page"><div class="eyebrow">THE CONVERSATION ROOM</div><h1 class="page-title">Практика с ИИ</h1><div class="club-tabs"><button class="'+(chat?'':'alt')+'" onclick="aiSwitch(\'chat\')">Диалоги</button><button class="'+(!chat?'':'alt')+'" onclick="aiSwitch(\'exercise\')">Перевод предложений</button></div>';
- if(!club){m.innerHTML=h+'<p>Присоединись к клубу, чтобы использовать ИИ.</p><button onclick="go(\'club\')">Открыть клуб</button></section>';return}
- if(chat){
- h+='<label for="aiTopic">Тема разговора</label><select id="aiTopic" onchange="aiTopicChange(this.value)" '+(aiBusy?'disabled':'')+'>'+['Свободный диалог','Покупки','Работа','Путешествие','Повседневная жизнь','Повторение моих слов'].map(t=>'<option '+(aiTopic===t?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select><div class="ai-chat-log" id="aiLog" aria-live="polite">'+(aiHistory.length?aiHistory.map(x=>'<div class="ai-message '+(x.role==='user'?'mine':'tutor')+'"><small>'+ (x.role==='user'?'Ты':'DeepSeek')+'</small><div>'+esc(x.content)+'</div></div>').join(''):'<p>Напиши первое сообщение на английском или начни диалог.</p>')+(aiBusy?'<p>DeepSeek отвечает…</p>':'')+'</div><form onsubmit="event.preventDefault();sendAIChat()"><textarea id="aiMessage" maxlength="1600" placeholder="Write in English…" '+(aiBusy?'disabled':'')+'>'+esc(aiDraft)+'</textarea><div class="page-actions"><button type="submit" '+(aiBusy?'disabled':'')+'>Отправить</button><button type="button" class="alt" onclick="beginAIChat()" '+(aiBusy?'disabled':'')+'>Начать диалог</button><button type="button" class="ghost" onclick="aiTopicChange(aiTopic)" '+(aiBusy?'disabled':'')+'>Новый чат</button></div></form>';
- }else{
- h+='<p>Переводи предложения с лексикой из своей библиотеки.</p>';
- if(aiTask){h+='<div class="ai-question">'+esc(aiTask.russian)+'</div><form onsubmit="event.preventDefault();gradeAIExercise()"><textarea id="aiTranslation" maxlength="1600" placeholder="Твой перевод на английский" '+(aiBusy||aiFeedback?'disabled':'')+'>'+esc(aiTask.answer||'')+'</textarea><div class="page-actions"><button type="submit" '+(aiBusy||aiFeedback?'disabled':'')+'>Проверить</button><button type="button" class="alt" onclick="newAIExercise()" '+(aiBusy?'disabled':'')+'>Следующее предложение</button></div></form>'+(aiFeedback?'<div class="feedback ai-result">'+esc(aiFeedback)+'</div>':'');}else h+='<button onclick="newAIExercise()" '+(aiBusy?'disabled':'')+'>Получить предложение</button>';
- if(aiBusy)h+='<p role="status">Готовим ответ…</p>';
- }
- h+='<p role="status" class="ai-error">'+esc(aiError)+'</p><p class="ai-limit">До 80 запросов в день на человека. Обычные уроки без ограничений ИИ.</p></section>';m.innerHTML=h;const log=$('aiLog');if(log)log.scrollTop=log.scrollHeight;
-}
-async function sendAIChat(initial=false){if(aiBusy)return;const value=initial?'Start a conversation on this topic.':$('aiMessage')?.value.trim();if(!value)return;aiDraft=value;aiBusy=true;aiError='';const uid=cloudUser.id;const history=[...aiHistory,{role:'user',content:value}].slice(-12);if(page==='ai')render();try{const answer=await libraryAI('chat',{history,topic:aiTopic,words:aiVocabulary()});if(typeof answer!=='string')throw Error('Некорректный ответ ИИ');if(cloudUser?.id!==uid)return;aiHistory=[...history,{role:'assistant',content:answer}];aiDraft='';}catch(e){aiError=e.message}finally{aiBusy=false;if(page==='ai'&&cloudUser?.id===uid){render();$('aiMessage')?.focus()}}}
-function beginAIChat(){sendAIChat(true)}
-async function newAIExercise(){if(aiBusy)return;aiBusy=true;aiError='';const uid=cloudUser.id;if(page==='ai')render();try{const t=await libraryAI('exercise',{words:aiVocabulary(1)});if(!t||typeof t.russian!=='string'||typeof t.english!=='string')throw Error('Некорректное упражнение');if(cloudUser?.id!==uid)return;aiTask=t;aiFeedback=''}catch(e){aiError=e.message}finally{aiBusy=false;if(page==='ai'&&cloudUser?.id===uid){render();$('aiTranslation')?.focus()}}}
-async function gradeAIExercise(){if(aiBusy||!aiTask||aiFeedback)return;const answer=$('aiTranslation')?.value.trim();if(!answer)return;aiTask.answer=answer;aiBusy=true;aiError='';const uid=cloudUser.id;if(page==='ai')render();try{const g=await libraryAI('grade',{question:aiTask.russian,answer});if(cloudUser?.id!==uid)return;aiFeedback=(g.correct?'Верно. ':'Проверь перевод. ')+(g.feedback||'')+'\nВариант: '+(g.example||aiTask.english)}catch(e){aiError=e.message}finally{aiBusy=false;if(page==='ai'&&cloudUser?.id===uid)render()}}
-const clearAILogout=logoutLibrary;logoutLibrary=async function(){aiHistory=[];aiDraft='';aiTask=null;aiFeedback='';aiError='';await clearAILogout()};
-
-
-function canChat(){return !!club&&club.owner_id===cloudUser?.id}
-const previousAIView=renderAI;renderAI=function(m){if(!canChat())aiMode='exercise';previousAIView(m);if(!canChat())m.querySelector('.club-tabs button')?.remove();};
-const previousAISwitch=aiSwitch;aiSwitch=function(mode){if(mode==='chat'&&!canChat())return;previousAISwitch(mode)};
-const previousChatSend=sendAIChat;sendAIChat=function(initial){if(!canChat())return;return previousChatSend(initial)};
 let contextSentence='',lookupToken=0;
 function clickableSentence(w){
  const parts=w.example.split('___');contextSentence=parts.join(w.en);
@@ -935,12 +908,12 @@ function availableStages(w,kind){
  const b=bankData(w),context=!!(b?.contexts?.length||w.example?.split('___').length===2);
  const choices=state.words.filter(x=>x.id!==w.id&&norm(x.ru)!==norm(w.ru)).length>=2;
  if(kind==='intro')return ['intro'];
- if(kind==='recognition')return [...(choices?['recognize']:[]),...(context?['context']:[]),...(b?.contrast?.length===2?['contrast']:[]),...(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en)?['similar']:[]),'reversecard'];
+ if(kind==='recognition')return [...(choices?['recognize']:[]),...(context?['context']:[]),...(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en)?['similar']:[]),'reversecard'];
  if(kind==='retry')return [...(context?['cloze','context']:[]),...(choices?['recognize']:[]),'support','write'];
  const a=['write','support','reversecard'];
  if(context)a.push('context','cloze');
  if(b?.story)a.push('story','reading');if(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en))a.push('similar');if(b?.dialogue)a.push('dialogue');if(b?.situation)a.push('situation');
- if(b?.contrast?.length===2)a.push('contrast');if(b?.paraphrase)a.push('paraphrase');if(b?.translation)a.push('translation');
+ if(b?.paraphrase)a.push('paraphrase');if(b?.translation)a.push('translation');
  if(b)a.push('compose');if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')a.push('dictation');
  if(kind==='recall')return a.filter(x=>!['reversecard','contrast','context','similar','reading'].includes(x));
  return a;
@@ -1295,7 +1268,7 @@ function containsTerm(sentence,term){
  const hay=' '+answerKey(sentence).replace(/[^a-z0-9 -]/g,' ')+' ',needle=' '+answerKey(term).replace(/[^a-z0-9 -]/g,' ')+' ';
  return hay.replace(/\s+/g,' ').includes(needle.replace(/\s+/g,' '));
 }
-function validContrast(pair,term){return Array.isArray(pair)&&pair.length===2&&pair.every(x=>typeof x==='string'&&containsTerm(x,term))&&answerKey(pair[0])!==answerKey(pair[1])}
+function validContrast(pair,term){return false}
 function safeSimilar(item,term){
  if(!item||typeof item.other!=='string'||typeof item.prompt!=='string'||typeof item.explanation!=='string')return false;
  // These synonyms overlap in meaning; the cached absolute distinction is false.
@@ -1318,7 +1291,7 @@ function feedbackMarkup(text){
 const previousAdaptiveView=showDaily;
 showDaily=function(){
  const t=daily?.queue[0],w=t&&dailyWord();
- if(page==='daily'&&w&&t.stage==='contrast'&&(!Array.isArray(t.choices)||!validContrast(t.choices.map(x=>x.text),w.en))){delete t.stage;delete t.choices;delete t.explanation}
+ if(page==='daily'&&w&&t.stage==='contrast'){delete t.stage;delete t.choices;delete t.explanation}
  if(page==='daily'&&w&&t.stage==='similar'&&(!t.choices?.every(x=>safeSimilar({other:x.text,prompt:t.example,explanation:t.explanation},w.en)))){delete t.stage;delete t.choices;delete t.explanation;delete t.example}
  previousAdaptiveView();
  if(page!=='daily'||!daily?.queue.length)return;
@@ -1515,6 +1488,42 @@ const accessRender=render;render=function(){if(recoveryPending){entrance();retur
 const accessAccount=renderAccount;renderAccount=function(m){accessAccount(m);const exit=m.querySelector('.account-exit');if(exit)exit.insertAdjacentHTML('beforebegin','<details><summary>Изменить пароль</summary>'+newPasswordForm(false)+'</details>')};
 initCloud=async function(){checkingEntrance=true;entrance();try{if(!cloud)throw Error('Сервис аккаунтов недоступен');const data=unwrap(await cloud.auth.getSession());checkingEntrance=false;if(recoveryPending&&data.session){entrance();return}recoveryPending=false;if(data.session)await loadAccount(data.session.user);else entrance()}catch(e){checkingEntrance=false;recoveryPending=false;statusCloud('Ошибка подключения: '+e.message);entrance()}};
 if(cloud)cloud.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;checkingEntrance=false;clearTimeout(cloudTimer);entrance()}if(event==='SIGNED_OUT'){recoveryPending=false;accessMode='password';entrance()}});
+
+
+/* Regression fixes: contractions and complete sentence feedback. */
+function expandedAnswer(value){
+ const pairs={"im":"i am","youre":"you are","were":"we are","theyre":"they are","hes":"he is","shes":"she is","its":"it is","thats":"that is","whats":"what is","ive":"i have","youve":"you have","weve":"we have","theyve":"they have","ill":"i will","youll":"you will","hell":"he will","shell":"she will","well":"we will","theyll":"they will","dont":"do not","doesnt":"does not","didnt":"did not","isnt":"is not","arent":"are not","wasnt":"was not","werent":"were not","cant":"can not","cannot":"can not","couldnt":"could not","wont":"will not","wouldnt":"would not","shouldnt":"should not","havent":"have not","hasnt":"has not","hadnt":"had not","mustnt":"must not"};
+ return answerKey(value).split(' ').map(x=>pairs[x]||x).join(' ');
+}
+function equivalentAnswer(a,b){
+ if(answerKey(a)===answerKey(b))return true;
+ // Only expand when at least one spelling contains a contraction or its full form.
+ // Avoid accepting ambiguous bare words such as were, well, ill and its as contractions.
+ const ambiguous=/\b(were|well|ill|hell|shell|its)\b/i;
+ if(ambiguous.test(a)&&!/[’'ʼ]/.test(a)||ambiguous.test(b)&&!/[’'ʼ]/.test(b))return false;
+ return expandedAnswer(a)===expandedAnswer(b);
+}
+const gradeBeforeContractions=gradeText;
+gradeText=function(a,w){return equivalentAnswer(a,w.en)?'exact':gradeBeforeContractions(a,w)};
+const answerBeforeSentenceFeedback=dailyAnswer;
+dailyAnswer=async function(ok){
+ const d=daily,t=d?.queue[0],w=t&&dailyWord();
+ if(ok!==false||!w||!['translation','paraphrase','compose'].includes(t.stage))return answerBeforeSentenceFeedback(ok);
+ if(d.locked)return;
+ const known=t.stage==='translation'&&answerKey(w.en)==='whatever'&&ruKey(t.prompt)===ruKey('Возьми то, что тебе нравится.')?'Take whatever you like.':'';
+ if(known){finishAdaptive(false,'Вариант ответа: '+known);return}
+ const uid=cloudUser?.id;d.locked=true;
+ const f=$('feedback');if(f)f.textContent='Подбираем пример предложения…';
+ const q=t.stage==='translation'?'Translate into natural English using '+w.en+': '+t.prompt:t.stage==='paraphrase'?'Paraphrase using '+w.en+': '+t.prompt:'Write one natural English sentence using '+w.en+' in the sense '+w.ru;
+ let example='';
+ try{
+ const g=await libraryAI('grade',{question:q+'. Return a complete correct English sentence in example.',answer:'I do not know. Please provide the correct full English sentence.'});
+ if(typeof g?.example==='string'&&g.example.trim().split(/\s+/).length>=3&&containsTerm(g.example,w.en))example=g.example.trim();
+ }catch(e){}
+ if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
+ d.locked=false;
+ finishAdaptive(false,example?'Вариант ответа: '+example:'Не удалось получить пример целого предложения. Слово: '+w.en+' — '+w.ru);
+};
 
 render();
 initCloud();
