@@ -535,13 +535,37 @@ function start(mode,scope){
   session={mode,scope:scope||'all',ws:choosePracticeBatch(ws,mode),i:0,ok:0,answered:false,started:Date.now(),chosen:null};
   render();
 }
+function practiceEvidence(mode){
+ if([3,7,11].includes(mode))return 'independent';
+ if([5,6].includes(mode))return 'assisted';
+ if([0,1].includes(mode))return 'self-report';
+ return 'recognition';
+}
+function practiceProgress(w,ok,mode,now,alreadyPromoted=false,hadError=false){
+ const level=Math.max(0,Math.min(6,Number(w.level)||0)),due=Number(w.due)||0,day=86400000;
+ const evidence=practiceEvidence(mode);
+ let next=level,when=due,confidence=w.confidence;
+ if(ok){
+ if(evidence==='independent'&&!alreadyPromoted&&!hadError&&(level===0||due<=now)){
+ next=Math.min(6,level+1);when=now+[0,1,3,7,14,30,90][next]*day;confidence=2;
+ }else if(level===0){when=Math.min(due||now,now);confidence=1}
+ // Recognition or hints never postpone a scheduled independent review.
+ }else{
+ if(evidence==='independent'&&!hadError)next=Math.max(0,level-1);
+ when=Math.min(due||now,now);confidence=1;
+ }
+ return {level:next,due:when,confidence,evidence};
+}
 function record(w,ok){
-  w.level = ok ? Math.min(6,w.level+1) : Math.max(0,w.level-2);
-  w.due = Date.now() + ([0,1,3,7,14,30,90][w.level] * 86400000);
-  w[ok?'correct':'wrong']++;
-  state.history.push({id:w.id,ok,mode:session.mode,at:Date.now()});
-  session.ok += +ok;
-  save();
+ const now=Date.now(),mode=session.mode;
+ const today=localDay(now),history=state.history.filter(h=>h.id===w.id&&localDay(h.at)===today);
+ const promoted=history.some(h=>h.promoted===true);
+ const hadError=history.some(h=>h.ok===false&&h.mode===mode&&h.at>=session.started);
+ const before=Number(w.level)||0,p=practiceProgress(w,ok,mode,now,promoted,hadError);
+ w.level=p.level;w.due=p.due;if(p.confidence!=null)w.confidence=p.confidence;
+ w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
+ state.history.push({id:w.id,ok,mode,at:now,skill:p.evidence,assisted:p.evidence!=='independent',promoted:p.level>before,practiceRules:2});
+ session.ok+=+ok;save();
 }
 function answer(ok){
   if(session.answered) return;
@@ -1463,9 +1487,9 @@ function nextReviewLabel(w){
  return localDay(w.due)===localDay(tomorrow)?'Завтра':new Date(w.due).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 }
 renderStats=function(m){
- const groups=progressGroups(),total=state.words.length,started=progressStarted(),today=todayLearning(),ok=state.history.filter(h=>h.ok).length;
+ const groups=progressGroups(),total=state.words.length,started=progressStarted(),today=todayLearning(),graded=state.history.filter(h=>h.rating!=='partial'),ok=graded.filter(h=>h.ok).length;
  const stat=(label,value)=>'<div><strong>'+esc(String(value))+'</strong><span>'+esc(label)+'</span></div>';
- m.innerHTML='<section class="page memory-progress"><div class="eyebrow">MY LEARNING JOURNEY</div><h1 class="page-title">Мой прогресс</h1><div class="memory-overview"><div><strong>'+started+' <small>/ '+total+'</small></strong><p>слов уже в работе или освоено</p></div><div class="memory-today"><strong>'+today.total+'</strong><p>закреплено или повторено сегодня</p></div></div>'+progressBar(state.words)+'<div class="memory-stage-list">'+groups.map(g=>'<details class="memory-stage-detail" name="memory-stages"><summary class="memory-stage-row"><span class="memory-dot" style="background:'+g.color+'"></span><span class="memory-stage-name"><b>'+esc(g.label)+'</b><small>'+esc(g.description)+'</small></span><strong>'+g.words.length+'</strong><span class="memory-chevron" aria-hidden="true">›</span></summary><div class="memory-stage-content">'+(g.words.slice().sort((a,b)=>(a.due||0)-(b.due||0)).map(w=>'<div class="memory-word"><div><b>'+esc(w.en)+'</b><small>'+esc(w.ru)+'</small></div><span class="memory-next">'+esc(nextReviewLabel(w))+'</span></div>').join('')||'<p class="empty">Пока здесь нет слов.</p>')+'</div></details>').join('')+'</div><h2>Статистика занятий</h2><div class="memory-lesson-stats">'+stat('Дней подряд',today.streak)+stat('Точность',state.history.length?Math.round(ok/state.history.length*100)+'%':'—')+stat('Верных ответов',ok)+stat('Ошибок',state.history.length-ok)+'</div><h2>Прогресс по темам</h2><div class="memory-themes">'+themes().map(t=>{const words=state.words.filter(w=>(w.theme||'General Collection')===t);return '<div><div class="memory-theme-title"><b>'+esc(t)+'</b><span>'+words.filter(w=>progressStage(w)!=='new').length+' / '+words.length+' начато</span></div>'+progressBar(words)+'</div>'}).join('')+'</div><h2>Слова, которым нужно больше внимания</h2>'+ (state.words.filter(w=>w.wrong).sort((a,b)=>b.wrong-a.wrong).slice(0,8).map(w=>'<div class="memory-word"><div><b>'+esc(w.en)+'</b><small>'+esc(w.ru)+'</small></div><span>'+w.wrong+' ошибок</span><span class="memory-next">'+esc(nextReviewLabel(w))+'</span></div>').join('')||'<p>Пока нет ошибок.</p>')+'</section>';
+ m.innerHTML='<section class="page memory-progress"><div class="eyebrow">MY LEARNING JOURNEY</div><h1 class="page-title">Мой прогресс</h1><div class="memory-overview"><div><strong>'+started+' <small>/ '+total+'</small></strong><p>слов уже в работе или освоено</p></div><div class="memory-today"><strong>'+today.total+'</strong><p>закреплено или повторено сегодня</p></div></div>'+progressBar(state.words)+'<div class="memory-stage-list">'+groups.map(g=>'<details class="memory-stage-detail" name="memory-stages"><summary class="memory-stage-row"><span class="memory-dot" style="background:'+g.color+'"></span><span class="memory-stage-name"><b>'+esc(g.label)+'</b><small>'+esc(g.description)+'</small></span><strong>'+g.words.length+'</strong><span class="memory-chevron" aria-hidden="true">›</span></summary><div class="memory-stage-content">'+(g.words.slice().sort((a,b)=>(a.due||0)-(b.due||0)).map(w=>'<div class="memory-word"><div><b>'+esc(w.en)+'</b><small>'+esc(w.ru)+'</small></div><span class="memory-next">'+esc(nextReviewLabel(w))+'</span></div>').join('')||'<p class="empty">Пока здесь нет слов.</p>')+'</div></details>').join('')+'</div><h2>Статистика занятий</h2><div class="memory-lesson-stats">'+stat('Дней подряд',today.streak)+stat('Точность',graded.length?Math.round(ok/graded.length*100)+'%':'—')+stat('Верных ответов',ok)+stat('Ошибок',graded.length-ok)+'</div><h2>Прогресс по темам</h2><div class="memory-themes">'+themes().map(t=>{const words=state.words.filter(w=>(w.theme||'General Collection')===t);return '<div><div class="memory-theme-title"><b>'+esc(t)+'</b><span>'+words.filter(w=>progressStage(w)!=='new').length+' / '+words.length+' начато</span></div>'+progressBar(words)+'</div>'}).join('')+'</div><h2>Слова, которым нужно больше внимания</h2>'+ (state.words.filter(w=>w.wrong).sort((a,b)=>b.wrong-a.wrong).slice(0,8).map(w=>'<div class="memory-word"><div><b>'+esc(w.en)+'</b><small>'+esc(w.ru)+'</small></div><span>'+w.wrong+' ошибок</span><span class="memory-next">'+esc(nextReviewLabel(w))+'</span></div>').join('')||'<p>Пока нет ошибок.</p>')+'</section>';
 };
 const memoryHomeBefore=renderHome;
 renderHome=function(m){
@@ -1583,7 +1607,7 @@ function mergeProgress(local,remote){
  const d=ledger[day]||(ledger[day]={fresh:[],review:[]});
  for(const k of ['fresh','review'])d[k]=[...new Set([...d[k],...(v[k]||[])])];
  }
- function activity(st){const m=new Map();for(const h of st.history||[]){const d=m.get(h.id)||{at:0,correct:0,wrong:0};d.at=Math.max(d.at,h.at||0);d[h.ok?'correct':'wrong']++;m.set(h.id,d)}return m}
+ function activity(st){const m=new Map();for(const h of st.history||[]){const d=m.get(h.id)||{at:0,correct:0,wrong:0};d.at=Math.max(d.at,h.at||0);if(h.rating!=='partial')d[h.ok?'correct':'wrong']++;m.set(h.id,d)}return m}
  const am=activity(a),bm=activity(b),um=activity({history:all}),aw=new Map(a.words.map(w=>[w.id,w]));
  const words=b.words.map(w=>{
  const v=aw.get(w.id);if(!v)return w;aw.delete(w.id);
@@ -1965,11 +1989,11 @@ function cardRatingPartial(){
  const current=session;if(!current||current.answered||![0,1].includes(current.mode))return;
  const w=current.ws[current.i];if(!w)return;
  current.answered=true;
- w.confidence=1;w.due=Date.now()+86400000;
+ w.confidence=1;w.due=Math.min(Number(w.due)||Date.now(),Date.now());
  state.history.push({id:w.id,ok:true,mode:current.mode,at:Date.now(),assisted:true,rating:'partial'});
  save();
  const card=document.querySelector('.exercise-page .study-card');if(card)card.disabled=true;
- $('feedback').innerHTML='<div class="feedback ok">Частично вспомнила — повторим завтра. Уровень освоения не повышен.</div><button class="alt" onclick="next()">Продолжить</button>';
+ $('feedback').innerHTML='<div class="feedback ok">Частично вспомнила — слово остаётся на повторение. Уровень не повышен.</div><button class="alt" onclick="next()">Продолжить</button>';
 }
 reveal=function(){
  if(!session||session.answered||![0,1].includes(session.mode))return;
