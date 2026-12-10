@@ -1124,7 +1124,7 @@ function planSelected(words,n,reviewLimit=REVIEW_CAP){
 function showLessonPicker(){
  const pools=learningPools(),max=pools.fresh.length,review=Math.min(REVIEW_CAP,pools.review.length),today=todayLearning();
  if(!max){beginSelectedLesson(0);return}
- const recommended=Math.min(max,Math.max(1,DAILY_GOAL-today.total||10));
+ const recommended=Math.min(max,10);
  lessonSelection={max,review,count:recommended};
  page='lessonPicker';renderNav();
  $('main').innerHTML='<section class="page lesson-picker"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">Новые поступления!</h1><p>В библиотеке '+max+' новых слов, которые ты ещё не учила. Сколько хочется изучить сейчас?</p><div class="lesson-choice"><button class="alt" onclick="setLessonCount('+Math.min(max,10)+')">До 10 слов</button><button class="alt" onclick="setLessonCount('+max+')">Учить сразу все · '+max+'</button></div><label for="lessonCount">Количество новых слов</label><div class="lesson-number-row"><button class="alt" onclick="setLessonCount(lessonSelection.count-1)">−</button><input id="lessonCount" type="number" min="0" max="'+max+'" value="'+recommended+'" oninput="updateLessonEstimate(this.value)"><button class="alt" onclick="setLessonCount(lessonSelection.count+1)">+</button></div><input id="lessonRange" type="range" min="0" max="'+max+'" value="'+recommended+'" oninput="setLessonCount(this.value)"><div class="lesson-estimate"><div><strong id="lessonNew">'+recommended+'</strong><span>новых слов</span></div><div><strong>'+review+'</strong><span>на повторение</span></div><div><strong id="lessonTime">~'+estimateLesson(recommended,review)+' мин</strong><span>время урока</span></div></div><p id="lessonPlanInfo"></p><div class="page-actions"><button id="beginSelected" onclick="beginSelectedLesson(lessonSelection.count)">Начать урок</button><button class="ghost" onclick="go(\'home\')">Вернуться</button></div></section>';
@@ -1748,7 +1748,10 @@ startDaily=function(){
  }
  page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);return;
  }
- if(learningPools().fresh.length)showLessonPicker();else beginSelectedLesson(0);
+ const pools=learningPools();
+ const today=localDay(),entry=lessonLedger()[today],hasDailyToday=!!(daily?.createdAt&&localDay(daily.createdAt)===today)||!!(entry?.fresh?.length||entry?.review?.length);
+ if(!hasDailyToday){beginSelectedLesson(Math.min(10,pools.fresh.length));return}
+ if(pools.fresh.length)showLessonPicker();else beginSelectedLesson(0);
 };
 const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
@@ -2131,7 +2134,7 @@ renderStats=function(m){
 };
 
 </script>
-<script src="src/club/journal.js?v=5"></script>
+<script src="src/club/journal.js?v=6"></script>
 <script>
 render();
 initCloud();
