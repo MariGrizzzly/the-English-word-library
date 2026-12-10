@@ -236,6 +236,7 @@ header{position:relative;padding:8px 12px}.header-inner{display:flex;flex-direct
  .lesson-picker .page-actions button{min-height:46px;white-space:normal}
  .lesson-picker input{font-size:16px}
 }
+.practice-finish-actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}.practice-finish-actions button{min-height:44px}.practice-finish-progress{border-top:1px solid #cbbd9e;margin-top:24px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}.practice-finish-progress span{font-size:13px;color:#756b59}.practice-finish-progress button{font-size:13px;padding:8px 10px}.practice-finish-progress button:hover{text-decoration:underline}@media(max-width:550px){.practice-finish-actions{display:grid;grid-template-columns:1fr;gap:8px}.practice-finish-progress{flex-wrap:wrap;margin-top:18px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23243f32%22%2F%3E%3Cpath%20d%3D%22M32%2017Q21%2010%208%2015v34q13-5%2024%202%2011-7%2024-2V15q-13-5-24%202Z%22%20fill%3D%22%23f3e7ca%22%20stroke%3D%22%23bca06a%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M32%2017v34M14%2023l12%202m-12%205%2012%202m12-7%2012-2m-12%209%2012-2%22%20stroke%3D%22%239b8150%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M44%2013v13l4-3%204%203V13%22%20fill%3D%22%23a44d42%22%2F%3E%3C%2Fsvg%3E"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script></head>
 <body class="library-locked">
@@ -531,7 +532,7 @@ function start(mode,scope){
   if(mode===11) ws = ws.filter(w=>w.example && w.example.includes('___'));
   if(!ws.length){ alert('Нет подходящих слов для тренировки'); return; }
   page='train';
-  session={mode,ws:shuffle(ws).slice(0,mode===4 ? 5 : 20),i:0,ok:0,answered:false,started:Date.now(),chosen:null};
+  session={mode,scope:scope||'all',ws:choosePracticeBatch(ws,mode),i:0,ok:0,answered:false,started:Date.now(),chosen:null};
   render();
 }
 function record(w,ok){
@@ -572,7 +573,7 @@ function showExercise(){
     }
   }
   if(s.i>=s.ws.length || (s.mode===9 && Date.now()-s.started>=60000)){
-    m.innerHTML = `<div class="exercise-shell"><article class="page exercise-page"><div class="folio micro">Chapter complete</div><div class="page-body"><div class="eyebrow">Finished</div><h1 class="page-title" style="font-size:clamp(28px,4vw,44px)">Глава завершена ✧</h1><p class="page-lead">Верных ответов: <b>${s.ok}</b>. Результаты уже записаны в библиотеку.</p><div class="page-actions"><button onclick="go('train')">К другим тренировкам</button><button class="alt" onclick="go('stats')">Посмотреть прогресс</button></div></div>${pageFoot(41)}</article></div>`;
+    m.innerHTML = `<div class="exercise-shell"><article class="page exercise-page"><div class="folio micro">Chapter complete</div><div class="page-body"><div class="eyebrow">Finished</div><h1 class="page-title" style="font-size:clamp(28px,4vw,44px)">Глава завершена ✧</h1><p class="page-lead">Верных ответов: <b>${s.ok}</b>. Результаты уже записаны в библиотеку.</p><div class="practice-finish-actions"><button onclick="continuePractice()">Тренировать дальше →</button><button class="alt" onclick="chooseOtherPractice()">Хочу другую механику</button></div><div class="practice-finish-progress"><span>Мой учебный путь</span><button class="ghost" onclick="go('stats')">Посмотреть прогресс ↗</button></div></div>${pageFoot(41)}</article></div>`;
     m.innerHTML += `<div class="foot">The English Word Library by MariNastya · локальный прототип · пока без аккаунтов и облачной синхронизации</div>`;
     return;
   }
@@ -1992,6 +1993,27 @@ answer=function(ok){
  const card=document.querySelector('.exercise-page .study-card');if(card)card.disabled=true;
  }
 };
+
+
+let practiceContinuation=null;
+function choosePracticeBatch(words,mode){
+ const size=mode===4?5:mode===8?9:20;
+ const previous=practiceContinuation?.mode===mode?practiceContinuation.ids:new Set();
+ const unused=shuffle(words.filter(w=>!previous.has(w.id)));
+ const used=shuffle(words.filter(w=>previous.has(w.id)));
+ return [...unused,...used].slice(0,size);
+}
+function continuePractice(){
+ const old=session;if(!old)return;
+ const ids=new Set(old.ws.map(w=>w.id));
+ practiceContinuation={mode:old.mode,ids};
+ const scope=old.scope||'all';
+ try{start(old.mode,scope)}finally{practiceContinuation=null}
+}
+function chooseOtherPractice(){
+ const scope=session?.scope||'all';go('train');
+ const field=$('scope');if(field&&[...field.options].some(o=>o.value===scope))field.value=scope;
+}
 
 render();
 initCloud();
