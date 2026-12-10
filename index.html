@@ -850,19 +850,20 @@ async function lookupContext(word,sentenceOverride){
  lookupDraft=null;panel.innerHTML='<div class="lookup-card">Ищем значение '+esc(word)+'… <button class="ghost" onclick="closeLookup()">Закрыть</button></div>';
  try{
  const existing=state.words.find(w=>answerKey(w.en)===answerKey(word));
- const item=existing||await libraryAI('lookup',{word,sentence,themes:themes()});
+ const item=await libraryAI('lookup',{word,sentence,themes:themes()}).catch(e=>{if(existing)return {...existing,explanation:existing.notes||'',context_ru:''};throw e});
  if(request!==lookupToken||$('lookupPanel')!==panel||cloudUser?.id!==uid)return;
  if(typeof item.en!=='string'||typeof item.ru!=='string'||!item.en.trim()||!item.ru.trim())throw Error('Не удалось определить перевод');
- lookupDraft={en:item.en,ru:item.ru,theme:item.theme,example:item.example,sentence};
+ lookupDraft={en:item.en,ru:item.ru,theme:item.theme,example:item.example,sentence,explanation:typeof item.explanation==='string'?item.explanation.slice(0,600):''};
  const known=state.words.some(w=>answerKey(w.en)===answerKey(item.en));
- panel.innerHTML='<div class="lookup-card"><div class="lookup-title"><strong>'+esc(item.en)+'</strong><button class="ghost" onclick="closeLookup()">×</button></div><label>Перевод<input id="lookupTranslation" value="'+esc(item.ru)+'"></label>'+(known?'<p>Уже в общей библиотеке</p>':'<button onclick="addLookupWord()">Добавить в общий словарь</button>')+'</div>';
+ const detail=(typeof item.context_ru==='string'&&item.context_ru.trim()?'<p class="lookup-context-meaning"><b>В этом предложении:</b> '+esc(item.context_ru)+'</p>':'')+(lookupDraft.explanation?'<p class="lookup-usage"><b>Как употреблять:</b> '+esc(lookupDraft.explanation)+'</p>':'');
+ panel.innerHTML='<div class="lookup-card"><div class="lookup-title"><strong>'+esc(item.en)+'</strong><button class="ghost" onclick="closeLookup()">×</button></div><label>Перевод<input id="lookupTranslation" value="'+esc(item.ru)+'"></label>'+detail+(known?'<p>Уже в общей библиотеке</p>':'<button onclick="addLookupWord()">Добавить в общий словарь</button>')+'</div>';
  }catch(e){if(request===lookupToken&&$('lookupPanel')===panel)panel.innerHTML='<div class="lookup-card">'+esc(e.message)+' <button class="alt" onclick="closeLookup()">Закрыть</button></div>'}
 }
 function closeLookup(){lookupToken++;lookupDraft=null;const panel=$('lookupPanel');if(panel)panel.replaceChildren();focusAnswer()}
 async function addLookupWord(){
  const item=lookupDraft,panel=$('lookupPanel'),uid=cloudUser?.id;if(!item||!panel||!club)return;
  const ru=$('lookupTranslation')?.value.trim();if(!ru)return;const existing=state.words.find(w=>answerKey(w.en)===answerKey(item.en));if(existing){panel.textContent='Уже в общей библиотеке';return}
- const w={id:makeWordId(),en:item.en,ru,theme:item.theme||'Новые поступления',sources:['Контекстное упражнение: '+item.sentence],notes:'',example:typeof item.example==='string'&&item.example.split('___').length===2?item.example:'',level:0,due:0,correct:0,wrong:0};
+ const w={id:makeWordId(),en:item.en,ru,theme:item.theme||'Новые поступления',sources:['Контекстное упражнение: '+item.sentence],notes:item.explanation||'',example:typeof item.example==='string'&&item.example.split('___').length===2?item.example:'',level:0,due:0,correct:0,wrong:0};
  state.words.push(w);save();lookupDraft=null;panel.textContent='Сохраняем…';
  try{await flushCloud();if(cloudUser?.id===uid){if($('lookupPanel')===panel)panel.replaceChildren();showWordAddedToast(w.en)}}catch(e){if($('lookupPanel')===panel)panel.textContent='Сохранено локально. Облачная синхронизация: '+e.message}
 }
