@@ -58,13 +58,16 @@ function goals(ms,total){
  return (next?'<div class="cj-next-award"><span class="cj-kicker">Ближайший экслибрис · № '+next[0]+'</span><h3>'+next[1]+'</h3><div class="cj-next-count">'+num(next[4])+' / '+num(next[3])+'</div>'+bar(next[4],next[3],'#48765d')+'<p>До награды: '+num(next[3]-next[4])+' слов</p></div>':'')+'<div class="cj-collection-heading"><h3>Коллекция экслибрисов</h3><span>'+awards.filter(a=>a[4]>=a[3]).length+' / '+awards.length+'</span></div><div class="cj-album">'+awards.map(([id,title,icon,target,value,desc])=>{const ok=value>=target;return '<article class="cj-exlibris '+(ok?'is-earned':'is-locked')+'"><div class="cj-exlibris-frame"><span>EX LIBRIS · '+id+'</span><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="86" height="86" rx="43" stroke-dasharray="2 4"/>'+art[icon]+'</svg><strong>'+esc(title)+'</strong><small>ENGLISH CLUB</small></div><b>'+esc(desc)+'</b><span class="cj-award-state">'+(ok?'✦ В коллекции':num(value)+' / '+num(target))+'</span></article>'}).join('')+'</div><p class="cj-note">Общие цели складывают личный вклад каждого участника.</p>';
 }
 function chronicle(ms){
- const events=[];for(const m of ms)for(const d of m.days){
- if(n(d.added))events.push({d:d.activity_date,m,i:'✎',t:'пополнение библиотеки',s:num(d.added)+' новых слов'});
- if(n(d.attempts))events.push({d:d.activity_date,m,i:'❧',t:'· занятия',s:num(d.practiced)+' разных слов · '+num(d.correct)+' верных ответов'});
- if(n(d.completed))events.push({d:d.activity_date,m,i:'★',t:'· закрепление и повторение',s:num(d.completed)+' слов'});
+ const events=[];
+ const time=t=>t?new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}):'';
+ for(const m of ms)for(const d of m.days){
+ const feminine=['marina','анастас'].includes(String(m.name).toLowerCase());
+ if(n(d.added))events.push({d:d.activity_date,ts:d.last_add?Date.parse(d.last_add):0,m,i:'✎',t:feminine?'пополнила библиотеку':'· пополнение библиотеки',s:num(d.added)+' новых слов',clock:d.last_add?time(d.last_add):''});
+ if(n(d.attempts))events.push({d:d.activity_date,ts:n(d.last_answer),m,i:'❧',t:feminine?'занималась':'· занятия',s:num(d.practiced)+' разных слов · '+num(d.correct)+' верных ответов'+(n(d.completed)?' · закреплено или повторено: '+num(d.completed):''),clock:d.last_answer?'последний ответ в '+time(Number(d.last_answer)):''});
+ else if(n(d.completed))events.push({d:d.activity_date,ts:0,m,i:'★',t:feminine?'закрепила или повторила слова':'· закрепление и повторение',s:num(d.completed)+' слов',clock:''});
  }
- events.sort((a,b)=>b.d.localeCompare(a.d));
- return events.length?events.slice(0,14).map(e=>'<div class="cj-event"><span class="cj-event-icon">'+e.i+'</span><div><b>'+esc(e.m.name)+'</b> '+e.t+'<small>'+e.s+' · '+dateLabel(e.d)+'</small></div></div>').join(''):'<p class="cj-empty">Первая страница хроники ещё чиста. Начните урок — и история оживёт.</p>';
+ events.sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
+ return events.length?events.slice(0,14).map(e=>'<div class="cj-event"><span class="cj-event-icon">'+e.i+'</span><div><b>'+esc(e.m.name)+'</b> '+e.t+'<small>'+e.s+'</small><small>'+dateLabel(e.d)+(e.clock?' · '+esc(e.clock):' · время не записано')+'</small></div></div>').join('')+'<p class="cj-note">Время по Москве. Записи объединяют активность за день; длительность отдельных уроков ранее не сохранялась.</p>':'<p class="cj-empty">Первая страница хроники ещё чиста. Начните урок — и история оживёт.</p>';
 }
 const old=renderClub;
 renderClub=function(m){
