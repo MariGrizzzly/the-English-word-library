@@ -1683,9 +1683,9 @@ function ladderQueue(d,id,stage,kind='ladder',extra={}){
  const task={id,kind,stage,...extra};
  d.queue.splice(Math.min(d.queue.length,3+Math.floor(Math.random()*3)),0,task);
 }
-function ladderStage(w){return Number(w.level)>=2?'application':'write'}
+function ladderStage(w){return Number(w.level)>=2?'application':Number(w.level)>=1?'write':'recognize'}
 function ladderReview(w){
- if(ladderStage(w)==='write')return 'write';
+ if(ladderStage(w)!=='application')return ladderStage(w);
  const options=['write'];
  if(w.example?.split('___').length===2||bankData(w)?.contexts?.some(x=>typeof x==='string'&&x.split('___').length===2))options.push('cloze');
  if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')options.push('dictation');
@@ -1744,7 +1744,7 @@ showDaily=function(){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
  clearTimeout(advanceTimer);daily.locked=false;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Без штрафа за опечатку</small></div><p>Перепиши правильный вариант. Позже вспомнишь его самостоятельно.</p><div class="prompt">'+esc(w.en)+'</div>'+lessonInput('Перепиши слово')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>Перепиши правильный вариант. Позже вспомнишь его самостоятельно.</p><div class="prompt">'+esc(w.en)+'</div>'+lessonInput('Перепиши слово')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
  }
  }
  ladderOldView();
@@ -1799,6 +1799,7 @@ finishAdaptive=function(ok,feedback=''){
  let next=t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
  if(t.stage==='support'&&!ok&&rec.initialRating===2)rec.initialRating=1;
  if(t.stage==='correction'&&ok!==true)next='correction';
+ if(t.stage==='correction'&&ok===true)rec.assisted=true;
  const independent=ok===true&&!assisted&&!neutral&&['write','cloze','dictation'].includes(t.stage);
  if(ok===null&&t.stage!=='intro')next=null;
  if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
