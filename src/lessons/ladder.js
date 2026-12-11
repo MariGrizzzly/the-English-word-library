@@ -1,0 +1,169 @@
+/* Adaptive ladder v4: explicit prerequisites, delayed retries, neutral correction. */
+const LADDER_VERSION=4;
+const ladderSkill={recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening'};
+function ladderQueue(d,id,stage,kind='ladder',extra={}){
+ const task={id,kind,stage,...extra};
+ d.queue.splice(Math.min(d.queue.length,3+Math.floor(Math.random()*3)),0,task);
+}
+function ladderStage(w){return Number(w.level)>=2?'application':Number(w.level)>=1?'write':'recognize'}
+function ladderReview(w){
+ if(ladderStage(w)!=='application')return ladderStage(w);
+ const options=['write'];
+ if(w.example?.split('___').length===2||bankData(w)?.contexts?.some(x=>typeof x==='string'&&x.split('___').length===2))options.push('cloze');
+ if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')options.push('dictation');
+ return options.find(x=>x!==w.lastMechanic)||options[0];
+}
+function ladderPlan(words,n,reviewLimit=REVIEW_CAP){
+ const pools=learningPools(words),fresh=pools.fresh.slice(0,requestedCount(n,pools.fresh.length)),reviews=pools.review.slice(0,reviewLimit),queue=[];
+ for(let i=0;i<Math.max(fresh.length,reviews.length);i++){
+ if(reviews[i])queue.push({id:reviews[i].id,kind:'review'});
+ if(fresh[i])queue.push({id:fresh[i].id,kind:'intro'});
+ }
+ return {ids:[...fresh,...reviews].map(w=>w.id),newIds:fresh.map(w=>w.id),queue};
+}
+planSelected=ladderPlan;
+planWords=function(words){return ladderPlan(words,Math.min(NEW_CAP,learningPools(words).fresh.length),REVIEW_CAP)};
+function ladderBudget(plan){return Math.max(12,plan.newIds.length*8+(plan.ids.length-plan.newIds.length)*5)}
+beginSelectedLesson=function(n){
+ const plan=ladderPlan(state.words,n);
+ if(!plan.queue.length){daily=null;page='daily';renderNav();showDaily();return}
+ daily={...plan,version:LADDER_VERSION,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:ladderBudget(plan),createdAt:Date.now(),selected:true};
+ persistDaily();page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
+};
+startDaily=function(){
+ clearTimeout(advanceTimer);session=null;
+ if(activeDaily()){
+ if(daily.version!==LADDER_VERSION){
+ const remaining=[...new Set(daily.queue.map(t=>t.id))].filter(id=>state.words.some(w=>w.id===id));
+ const old=daily,done=(old.done||[]).filter(id=>!remaining.includes(id));
+ const fresh=remaining.filter(id=>newWord(state.words.find(w=>w.id===id))&&!(old.records?.[id]?.used||[]).includes('intro'));
+ daily={version:LADDER_VERSION,ids:[...new Set([...done,...remaining])],newIds:fresh,queue:remaining.map(id=>({id,kind:fresh.includes(id)?'intro':'review'})),done,deferred:[],records:Object.fromEntries(remaining.filter(id=>!fresh.includes(id)).map(id=>[id,{used:[],errors:0,correct:0,initialRating:old.records?.[id]?.initialRating}])),mistakes:old.mistakes||0,attempts:old.attempts||0,limit:(old.attempts||0)+Math.max(12,remaining.length*8),locked:false,createdAt:old.createdAt||Date.now(),selected:true};
+ persistDaily();
+ }
+ page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);return;
+ }
+ const pools=learningPools();
+ const today=localDay(),entry=lessonLedger()[today],hasDailyToday=!!(daily?.createdAt&&localDay(daily.createdAt)===today)||!!(entry?.fresh?.length||entry?.review?.length);
+ if(!hasDailyToday){beginSelectedLesson(Math.min(10,pools.fresh.length));return}
+ if(pools.fresh.length)showLessonPicker();else beginSelectedLesson(0);
+};
+const ladderOldAdapt=adaptTask;
+adaptTask=function(t,w){
+ if(daily?.version!==LADDER_VERSION)return ladderOldAdapt(t,w);
+ if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
+ if(t.stage==='intro'||t.stage==='cloze'){
+ if(!t.example)t.example=lessonContext(w,t);
+ if(t.stage==='intro')t.association=bankData(w)?.association||'';
+ if(t.stage==='cloze'&&(!t.example||t.example.split('___').length!==2))t.stage='write';
+ }
+ if(t.stage==='recognize'&&!t.choices){
+ const meanings=v=>String(v||'').split(/[;,/]/).map(norm).filter(Boolean);
+ const seen=new Set(meanings(w.ru));
+ const choices=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const keys=meanings(x.ru);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));
+ if(choices.length<3){t.stage='support';return}
+ t.choices=shuffle([...choices,{text:w.ru,ok:true}]);
+ }
+};
+const ladderOldView=showDaily;
+showDaily=function(){
+ if(page==='daily'&&daily?.version===LADDER_VERSION&&daily.queue.length){
+ const t=daily.queue[0],w=dailyWord();
+ if(w&&t.stage==='correction'){
+ clearTimeout(advanceTimer);daily.locked=false;
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>Перепиши английское слово с экрана. Переводить его не нужно.</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ }
+ }
+ ladderOldView();
+ if(page==='daily'&&daily?.version===LADDER_VERSION&&daily.queue.length){
+ const t=daily.queue[0];
+ if(t.stage==='intro'&&$('introActions')){/* original context card and rating controls stay intact */}
+ }
+};
+const ladderOldRate=rateContextCard;
+rateContextCard=function(rating){
+ if(daily?.version!==LADDER_VERSION)return ladderOldRate(rating);
+ const t=daily.queue[0],w=dailyWord();if(!w||daily.locked||t.kind!=='intro')return;
+ lessonRecord(w).initialRating=rating;finishAdaptive(null);
+};
+function ladderComplete(d,w,rec,success){
+ const current=Number(w.level)||0;
+ if(success){
+ w.level=Math.min(6,current+1);w.confidence=2;
+ w.due=Date.now()+((rec.errors||rec.assisted)?1:[0,1,3,7,14,30,90][w.level])*86400000;
+ if(!d.done.includes(w.id))d.done.push(w.id);
+ const day=localDay(),ledger=lessonLedger(),entry=ledger[day]||(ledger[day]={fresh:[],review:[]}),k=d.newIds.includes(w.id)?'fresh':'review';
+ if(!entry[k].includes(w.id))entry[k].push(w.id);
+ }else{
+ w.level=rec.errors?Math.max(0,current-1):current;w.confidence=1;w.due=Date.now()+86400000;
+ if(!d.deferred.includes(w.id))d.deferred.push(w.id);
+ }
+}
+function ladderNext(stage,ok,assisted,initialRating){
+ if(stage==='intro')return initialRating===2?'support':'recognize';
+ if(stage==='correction')return 'write';
+ if(!ok)return stage==='recognize'?'recognize':stage==='support'?'recognize':stage==='write'?'correction':'support';
+ if(stage==='recognize')return 'support';
+ if(stage==='support')return 'write';
+ if(assisted)return 'write';
+ return null;
+}
+const ladderOldFinish=finishAdaptive;
+finishAdaptive=function(ok,feedback=''){
+ const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
+ if(!w||d.locked||page!=='daily')return;
+ d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
+ const neutral=t.stage==='intro'||t.stage==='correction'||t.typoNeutral;
+ const assisted=!!t.hintLevel||t.stage==='support';
+ if(t.example)w.lastContext=t.example;
+ if(t.stage==='intro'&&w.confidence==null)w.confidence=1;
+ if(!neutral&&ok!==null){
+ w.lastMechanic=t.stage;
+ state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now(),skill:ladderSkill[t.stage]||'other',assisted,ladderVersion:4});
+ w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
+ if(ok)rec.correct++;else{rec.errors++;d.mistakes++}
+ }
+ if(assisted)rec.assisted=true;
+ let next=t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
+ if(t.stage==='support'&&!ok&&rec.initialRating===2)rec.initialRating=1;
+ if(t.stage==='correction')next=ok===true?'write':null;
+ if(t.stage==='correction'&&ok===true)rec.assisted=true;
+ if(t.stage==='intro'&&rec.initialRating===2)rec.assisted=false;
+ const independent=ok===true&&!assisted&&!neutral&&['write','cloze','dictation'].includes(t.stage);
+ if(ok===null&&t.stage!=='intro')next=null;
+ if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
+ if(next==='correction')ladderQueue(d,w.id,'correction');
+ else ladderQueue(d,w.id,next);
+ }else if(!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,independent&&!next);
+ save();persistDaily();
+ document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
+ const f=$('feedback');if(!f)return;
+ if(t.stage==='intro'||ok===true&&!feedback){f.innerHTML=t.stage==='intro'?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},t.stage==='intro'?30:300)}
+ else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
+};
+const ladderOldCheck=checkDaily;
+checkDaily=function(){
+ const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
+ if(d?.version!==LADDER_VERSION)return ladderOldCheck();
+ if(!w||d.locked||!input?.value.trim())return;
+ const value=input.value.trim(),grade=gradeText(value,w);
+ if(t.stage==='correction'){
+ if(grade!=='exact'){const f=$('feedback');f.innerHTML='<div class="feedback typo">Введи английское слово: '+esc(w.en)+'. Можно пропустить и продолжить урок.</div>';input.select();input.focus();return}
+ finishAdaptive(true);return;
+ }
+ if(grade==='typo'){t.typoNeutral=true;finishAdaptive(false,'Небольшая опечатка. Правильное написание: '+w.en+'. Исправим и повторим без подсказки.');return}
+ finishAdaptive(grade==='exact');
+};
+const ladderOldAnswer=dailyAnswer;
+dailyAnswer=function(ok){
+ if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
+ const t=daily.queue[0];if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
+ finishAdaptive(ok);
+};
+const ladderOldEstimate=updateLessonEstimate;
+updateLessonEstimate=function(n){
+ ladderOldEstimate(n);if(!lessonSelection)return;
+ const value=lessonSelection.count,review=lessonSelection.review;
+ if($('lessonPlanInfo'))$('lessonPlanInfo').textContent='Обычно 4 задания на новое слово, дополнительные повторения при ошибках'+(review?' · повторение включено':'');
+ if($('lessonTime'))$('lessonTime').textContent='~'+Math.max(1,Math.round((value*4+review)*20/60))+' мин';
+};
+

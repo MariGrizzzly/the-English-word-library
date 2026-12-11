@@ -1,0 +1,115 @@
+/* Context-first cards and contextual help. */
+function containsTerm(sentence,term){
+ const hay=' '+answerKey(sentence).replace(/[^a-z0-9 -]/g,' ')+' ',needle=' '+answerKey(term).replace(/[^a-z0-9 -]/g,' ')+' ';
+ return hay.replace(/\s+/g,' ').includes(needle.replace(/\s+/g,' '));
+}
+function validContrast(pair,term){return false}
+function safeSimilar(item,term){
+ if(!item||typeof item.other!=='string'||typeof item.prompt!=='string'||typeof item.explanation!=='string')return false;
+ // These synonyms overlap in meaning; the cached absolute distinction is false.
+ const pair=[answerKey(term),answerKey(item.other)].sort().join('|');
+ return pair!=='connected|related';
+}
+let wordToastTimer;
+function showWordAddedToast(en){
+ let toast=$('wordAddedToast');if(!toast){toast=document.createElement('div');toast.id='wordAddedToast';toast.className='word-added-toast';toast.setAttribute('role','status');document.body.appendChild(toast)}
+ toast.textContent='✓ '+en+' — добавлено в общий словарь';toast.hidden=false;clearTimeout(wordToastTimer);wordToastTimer=setTimeout(()=>{toast.hidden=true},2600)
+}
+function lookupFromText(button){lookupContext(button.dataset.word,button.dataset.sentence)}
+function linkedEnglish(text,sentence=text){
+ return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(sentence)+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
+}
+function feedbackMarkup(text){
+ // Keep the original text, but let the learner look up English vocabulary in it.
+ return String(text).split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(String(text).slice(0,500))+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
+}
+const previousAdaptiveView=showDaily;
+showDaily=function(){
+ const t=daily?.queue[0],w=t&&dailyWord();
+ if(page==='daily'&&w&&t.stage==='contrast'){delete t.stage;delete t.choices;delete t.explanation}
+ if(page==='daily'&&w&&t.stage==='similar'&&(!t.choices?.every(x=>safeSimilar({other:x.text,prompt:t.example,explanation:t.explanation},w.en)))){delete t.stage;delete t.choices;delete t.explanation;delete t.example}
+ previousAdaptiveView();
+ if(page!=='daily'||!daily?.queue.length)return;
+ const task=daily.queue[0],word=dailyWord();
+ if(!word)return;
+ if(task.stage==='intro'||task.stage==='reversecard'){
+ if(!task.example)task.example=lessonContext(word,task);
+ const card=$('introCard');if(card){
+ card.outerHTML='<div class="study-card context-first-card" id="introCard" data-back="0"><button class="card-flip-area" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(word.en)+'</span></button><div id="cardContext">'+(task.example?taskContext(task,word,true):'')+'</div><button class="card-flip-caption" onclick="flipAdaptiveCard()">Перевернуть карточку ↻</button></div>';
+ }
+ }
+ if(['cloze','story','dialogue'].includes(task.stage)){
+ const form=$('dailyResponse')?.closest('form');
+ if(form)form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Подсказка</button><div id="dailyHintText" aria-live="polite"></div></div>');
+ }
+ if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
+};
+flipAdaptiveCard=function(){
+ const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||daily.locked)return;
+ const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.querySelector('.study-term').textContent=back?w.en:w.ru;
+ b.querySelector('.card-flip-caption').textContent=back?'Перевернуть карточку ↻':'Вернуться к слову ↻';
+ const actions=$('introActions');
+ if(!back)actions.innerHTML=(t.association?'<p class="prompt-sub">'+esc(t.association)+'</p>':'')+(t.kind==='intro'?'<button onclick="finishIntro()">Продолжить</button>':'<div class="page-actions"><button onclick="dailyAnswer(true)">Знала</button><button class="alt" onclick="dailyAnswer(false)">Не помню</button></div>');
+ else actions.replaceChildren();
+};
+function revealLessonHint(){
+ const t=daily?.queue[0],w=t&&dailyWord(),el=$('dailyHintText');if(!el||!w||daily.locked)return;
+ t.hintLevel=Math.min(2,(t.hintLevel||0)+1);const mask=w.en.split(' ').map(part=>part.length<=1?part:part[0]+'·'.repeat(part.length-1)).join(' ');
+ el.innerHTML='<div class="hint-note">'+esc(w.ru)+(t.hintLevel===2?' · '+esc(mask):'')+'</div>';
+ const button=document.querySelector('.hint-trigger');if(button){button.textContent='Показать первые буквы';button.disabled=t.hintLevel===2}
+ persistDaily();focusAnswer();
+}
+const adaptiveFinishBeforeFeedback=finishAdaptive;
+finishAdaptive=function(ok,feedback=''){
+ const t=daily?.queue[0],w=t&&dailyWord();
+ // A hinted answer remains useful practice, but does not extend the review interval as far.
+ if(t?.hintLevel&&ok===true&&w){const rec=lessonRecord(w);rec.assisted=true}
+ adaptiveFinishBeforeFeedback(ok,feedback);
+ if(!t||!w)return;
+ const f=$('feedback'),box=f?.querySelector('.feedback');
+ if(box&&box.textContent){const txt=box.textContent;box.innerHTML=feedbackMarkup(txt);contextSentence=txt.slice(0,500);if(!$('lookupPanel'))f.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>')}
+};
+
+
+const sentenceTranslations=new Map();
+const knownSentenceTranslations={"Choose whatever you like.":"Выбирай всё, что тебе нравится.","I'll support you whatever you decide.":"Я поддержу тебя, что бы ты ни решила."};
+const cardViewBeforeTranslation=showDaily;
+showDaily=function(){
+ cardViewBeforeTranslation();
+ if(page!=='daily')return;
+ const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||!b.classList.contains('context-first-card'))return;
+ b.querySelector('.card-flip-caption')?.remove();
+ b.insertAdjacentHTML('beforeend','<button type="button" class="card-corner-flip" aria-label="Перевернуть карточку" onclick="flipAdaptiveCard()">↻</button>');
+ b.onclick=e=>{if(!e.target.closest('button,input,textarea,label,a,.lookup-card'))flipAdaptiveCard()};
+ if(t.example)prepareCardTranslation(t,w,t.example.replace('___',w.en));
+};
+const pendingCardTranslations=new WeakSet();
+async function prepareCardTranslation(t,w,sentence){
+ if(t.sentenceRu||pendingCardTranslations.has(t))return;
+ const cached=knownSentenceTranslations[sentence]||sentenceTranslations.get(sentence);
+ if(cached){t.sentenceRu=cached;return}
+ pendingCardTranslations.add(t);const uid=cloudUser?.id;
+ try{
+ const result=await libraryAI('grade',{question:'Служебное задание: переведи английское предложение на русский естественно и точно. Верни только русский перевод в поле example. Английское предложение: '+sentence,answer:'Переведи на русский'});
+ if(cloudUser?.id!==uid)return;
+ if(typeof result?.example!=='string'||!/[а-яё]/i.test(result.example)||result.example.length>500)throw Error('Нет перевода');
+ t.sentenceRu=result.example;sentenceTranslations.set(sentence,result.example);if(page==='daily'&&daily?.queue[0]===t&&$('introCard')?.dataset.back==='1'){const el=$('cardSentenceRu');if(el)el.textContent=t.sentenceRu}if(daily?.queue[0]===t)persistDaily()
+ }catch(e){if(page==='daily'&&daily?.queue[0]===t&&$('cardSentenceRu'))$('cardSentenceRu').textContent='Перевод предложения пока недоступен.'}
+ finally{pendingCardTranslations.delete(t)}
+}
+flipAdaptiveCard=function(){
+ const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||daily.locked)return;
+ const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.querySelector('.study-term').textContent=back?w.en:w.ru;
+ const c=$('cardContext'),actions=$('introActions');lookupToken++;lookupDraft=null;
+ if(back){c.innerHTML=t.example?taskContext(t,w,true):'<div id="lookupPanel" aria-live="polite"></div>';actions.replaceChildren();return}
+ c.innerHTML=(t.example?'<div class="card-sentence-ru" id="cardSentenceRu">'+esc(t.sentenceRu||'Перевод предложения…')+'</div>':'')+(t.association?'<div class="card-association">'+esc(t.association)+'</div>':'')+'<div id="lookupPanel" aria-live="polite"></div>';
+ actions.innerHTML='<div class="page-actions card-ratings"><button onclick="rateContextCard(2)">Знала</button><button class="alt" onclick="rateContextCard(1)">Частично</button><button class="ghost" onclick="rateContextCard(0)">Не помню</button></div>';
+ if(t.example&&!t.sentenceRu)prepareCardTranslation(t,w,t.example.replace('___',w.en));
+};
+function rateContextCard(rating){
+ const t=daily?.queue[0],w=t&&dailyWord();if(!w||daily.locked)return;
+ if(t.kind==='intro'){lessonRecord(w).initialRating=rating;if(rating===1)lessonRecord(w).assisted=true;finishIntro();return}
+ if(rating===1){t.hintLevel=1;finishAdaptive(true,'Частично вспомнила — повторим завтра.');return}
+ dailyAnswer(rating===2);
+}
+

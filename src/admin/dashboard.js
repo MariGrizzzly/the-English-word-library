@@ -1,0 +1,28 @@
+let adminData=null,adminLoading=false,adminError='',adminUid='';
+function adminAllowed(){return !!club&&club.owner_id===cloudUser?.id}
+const adminNavBefore=renderNav;renderNav=function(){adminNavBefore();document.querySelector('.admin-shortcut')?.remove();if(adminAllowed())$('nav').insertAdjacentHTML('afterend','<button class="admin-shortcut '+(page==='admin'?'active':'')+'" onclick="go(\'admin\')" title="Администрирование" aria-label="Администрирование"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m5 4V7m5 8v-6"/><path d="M7 6h2"/></svg></button>')};
+const adminGoBefore=go;go=function(p){if(p==='admin'&&!adminAllowed())return;adminGoBefore(p);if(p==='admin')refreshAdmin()};
+async function refreshAdmin(){
+ if(!adminAllowed()||adminLoading)return;
+ const uid=cloudUser.id;adminLoading=true;adminError='';if(adminUid!==uid)adminData=null;
+ if(page==='admin')render();
+ try{const data=unwrap(await cloud.rpc('library_admin_summary'));if(cloudUser?.id!==uid)return;adminData=data;adminUid=uid}
+ catch(e){adminError=e.message}finally{adminLoading=false;if(page==='admin'&&cloudUser?.id===uid)render()}
+}
+function adminMoney(input,cached,output){return (Math.max(0,input-cached)*.15+cached*.003+output*.6)/1000000}
+function renderAdmin(m){
+ if(!adminAllowed()){m.innerHTML='<section class="page"><p>Раздел доступен только владельцу клуба.</p></section>';return}
+ const d=adminUid===cloudUser.id?adminData:null;
+ let h='<section class="page admin-page"><div class="admin-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1 class="page-title">Администрирование</h1></div><button class="alt" onclick="refreshAdmin()" '+(adminLoading?'disabled':'')+'>Обновить</button></div><p>Статистика клуба и расход ИИ. Только для владельца.</p>';
+ if(adminError)h+='<p role="status">'+esc(adminError)+'</p>';
+ if(!d){m.innerHTML=h+'<p>'+(adminLoading?'Загружаем данные…':'Нажми «Обновить», чтобы загрузить статистику.')+'</p></section>';return}
+ const members=d.members||[],events=d.events||[],sum=(rows,k)=>rows.reduce((n,x)=>n+(Number(x[k])||0),0),input=sum(events,'input_tokens'),cached=sum(events,'cached_tokens'),output=sum(events,'output_tokens'),requests=sum(members,'requests_month'),logged=sum(events,'requests'),today=sum(members,'requests_today'),cost=adminMoney(input,cached,output),num=n=>Number(n||0).toLocaleString('ru-RU');
+ const metric=(label,value,sub='')=>'<div class="admin-metric"><small>'+esc(label)+'</small><strong>'+esc(String(value))+'</strong>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>';
+ h+='<div class="admin-metrics">'+metric('Участники',members.length)+metric('Общий словарь',d.words)+metric('Запросы сегодня',today,'Лимит 80 на участника')+metric('Запросы за месяц',requests)+'</div><h2>Активность участников</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Участник</th><th>Последняя синхронизация</th><th>Ответы за 30 дней</th><th>Освоено</th><th>ИИ сегодня / месяц</th></tr></thead><tbody>'+members.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.last_sync?new Date(x.last_sync).toLocaleString('ru-RU'):'—')+'</td><td>'+num(x.answers_30d)+'</td><td>'+num(x.mastered)+' / '+num(d.words)+'</td><td>'+num(x.requests_today)+' / '+num(x.requests_month)+'</td></tr>').join('')+'</tbody></table></div><h2>DeepSeek · текущий месяц</h2><div class="admin-metrics">'+metric('Входящие токены',num(input))+metric('Из кеша',num(cached))+metric('Исходящие токены',num(output))+metric('Оценка стоимости','$'+cost.toFixed(4),'По базовому тарифу; до $'+(cost*2).toFixed(4)+' по двойному')+'</div><p class="admin-note">Токены учитываются с момента подключения журнала. Запросов с записью в новом журнале: '+logged+' из '+requests+'. Сумма ориентировочная, не счёт DeepSeek.</p>';
+ const labels={pack:'Тематические наборы',sort:'Сортировка слов',chat:'Чат',lookup:'Перевод слова',bank:'Банк упражнений',contexts:'Примеры',exercise:'Генерация задания',grade:'Проверка / перевод'};
+ h+='<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Функция</th><th>Запросы</th><th>Успешные HTTP</th><th>Токены</th><th>Оценка, $</th></tr></thead><tbody>'+events.map(x=>'<tr><td>'+esc(labels[x.mode]||x.mode)+'</td><td>'+num(x.requests)+'</td><td>'+num(x.successful)+'</td><td>'+num(Number(x.input_tokens)+Number(x.output_tokens))+'</td><td>'+adminMoney(Number(x.input_tokens),Number(x.cached_tokens),Number(x.output_tokens)).toFixed(4)+'</td></tr>').join('')+'</tbody></table></div>';
+ const dayMap=new Map((d.days||[]).map(x=>[x.day,Number(x.requests)])),days=Array.from({length:30},(_,i)=>{const a=new Date();a.setUTCDate(a.getUTCDate()-29+i);const day=a.toISOString().slice(0,10);return {day,n:dayMap.get(day)||0}}),max=Math.max(1,...days.map(x=>x.n));
+ h+='<h2>Запросы к ИИ за 30 дней</h2><div class="admin-chart">'+days.map(x=>'<div title="'+esc(x.day+': '+x.n)+'" aria-label="'+esc(x.day+': '+x.n)+'"><i style="height:'+100*x.n/max+'%"></i></div>').join('')+'</div><div class="admin-chart-labels"><span>'+days[0].day.slice(5)+'</span><span>Сегодня</span></div><p class="admin-note">Дни и месяцы в журнале считаются по UTC. Последняя синхронизация не означает точное время посещения. Переписки и тексты ответов в админке не показываются.</p><a href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer">Официальный биллинг DeepSeek ↗</a></section>';
+ m.innerHTML=h;
+}
+
