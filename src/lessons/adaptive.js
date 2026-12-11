@@ -139,7 +139,7 @@ showDaily=function(){
  }else if(stage==='dictation'){
  html='<p class="prompt-sub">Послушай и напиши слово</p><button class="alt" onclick="playDailyWord()">🔊 Прослушать</button>'+lessonInput();
  }else{
- html='<div class="prompt">'+esc(w.ru)+'</div>'+(stage==='support'?'<p class="prompt-sub">'+esc([...w.en].map((c,i)=>i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</p>':'')+lessonInput();
+ html='<div class="prompt">'+esc(w.ru)+'</div>'+(stage==='support'?'<p class="prompt-sub">'+w.en.trim().split(/\s+/).map((word,j)=>'<span style="display:inline-block;margin:0 .28em;white-space:nowrap">'+esc([...word].map((c,i)=>j===0&&i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</span>').join(' ')+'</p>':'')+lessonInput();
  }
  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(d.attempts+1,d.limit)+' / '+Math.min(d.attempts+d.queue.length,d.limit)+' заданий</small></div><div class="progress"><i style="width:'+100*d.attempts/Math.max(1,d.attempts+d.queue.length)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
  focusAnswer();
