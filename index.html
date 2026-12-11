@@ -810,8 +810,7 @@ renderClub=function(m){
  if(clubLoading||clubLoadError){m.innerHTML='<section class="page account-page club-setup"><h1 class="page-title">Клуб</h1><p role="status">'+esc(clubLoading?'Загружаем твой клуб…':'Не удалось загрузить клуб: '+clubLoadError)+'</p>'+(clubLoading?'':'<button onclick="syncClubView()">Повторить</button>')+'</section>';return}
  setupClubView(m);m.querySelector('.account-settings')?.remove();return;
  }
- const people=clubMembers.map(x=>{const self=x.user_id===cloudUser.id,n=self?mastered().length:Number(x.mastered)||0,total=state.words.length;return '<article class="club-member-card"><div class="member-avatar">'+esc((x.display_name||'?').slice(0,1).toUpperCase())+'</div><h3>'+esc(x.display_name)+(self?' <small>(ты)</small>':'')+'</h3><div class="member-number">'+n+' <small>/ '+total+'</small></div><p>слов освоено</p><div class="progress"><i style="width:'+Math.min(100,total?100*n/total:0)+'%"></i></div></article>'}).join('');
- m.innerHTML='<section class="page club-dashboard"><div class="club-heading"><div><div class="eyebrow">Общая библиотека</div><h1 class="page-title">Клуб</h1></div><span class="club-count">'+clubMembers.length+' участник'+(clubMembers.length===1?'':'а')+'</span></div><h2>Ваш прогресс</h2><div class="club-members-grid">'+people+(clubMembers.length<2?'<article class="club-member-card pending-member"><div class="member-avatar">+</div><h3>Сестра</h3><p>Ещё не присоединилась</p><button class="alt" onclick="copyInvite()">Копировать приглашение</button></article>':'')+'</div><section class="club-shared"><div><h2>Общий словарь</h2><p>'+state.words.length+' слов · каждый учит в своём темпе</p></div><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></section><details class="club-invite"><summary>Приглашение в клуб</summary><p>Отправь ссылку человеку, с которым хочешь учиться.</p><input id="inviteLink" readonly aria-label="Ссылка-приглашение" value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="club-sync"><span id="cloudStatus" role="status">'+esc(clubLoadError|| (clubLoading?'Обновляем прогресс…':'Данные клуба загружены'))+'</span><button class="ghost" onclick="syncClubView()" '+(clubLoading?'disabled':'')+'>Обновить</button></div></section>';
+ m.innerHTML='<section class="page cj-section"><h1 class="page-title">Клуб</h1><p role="status">Загружаем читательские формуляры…</p></section>';
 };
 const copyBeforeClub=copyInvite;copyInvite=async function(){try{await navigator.clipboard.writeText(inviteLink());statusCloud('Приглашение скопировано')}catch(e){const input=$('inviteLink');if(input){input.closest('details').open=true;input.select();statusCloud('Скопируй выделенную ссылку')}else statusCloud('Не удалось скопировать ссылку')}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady&&club&&page==='club')syncClubView()});
@@ -2063,12 +2062,13 @@ loadAccount=async function(user){
  let saved=null;try{saved=JSON.parse(sessionStorage.getItem(routeStorageKey(user.id))||'null')}catch{}
  restoringRoute=true;
  try{await routeLoadBefore(user)}finally{restoringRoute=false}
- if(!saved||!cloudReady||cloudUser?.id!==user.id||inviteParam||recoveryPending)return;
+ if(!cloudReady||cloudUser?.id!==user.id)return;
+ if(!saved||inviteParam||recoveryPending){render();return;}
  const allowed=['home','words','train','stats','club','account','volume','packs','admin','daily','lessonPicker'];
- if(!allowed.includes(saved.page))return;
- if(saved.page==='admin'&&!adminAllowed())return;
- if(saved.page==='daily'&&daily){page='daily';renderNav();showDaily();rememberRoute();return}
- if(saved.page==='lessonPicker'){showLessonPicker();rememberRoute();return}
+ if(!allowed.includes(saved.page)){render();return;}
+ if(saved.page==='admin'&&!adminAllowed()){render();return;}
+ if(saved.page==='daily'&&daily){document.body.classList.remove('library-locked');page='daily';renderNav();showDaily();rememberRoute();return}
+ if(saved.page==='lessonPicker'){document.body.classList.remove('library-locked');showLessonPicker();rememberRoute();return}
  if(saved.page==='volume'&&Number.isInteger(saved.volume)&&themes()[saved.volume])currentVolume=saved.volume;
  if(saved.page==='train'&&saved.round){
  const q=saved.round,map=new Map(state.words.map(w=>[w.id,w]));
@@ -2086,7 +2086,7 @@ loadAccount=async function(user){
  rememberRoute();
 };
 const routeRenderBefore=render;
-render=function(){routeRenderBefore();rememberRoute()};
+render=function(){if(restoringRoute)return;routeRenderBefore();rememberRoute()};
 const routeGoBefore=go;
 go=function(p){routeGoBefore(p);rememberRoute()};
 const routeExerciseBefore=showExercise;
@@ -2134,7 +2134,7 @@ renderStats=function(m){
 };
 
 </script>
-<script src="src/club/journal.js?v=6"></script>
+<script src="src/club/journal.js?v=7"></script>
 <script>
 render();
 initCloud();
