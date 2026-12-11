@@ -26,7 +26,7 @@ function refresh(force=false){
  if(!Array.isArray(r.data?.members))throw Error('Не удалось получить статистику');
  data=r.data;fetched=Date.now();
  }).catch(e=>{if(key===k)error=e.message||'Ошибка загрузки'}).finally(()=>{
- if(key!==k)return;busy=false;if(page==='club'&&cloudUser?.id===uid&&club?.id===cid)renderClub($('main'));
+ if(key!==k)return;busy=false;if(cloudUser?.id===uid&&club?.id===cid){if(page==='club')renderClub($('main'));else if(page==='home')paintHomeClub(document.querySelector('.desk-club'));}
  });
 }
 window.clubJournalRefresh=()=>refresh(true);
@@ -99,5 +99,18 @@ renderClub=function(m){
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
  if(Date.now()-fetched>15000&&!error)refresh();
 };
+
+function paintHomeClub(box){
+ if(!box)return;
+ const valid=key===cloudUser?.id+'|'+club?.id&&data;
+ const total=state.words.length, own=progressStarted();
+ const peers=valid?data.members.filter(p=>p.id!==cloudUser.id):clubMembers.filter(p=>p.user_id!==cloudUser?.id).map(p=>({name:p.display_name}));
+ const rows=[{name:'Ты',count:own,today:true},...peers.map(p=>({name:p.name,count:valid?started(p):null}))];
+ const row=(p,i)=>'<div class="home-club-person"><div class="home-club-person-head"><b>'+esc(p.name||'Участник')+'</b><span>'+ (p.count===null?'Нет данных':p.count===0?'Пока не начато':'<strong>'+num(p.count)+'</strong> '+wordForm(p.count))+'</span></div><div class="home-club-track"><i style="width:'+Math.min(100,total?100*(p.count||0)/total:0)+'%;background:'+ (i?'#94705d':'#48765d')+'"></i></div></div>';
+ box.innerHTML='<div class="home-club-kicker">✦ &nbsp; ENGLISH CLUB</div><h2>Учимся вместе</h2><p class="home-club-caption">Начато слов из '+num(total)+'</p>'+rows.map(row).join('')+(peers.length?'':'<p class="home-club-caption">Пригласи участника в клуб</p>')+'<button onclick="go(\'club\')">Открыть клуб →</button>';
+}
+const homeBeforeJournal=renderHome;
+renderHome=function(m){homeBeforeJournal(m);if(!cloudUser||!club)return;paintHomeClub(m.querySelector('.desk-club'));if(!error)refresh();};
+
 const priorSync=syncClubView;syncClubView=async function(){await priorSync();if(page==='club')refresh(true)};
 })();
