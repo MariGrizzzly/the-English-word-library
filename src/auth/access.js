@@ -9,7 +9,7 @@ async function emailAccess(kind){if(!cloud||accountBusy)return;const input=$('au
 async function verifyLibraryCode(){if(!cloud||accountBusy)return;const token=$('accessCode')?.value.trim();if(!token||!/^\d{6,8}$/.test(token)){statusCloud('Введи код из письма');return}accountBusy=true;try{const data=unwrap(await cloud.auth.verifyOtp({email:accessEmail,token,type:'email'}));if(data.session)await loadAccount(data.user)}catch(e){statusCloud('Не удалось войти: '+e.message)}finally{accountBusy=false}}
 async function saveLibraryPassword(recovery){if(!cloud||accountBusy)return;const password=$('newLibraryPassword')?.value,again=$('repeatLibraryPassword')?.value;if(!password||password.length<8){statusCloud('Минимум 8 символов');return}if(password!==again){statusCloud('Пароли не совпадают');return}accountBusy=true;try{const data=unwrap(await cloud.auth.updateUser({password}));if(recovery){recoveryPending=false;accessMode='password';history.replaceState(null,'',location.pathname+location.search);await loadAccount(data.user)}else{$('newLibraryPassword').value='';$('repeatLibraryPassword').value=''}statusCloud('Пароль успешно изменён')}catch(e){statusCloud('Не удалось изменить пароль: '+e.message)}finally{accountBusy=false}}
 function newPasswordForm(recovery){return '<form onsubmit="event.preventDefault();saveLibraryPassword('+recovery+')"><label for="newLibraryPassword">Новый пароль</label>'+passwordField('newLibraryPassword','new-password')+'<label for="repeatLibraryPassword">Повтори пароль</label>'+passwordField('repeatLibraryPassword','new-password')+'<div class="page-actions"><button type="submit">Сохранить пароль</button></div></form>'}
-entrance=function(){
+function entrance(){
  document.body.classList.add('library-locked');$('nav').replaceChildren();
  let h='<section class="page account-page entrance-page"><h1>The English Word Library by MariNastya</h1>';
  if(checkingEntrance)h+='<p role="status">Проверяем вход…</p>';
@@ -25,9 +25,9 @@ entrance=function(){
  $('main').innerHTML=h+'<p id="cloudStatus" role="status">'+esc(cloudStatus)+'</p></section>';
  if(accessMode==='code'&&$('authEmail'))$('authEmail').readOnly=true;
  $('entranceForm')?.addEventListener('submit',e=>{e.preventDefault();if(accessMode==='password')authAction(false);else if(accessMode==='code')verifyLibraryCode();else emailAccess(accessMode)});
-};
+}
 const accessRender=render;render=function(){if(recoveryPending){entrance();return}accessRender()};
 const accessAccount=renderAccount;renderAccount=function(m){accessAccount(m);const exit=m.querySelector('.account-exit');if(exit)exit.insertAdjacentHTML('beforebegin','<details><summary>Изменить пароль</summary>'+newPasswordForm(false)+'</details>')};
-initCloud=async function(){checkingEntrance=true;entrance();try{if(!cloud)throw Error('Сервис аккаунтов недоступен');const data=unwrap(await cloud.auth.getSession());checkingEntrance=false;if(recoveryPending&&data.session){entrance();return}recoveryPending=false;if(data.session)await loadAccount(data.session.user);else entrance()}catch(e){checkingEntrance=false;recoveryPending=false;statusCloud('Ошибка подключения: '+e.message);entrance()}};
-if(cloud)cloud.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;checkingEntrance=false;clearTimeout(cloudTimer);entrance()}if(event==='SIGNED_OUT'){recoveryPending=false;accessMode='password';entrance()}});
+async function initCloud(){checkingEntrance=true;entrance();try{if(!cloud)throw Error('Сервис аккаунтов недоступен');const data=unwrap(await cloud.auth.getSession());checkingEntrance=false;if(recoveryPending&&data.session){entrance();return}recoveryPending=false;if(data.session)await loadAccount(data.session.user);else entrance()}catch(e){checkingEntrance=false;recoveryPending=false;statusCloud('Ошибка подключения: '+e.message);entrance()}}
+if(cloud)cloud.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;checkingEntrance=false;clearTimeout(cloudTimer);entrance()}if(event==='SIGNED_OUT'){cloudReady=false;cloudUser=null;club=null;clubMembers=[];session=null;daily=null;clearTimeout(cloudTimer);clearTimeout(advanceTimer);stopMarathon();checkingEntrance=false;recoveryPending=false;accessMode='password';entrance()}});
 

@@ -2,13 +2,12 @@
 const LESSON_CAP=24, NEW_CAP=5;
 let exerciseBank=new Map(),bankOwner='',bankLoading=false,bankGeneration=false,bankMessage='';
 function bankKey(w){return answerKey(w.en)+'|'+norm(w.ru)+'|v2'}
-function bankData(w){const b=exerciseBank.get(w.id);if(b?.word_key!==bankKey(w))return null;const data={...b.data};if(!validContrast(data.contrast,w.en))data.contrast=[];if(data.similar&&!safeSimilar(data.similar,w.en))delete data.similar;return data}
+function bankData(w){const b=exerciseBank.get(w.id);if(b?.word_key!==bankKey(w))return null;const data={...b.data};delete data.contrast;if(data.similar&&!safeSimilar(data.similar,w.en))delete data.similar;return data}
 function cleanBank(raw){
  const b={},txt=(v,n=420)=>typeof v==='string'&&v.trim()&&v.length<=n?v.trim():'',blank=v=>{const t=txt(v,600);return t&&t.split('___').length===2?t:''};
  b.contexts=Array.isArray(raw.contexts)?[...new Set(raw.contexts.map(blank).filter(Boolean))].slice(0,3):[];
  for(const k of ['story','dialogue'])b[k]=blank(raw[k]);
  for(const k of ['situation','association','paraphrase','translation'])b[k]=txt(raw[k]);
- b.contrast=Array.isArray(raw.contrast)&&raw.contrast.length===2?raw.contrast.map(v=>txt(v,240)):[];if(b.contrast.some(v=>!v)||b.contrast[0]===b.contrast[1])b.contrast=[];
  const similar=raw.similar;if(similar&&blank(similar.prompt)&&txt(similar.other,80)&&txt(similar.explanation,400))b.similar={prompt:blank(similar.prompt),other:txt(similar.other,80),explanation:txt(similar.explanation,400)};
  return b;
 }
@@ -65,7 +64,7 @@ function availableStages(w,kind){
  if(b?.story)a.push('story','reading');if(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en))a.push('similar');if(b?.dialogue)a.push('dialogue');if(b?.situation)a.push('situation');
  if(b?.paraphrase)a.push('paraphrase');if(b?.translation)a.push('translation');
  if(b)a.push('compose');if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')a.push('dictation');
- if(kind==='recall')return a.filter(x=>!['reversecard','contrast','context','similar','reading'].includes(x));
+ if(kind==='recall')return a.filter(x=>!['reversecard','context','similar','reading'].includes(x));
  return a;
 }
 function selectStage(w,t){
@@ -86,7 +85,6 @@ function adaptTask(t,w){
  const b=bankData(w);
  if(t.stage==='intro')t.association=b?.association||'';
  if(['situation','paraphrase','translation'].includes(t.stage))t.prompt=b?.[t.stage]||'';
- if(t.stage==='contrast'){t.askWrong=Math.random()<.5;t.choices=shuffle(b.contrast.map((text,i)=>({text,ok:t.askWrong?i===1:i===0})));t.explanation='Правильное употребление: '+b.contrast[0]}
  if(t.stage==='similar'){t.example=b.similar.prompt;t.choices=shuffle([{text:w.en,ok:true},{text:b.similar.other,ok:false}]);t.explanation=b.similar.explanation}
  if(t.stage==='recognize'){
  const seen=new Set([norm(w.ru)]);t.choices=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const k=norm(x.ru);if(seen.has(k))return false;seen.add(k);return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));t.choices=shuffle([...t.choices,{text:w.ru,ok:true}]);
@@ -111,7 +109,7 @@ startDaily=function(){
  daily.queue=daily.queue.filter(t=>state.words.some(w=>w.id===t.id));
  page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
 };
-const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Слово по ситуации',contrast:'Употребление слова',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
+const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Слово по ситуации',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
 function taskContext(t,w,showWord){
  const p=t.example.split('___');contextSentence=p.join(showWord?w.en:'[пропуск]');
@@ -129,8 +127,8 @@ showDaily=function(){
  d.locked=false;adaptTask(t,w);persistDaily();let html='',stage=t.stage;
  if(stage==='intro'||stage==='reversecard'){
  html='<button class="study-card" id="introCard" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>';
- }else if(stage==='recognize'||stage==='contrast'||stage==='similar'){
- html=(stage==='similar'?'<p class="prompt-sub">Выбери слово, подходящее по смыслу</p>'+taskContext(t,w,false):'<div class="prompt">'+esc(stage==='contrast'?'В каком предложении '+w.en+' употреблено '+(t.askWrong?'неправильно':'правильно')+'?':w.en)+'</div>')+'<div class="options">'+t.choices.map((x,i)=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
+ }else if(stage==='recognize'||stage==='similar'){
+ html=(stage==='similar'?'<p class="prompt-sub">Выбери слово, подходящее по смыслу</p>'+taskContext(t,w,false):'<div class="prompt">'+esc(w.en)+'</div>')+'<div class="options">'+t.choices.map((x,i)=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&t.example){
  html='<p class="prompt-sub">'+(['context','reading'].includes(stage)?'Прочитай и напиши перевод выделенного слова':'Вставь слово в пропуск')+'</p>'+taskContext(t,w,['context','reading'].includes(stage))+lessonInput(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){

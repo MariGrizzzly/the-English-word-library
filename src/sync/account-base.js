@@ -30,19 +30,5 @@ async function copyInvite(){try{await navigator.clipboard.writeText(inviteLink()
 const navBeforeCloud=renderNav;renderNav=function(){navBeforeCloud();$('nav').insertAdjacentHTML('beforeend','<button onclick="go(\'account\')" aria-label="Аккаунт">'+(cloudUser?'Аккаунт':'Войти')+'</button>')};
 let clubMode=inviteParam?'join':'create';
 function switchClubMode(mode){const name=$('clubName')?.value||'';clubMode=mode;render();if($('clubName'))$('clubName').value=name}
-renderClub=function(m){
- let h='<section class="page account-page club-setup"><h1 class="page-title" style="font-size:32px;margin:0 0 18px">Клуб</h1>';
- if(!club){
- h+='<p>Учите общие слова и следите за прогрессом друг друга.</p><div class="club-tabs"><button class="'+(clubMode==='create'?'':'alt')+'" onclick="switchClubMode(\'create\')">Создать клуб</button><button class="'+(clubMode==='join'?'':'alt')+'" onclick="switchClubMode(\'join\')">По приглашению</button></div><form id="clubForm" onsubmit="event.preventDefault();enterClub(clubMode===&quot;join&quot;);"><label for="clubName">Твоё имя<input id="clubName" maxlength="60" autocomplete="given-name" placeholder="Например, Марина" required></label>';
- if(clubMode==='join')h+='<label for="clubCode">Ссылка-приглашение<input id="clubCode" value="'+esc(inviteParam?location.origin+location.pathname+'?invite='+inviteParam:'')+'" placeholder="Вставь ссылку" required></label>';
- h+='<button type="submit">'+(clubMode==='join'?'Присоединиться к клубу':'Создать мой клуб')+'</button></form>';
- }else{
- h+='<h2>Ваш прогресс</h2>'+clubMembers.map(x=>'<div class="club-line">'+esc(x.display_name)+(x.user_id===cloudUser.id?' (ты)':'')+'<b>'+x.mastered+' / '+state.words.length+'</b><small>слов освоено</small></div>').join('')+'<div class="club-invite"><h2>Пригласить сестру</h2><p>Отправь ей ссылку. После регистрации она сможет присоединиться к твоему клубу.</p><input id="inviteLink" aria-label="Ссылка-приглашение" readonly value="'+esc(inviteLink())+'"><div class="page-actions"><button onclick="copyInvite()">Копировать ссылку</button><button class="alt" onclick="refreshClub()">Обновить прогресс</button></div></div>';
- }
- h+='<p id="cloudStatus" role="status">'+esc(cloudStatus)+'</p></section><details class="page account-page account-settings"><summary>Настройки аккаунта</summary><div class="page-actions"><button class="alt" onclick="importGuest()">Перенести прежний прогресс из браузера</button><button class="ghost" onclick="logoutLibrary()">Выйти</button></div></details>';m.innerHTML=h;
-
-};
 const homeBeforeCloud=renderHome;renderHome=function(m){homeBeforeCloud(m);if(!cloudUser)return;const box=m.querySelector('.desk-club');if(box){const people=clubMembers.filter(x=>x.user_id!==cloudUser.id);box.querySelectorAll('.club-line')[1]?.remove();const b=box.querySelector('button');if(b)b.insertAdjacentHTML('beforebegin',people.map(x=>'<div class="club-line">'+esc(x.display_name)+'<b>'+x.mastered+' / '+state.words.length+'</b><small>слов освоено</small></div>').join('')||'<p>Пригласи сестру в клуб</p>')}};
 const renderBeforeCloud=render;render=function(){renderBeforeCloud();document.querySelectorAll('.foot').forEach(e=>e.textContent=cloudUser?'The English Word Library by MariNastya · '+(cloudReady?'Облачный аккаунт':'Подключение'):'The English Word Library by MariNastya · гостевой режим')};
-async function initCloud(){if(!cloud){statusCloud('Сервис аккаунтов недоступен');return}try{const result=unwrap(await cloud.auth.getSession());if(result.session)await loadAccount(result.session.user);else if(inviteParam)go('club')}catch(e){statusCloud('Ошибка подключения: '+e.message);go('club')}}
-

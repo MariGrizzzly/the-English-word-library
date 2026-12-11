@@ -3,7 +3,6 @@ function containsTerm(sentence,term){
  const hay=' '+answerKey(sentence).replace(/[^a-z0-9 -]/g,' ')+' ',needle=' '+answerKey(term).replace(/[^a-z0-9 -]/g,' ')+' ';
  return hay.replace(/\s+/g,' ').includes(needle.replace(/\s+/g,' '));
 }
-function validContrast(pair,term){return false}
 function safeSimilar(item,term){
  if(!item||typeof item.other!=='string'||typeof item.prompt!=='string'||typeof item.explanation!=='string')return false;
  // These synonyms overlap in meaning; the cached absolute distinction is false.
@@ -26,7 +25,7 @@ function feedbackMarkup(text){
 const previousAdaptiveView=showDaily;
 showDaily=function(){
  const t=daily?.queue[0],w=t&&dailyWord();
- if(page==='daily'&&w&&t.stage==='contrast'){delete t.stage;delete t.choices;delete t.explanation}
+ if(page==='daily'&&w&&t.stage==='contrast'){t.stage='write';delete t.choices;delete t.explanation;delete t.askWrong}
  if(page==='daily'&&w&&t.stage==='similar'&&(!t.choices?.every(x=>safeSimilar({other:x.text,prompt:t.example,explanation:t.explanation},w.en)))){delete t.stage;delete t.choices;delete t.explanation;delete t.example}
  previousAdaptiveView();
  if(page!=='daily'||!daily?.queue.length)return;

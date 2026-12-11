@@ -178,25 +178,6 @@ function renderTrain(m){
         </article>`).join('')}
     </section>`;
 }
-function renderClub(m){
-  m.innerHTML = `
-    <section class="dual">
-      <article class="page">
-        <div class="folio micro">Клуб · Shared Study</div>
-        <div class="page-body">
-          <div class="eyebrow">Shared progress</div>
-          <h1 class="page-title" style="font-size:clamp(28px,4vw,46px)">Read together</h1><p>Совместное обучение пока недоступно.</p>
-          
-          <div class="page-actions">
-            <button class="alt" onclick="exportWords()">Экспорт общей коллекции</button>
-            <button class="ghost" onclick="go('home')">Вернуться на главную</button>
-          </div>
-        </div>
-        ${pageFoot(25)}
-      </article>
-
-    </section>`;
-}
 function renderStats(m){
   const ok = state.history.filter(h=>h.ok).length;
   m.innerHTML = `
