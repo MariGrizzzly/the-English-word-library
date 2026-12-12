@@ -113,7 +113,7 @@ const dailyLabels={intro:'Знакомство',recognize:'Выбери пере
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
 function taskContext(t,w,showWord){
  const p=t.example.split('___');contextSentence=p.join(showWord?w.en:'[пропуск]');
- return '<div class="context-sentence">'+tokenMarkup(p[0])+(showWord?'<strong class="context-target">'+esc(w.en)+'</strong>':'<strong class="context-target">____</strong>')+tokenMarkup(p[1])+'</div><div id="lookupPanel" aria-live="polite"></div>';
+ return '<div class="context-sentence">'+tokenMarkup(p[0])+(showWord?'<strong class="context-target">'+esc(w.en)+'</strong>':'<strong class="context-target">____</strong>')+tokenMarkup(p[1].replace(/\.\s*$/,''))+'</div><div id="lookupPanel" aria-live="polite"></div>';
 }
 function lessonInput(placeholder='Ответ по-английски'){return '<form onsubmit="event.preventDefault();checkDaily()"><input id="dailyResponse" maxlength="400" autocomplete="off" placeholder="'+esc(placeholder)+'"><div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>'}
 function showLessonEnd(){
