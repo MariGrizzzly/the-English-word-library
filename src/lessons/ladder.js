@@ -1,6 +1,6 @@
 /* Adaptive ladder v4: explicit prerequisites, delayed retries, neutral correction. */
 const LADDER_VERSION=4;
-const ladderSkill={recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening'};
+const ladderSkill={recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening',listenMeaning:'listening'};
 function ladderQueue(d,id,stage,kind='ladder',extra={}){
  const task={id,kind,stage,...extra};
  d.queue.splice(Math.min(d.queue.length,3+Math.floor(Math.random()*3)),0,task);
@@ -10,8 +10,8 @@ function ladderReview(w){
  if(ladderStage(w)!=='application')return ladderStage(w);
  const options=['write'];
  if(w.example?.split('___').length===2||bankData(w)?.contexts?.some(x=>typeof x==='string'&&x.split('___').length===2))options.push('cloze');
- if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')options.push('dictation');
- return options.find(x=>x!==w.lastMechanic)||options[0];
+ if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')options.push('dictation','listenMeaning');
+ const i=options.indexOf(w.lastMechanic);return options[(i+1)%options.length];
 }
 function ladderPlan(words,n,reviewLimit=REVIEW_CAP){
  const pools=learningPools(words),fresh=pools.fresh.slice(0,requestedCount(n,pools.fresh.length)),reviews=pools.review.slice(0,reviewLimit),queue=[];
@@ -104,7 +104,7 @@ function ladderNext(stage,ok,assisted,initialRating){
  if(stage==='relearn')return 'recognize';
  if(stage==='listenMeaning')return ok?'write':'relearn';
  if(!ok)return 'relearn';
- if(stage==='recognize')return initialRating===0?'listenMeaning':'write';
+ if(stage==='recognize')return initialRating===0&&window.speechSynthesis?'listenMeaning':'write';
  if(stage==='support')return 'write';
  if(assisted)return 'write';
  return null;
