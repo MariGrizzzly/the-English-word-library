@@ -4,7 +4,7 @@
 const supported=()=>!!window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined';
 const key=()=> 'wl-audio-v1-'+(cloudUser?.id||'guest');
 function prefs(){try{return {auto:true,locale:'en-GB',...JSON.parse(localStorage.getItem(key())||'{}')}}catch{return {auto:true,locale:'en-GB'}}}
-let timer=0,utterance=null,autoTask=null,feedbackRoot=null,feedbackText='',listening=null;
+let timer=0,utterance=null,autoTask=null,listening=null;
 function stop(cancel=true){clearTimeout(timer);timer=0;if(cancel&&supported())speechSynthesis.cancel()}
 function speakText(text,automatic=false){if(!text||!supported()||(automatic&&!prefs().auto))return false;clearTimeout(timer);const p=prefs(),voices=speechSynthesis.getVoices(),matching=voices.filter(v=>v.lang.replace('_','-').toLowerCase()===p.locale.toLowerCase()),voice=matching.sort((a,b)=>Number(/enhanced|premium|natural|siri|google|neural/i.test(b.name))-Number(/enhanced|premium|natural|siri|google|neural/i.test(a.name)))[0]||voices.find(v=>/^en[-_]/i.test(v.lang));speechSynthesis.cancel();utterance=new SpeechSynthesisUtterance(text);utterance.lang=voice?.lang||p.locale;if(voice)utterance.voice=voice;utterance.rate=.9;utterance.onerror=e=>{if(!['interrupted','canceled'].includes(e.error)){const n=document.querySelector('.audio-status');if(n)n.textContent='Не удалось воспроизвести. Нажми динамик ещё раз.'}};try{speechSynthesis.speak(utterance);return true}catch{return false}}
 window.librarySpeak=speakText;
@@ -20,10 +20,10 @@ speak=function(){const w=session?.ws[session.i];if(w)speakText(w.en)};
 playDailyWord=function(){const w=dailyWord();if(w)speakText(w.en)};
 const priorDaily=showDaily;
 showDaily=function(){
- const t=daily?.queue[0],w=t&&dailyWord();feedbackRoot=null;feedbackText='';
+ const t=daily?.queue[0],w=t&&dailyWord();
  if(page==='daily'&&w&&daily.version===LADDER_VERSION&&['relearn','listenMeaning'].includes(t.stage)){
  clearTimeout(advanceTimer);daily.locked=false;adaptTask(t,w);
- if(t.stage==='listenMeaning'&&!supported()){t.stage='recognize';priorDaily();strip(document.querySelector('.exercise-page'),w.en);return}
+ if(t.stage==='listenMeaning'&&!supported()){t.stage='recognize';priorDaily();return}
  if(t.stage==='relearn'||t.stage==='listenMeaning'){
  const recovery=t.stage==='relearn';const example=sentence(t,w);const content=recovery?'<p class="prompt-sub">Вернём значение слова, а позже проверим его без подсказки.</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+(example?'<div class="context-sentence">'+esc(example)+'</div>':'')+(t.association?'<p>'+esc(t.association)+'</p>':'')+'<button onclick="finishAdaptive(null)">Продолжить</button>':'<p class="prompt-sub">Послушай слово и выбери его перевод.</p><div class="prompt">♫</div><div class="options">'+t.choices.map(x=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+(recovery?'Вспоминаем значение':'Аудирование')+'</small><small>'+ (daily.attempts+1)+' / '+(daily.attempts+daily.queue.length)+'</small></div>'+content+'<div id="feedback" aria-live="polite"></div></article></div>';strip(document.querySelector('.exercise-page'),w.en,recovery?example:'');persistDaily();rememberRoute();delayed(t,w);return;
@@ -33,8 +33,8 @@ showDaily=function(){
  if(['intro','recognize','correction','dictation'].includes(task.stage)){strip(root,word.en,task.stage==='intro'?sentence(task,word):'');if(task.stage==='intro')delayed(task,word)}
  else strip(root,'');
 };
-const previousFinish=finishAdaptive;finishAdaptive=function(ok,feedback=''){const t=daily?.queue[0],w=t&&dailyWord(),d=daily;clearTimeout(timer);previousFinish(ok,feedback);if(!w||!t||daily!==d||d.queue[0]===t)return;const f=$('feedback');if(f&&supported()&&!['intro','relearn'].includes(t.stage)){const row=document.createElement('div');row.className='audio-feedback';add(row,w.en,'Прослушать правильное слово');const ex=sentence(t,w);if(ex){const b=add(row,ex,'Прослушать правильное предложение');if(b)b.append(' Предложение')}f.append(row)}if(ok===true&&['recognize','listenMeaning'].includes(t.stage)&&prefs().auto){clearTimeout(advanceTimer);speakText(w.en,true);if(!feedback)advanceTimer=setTimeout(()=>{if(page==='daily'&&daily===d&&d.locked)showDaily()},1400)}};
-const prevAnswer=answer;answer=function(ok){const s=session,w=s?.ws[s.i];prevAnswer(ok);if(!w||session!==s||!s.answered)return;const f=$('feedback');if(f&&!f.querySelector('.library-audio'))add(f,w.en,'Прослушать правильное слово');if(ok&&[2,8,9,10,12].includes(s.mode))speakText(w.en,true)};
+const previousFinish=finishAdaptive;finishAdaptive=function(ok,feedback=''){const t=daily?.queue[0],w=t&&dailyWord(),d=daily;clearTimeout(timer);previousFinish(ok,feedback);if(!w||!t||daily!==d||d.queue[0]===t)return;const f=$('feedback');if(f&&supported()&&!['intro','relearn'].includes(t.stage)){const row=document.createElement('div');row.className='audio-feedback';add(row,w.en,'Прослушать правильное слово');const ex=sentence(t,w);if(ex){const b=add(row,ex,'Прослушать правильное предложение');if(b)b.append(' Предложение')}f.append(row)}if(ok===true&&['recognize','listenMeaning'].includes(t.stage)&&prefs().auto&&supported()){clearTimeout(advanceTimer);speakText(w.en,true);if(!feedback)advanceTimer=setTimeout(()=>{if(page==='daily'&&daily===d&&d.locked)showDaily()},1400)}};
+const prevAnswer=answer;answer=function(ok){const s=session,w=s?.ws[s.i];prevAnswer(ok);if(!w||session!==s||!s.answered)return;const f=$('feedback');if(f&&!f.querySelector('.library-audio'))add(f,w.en,'Прослушать правильное слово');if(ok&&[2,8,9,10].includes(s.mode))speakText(w.en,true)};
 const prevExercise=showExercise;showExercise=function(){prevExercise();const s=session,w=s?.ws[s.i],root=document.querySelector('.exercise-page');if(!s||!w||!root)return;if(s.mode===4){root.querySelectorAll('[data-left]').forEach(b=>{const word=s.ws.find(x=>String(x.id)===b.dataset.left);if(word&&!b.parentElement.querySelector('.library-audio'))add(b.parentElement,word.en)})}else if([0,2,7,9,10].includes(s.mode))strip(root,w.en);else strip(root,'')};
 const prevReveal=reveal;reveal=function(){prevReveal();const s=session,w=s?.ws[s.i],root=document.querySelector('.exercise-page');if(w&&root&&[0,1].includes(s.mode)){root.querySelector('.audio-tools')?.remove();const shown=root.querySelector('.study-term')?.textContent;if(shown===w.en||s.mode===0)strip(root,w.en);else strip(root,'')}};
 const prevList=listWords;listWords=function(){prevList();document.querySelectorAll('#wordlist .catalog-card').forEach(el=>{const term=el.querySelector('b')?.textContent;if(term&&!el.querySelector('.library-audio'))add(el.querySelector('.catalog-top')||el,term)})};
@@ -46,6 +46,8 @@ window.libraryListenStart=listeningStart;window.libraryListenAnswer=function(ok)
 window.libraryListenNext=function(){if(listening?.answered){listening.i++;listenView()}};
 const prevTrain=renderTrain;renderTrain=function(m){prevTrain(m);if(session)return;const shelf=m.querySelector('.practice-shelf');if(shelf&&supported())shelf.insertAdjacentHTML('beforeend','<button class="practice-cover" onclick="libraryListenStart(\'meaning\')"><span class="practice-symbol">♫</span><h3>Услышь и пойми</h3><small>Открыть книгу →</small></button><button class="practice-cover" onclick="libraryListenStart(\'sentence\')"><span class="practice-symbol">♫ …</span><h3>Английский на слух</h3><small>Слово в предложении →</small></button>')};
 const prevRender=render;render=function(){if(page==='listening'&&cloudReady&&cloudUser&&listening?.owner===cloudUser.id){renderNav();if(!listening.answered)listenView();return}prevRender()};
+const prevBingo=bingoPick;bingoPick=function(id){const ss=session,w=ss?.ws[ss.i];prevBingo(id);if(w&&session===ss&&ss.answered&&$('feedback')&&!$('feedback').querySelector('.library-audio'))add($('feedback'),w.en)};
+const prevPair=pairSide;pairSide=function(id,left){const ss=session,word=ss?.ws.find(x=>x.id===id);prevPair(id,left);if(left&&word)speakText(word.en,true)};
 const prevGo=go;go=function(p){stop();autoTask=null;prevGo(p)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 })();
