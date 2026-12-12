@@ -39,7 +39,7 @@ showDaily=function(){
  }
  if(['cloze','story','dialogue'].includes(task.stage)){
  const form=$('dailyResponse')?.closest('form');
- if(form)form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Подсказка</button><div id="dailyHintText" aria-live="polite"></div></div>');
+ if(form){form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><div class="hint-note" id="clozeRussianCue">'+esc(task.sentenceRu||word.ru)+'</div><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Показать первые буквы</button><div id="dailyHintText" aria-live="polite"></div></div>');if(task.example){const full=task.example.replace('___',word.en);prepareCardTranslation(task,word,full).then(()=>{if(page==='daily'&&daily?.queue[0]===task&&$('clozeRussianCue')&&task.sentenceRu)$('clozeRussianCue').textContent=task.sentenceRu.replace(/\.\s*$/,'')})}if(task.hintLevel)paintClozeMask(task,word);}
  }
  if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
 };
@@ -51,12 +51,15 @@ flipAdaptiveCard=function(){
  if(!back)actions.innerHTML=(t.association?'<p class="prompt-sub">'+esc(t.association)+'</p>':'')+(t.kind==='intro'?'<button onclick="finishIntro()">Продолжить</button>':'<div class="page-actions"><button onclick="dailyAnswer(true)">Знала</button><button class="alt" onclick="dailyAnswer(false)">Не помню</button></div>');
  else actions.replaceChildren();
 };
+function paintClozeMask(t,w){
+ const el=$('dailyHintText');if(!el)return;
+ const mask=w.en.split(/\s+/).map(part=>part.length<=1?part:part[0]+'·'.repeat(part.length-1)).join(' ');
+ el.innerHTML='<div class="hint-note">'+esc(mask)+'</div>';
+ const button=document.querySelector('.hint-trigger');if(button)button.disabled=true;
+}
 function revealLessonHint(){
- const t=daily?.queue[0],w=t&&dailyWord(),el=$('dailyHintText');if(!el||!w||daily.locked)return;
- t.hintLevel=Math.min(2,(t.hintLevel||0)+1);const mask=w.en.split(' ').map(part=>part.length<=1?part:part[0]+'·'.repeat(part.length-1)).join(' ');
- el.innerHTML='<div class="hint-note">'+esc(w.ru)+(t.hintLevel===2?' · '+esc(mask):'')+'</div>';
- const button=document.querySelector('.hint-trigger');if(button){button.textContent='Показать первые буквы';button.disabled=t.hintLevel===2}
- persistDaily();focusAnswer();
+ const t=daily?.queue[0],w=t&&dailyWord();if(!w||daily.locked||!$('dailyHintText'))return;
+ t.hintLevel=2;paintClozeMask(t,w);persistDaily();focusAnswer();
 }
 const adaptiveFinishBeforeFeedback=finishAdaptive;
 finishAdaptive=function(ok,feedback=''){
