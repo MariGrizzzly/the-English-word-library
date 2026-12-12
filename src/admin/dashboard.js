@@ -10,10 +10,21 @@ async function refreshAdmin(){
  catch(e){adminError=e.message}finally{adminLoading=false;if(page==='admin'&&cloudUser?.id===uid)render()}
 }
 function adminMoney(input,cached,output){return (Math.max(0,input-cached)*.15+cached*.003+output*.6)/1000000}
+function adminChangeRegister(){
+ const rows=typeof libraryChangeLog==='undefined'?[]:libraryChangeLog;
+ const groups=new Map();
+ for(const x of rows.slice().sort((a,b)=>b.at.localeCompare(a.at))){
+ const date=new Date(x.at),day=date.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric'}),time=date.toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ if(!groups.has(day))groups.set(day,[]);
+ groups.get(day).push('<div style="display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid #d5c6a9"><time style="font-size:12px;color:#756b59" datetime="'+esc(x.at)+'">'+time+'</time><div>'+esc(x.text)+' <a style="font-size:12px;white-space:nowrap" href="https://github.com/MariGrizzzly/the-English-word-library/commit/'+esc(x.sha)+'" target="_blank" rel="noopener noreferrer" title="'+esc(x.original||'')+'">↗</a></div></div>');
+ }
+ return '<section style="margin:22px 0"><h2>Реестр изменений</h2><p class="admin-note">'+rows.length+' записей · время Москвы (UTC+3) · новые записи только после согласования владельцем. Источник: история GitHub; изменения вне репозитория могут отсутствовать.</p>'+[...groups].map(([day,items],i)=>'<details '+(i===0?'open':'')+' style="padding:10px 0;border-bottom:1px solid #d5c6a9"><summary style="cursor:pointer;font-weight:600">'+day+' · '+items.length+'</summary>'+items.join('')+'</details>').join('')+'</section>';
+}
 function renderAdmin(m){
  if(!adminAllowed()){m.innerHTML='<section class="page"><p>Раздел доступен только владельцу клуба.</p></section>';return}
  const d=adminUid===cloudUser.id?adminData:null;
  let h='<section class="page admin-page"><div class="admin-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1 class="page-title">Администрирование</h1></div><button class="alt" onclick="refreshAdmin()" '+(adminLoading?'disabled':'')+'>Обновить</button></div><p>Статистика клуба и расход ИИ. Только для владельца.</p>';
+ h+=adminChangeRegister();
  if(adminError)h+='<p role="status">'+esc(adminError)+'</p>';
  if(!d){m.innerHTML=h+'<p>'+(adminLoading?'Загружаем данные…':'Нажми «Обновить», чтобы загрузить статистику.')+'</p></section>';return}
  const members=d.members||[],events=d.events||[],sum=(rows,k)=>rows.reduce((n,x)=>n+(Number(x[k])||0),0),input=sum(events,'input_tokens'),cached=sum(events,'cached_tokens'),output=sum(events,'output_tokens'),requests=sum(members,'requests_month'),logged=sum(events,'requests'),today=sum(members,'requests_today'),cost=adminMoney(input,cached,output),num=n=>Number(n||0).toLocaleString('ru-RU');
