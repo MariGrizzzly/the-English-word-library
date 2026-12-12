@@ -19,7 +19,7 @@ loadAccount=async function(user){
  try{await routeLoadBefore(user)}finally{restoringRoute=false}
  if(!cloudReady||cloudUser?.id!==user.id)return;
  if(!saved||inviteParam||recoveryPending){render();return;}
- const allowed=['home','words','train','stats','club','account','volume','packs','admin','daily','lessonPicker'];
+ const allowed=['home','words','train','stats','club','account','volume','packs','admin','daily','lessonPicker','extraReview','errorBook'];
  if(!allowed.includes(saved.page)){render();return;}
  if(saved.page==='admin'&&!adminAllowed()){render();return;}
  if(saved.page==='daily'&&daily){document.body.classList.remove('library-locked');page='daily';renderNav();showDaily();rememberRoute();return}
