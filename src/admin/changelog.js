@@ -1,10 +1,22 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
   {
+    "at": "2026-12-12T14:32:31Z",
+    "sha": "2b152e973101dc4ceabaec6c84857058d5668680",
+    "text": "Убрана тёмно-зелёная подложка под словом в карточке восстановления значения; возвращён обычный стиль карточек",
+    "original": "Reuse standard plain context card styling for recovery"
+  },
+  {
     "at": "2026-12-12T14:32:22Z",
     "sha": "42fe0061587eb08f9fec06c00ea2074634a60e8d",
     "text": "При ответе в неправильной раскладке появляется подсказка; ответ не оценивается и не отправляется в DeepSeek",
     "original": "Guard wrong keyboard layout before grading and declare expected input language"
+  },
+  {
+    "at": "2026-12-12T14:24:11Z",
+    "sha": "6f04226d36b75c91bf6793feab21680cfe351ee7",
+    "text": "Кнопка «Теперь помню!» в карточке восстановления заменена на «А, точно!»",
+    "original": "Use warmer spelling practice wording and А, точно recovery confirmation"
   },
   {
     "at": "2026-12-12T14:21:00Z",
