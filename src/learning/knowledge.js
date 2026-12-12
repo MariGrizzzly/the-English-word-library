@@ -30,7 +30,7 @@ function createLibraryKnowledge(){
    if(graded(h)){b.attempts++;v.attempts++;const p=h.ok?'correct':'wrong';b[p]++;v[p]++}
    else if(h.diagnostic==='spelling'){b.typos++;v.typos++}
    else if(h.rating==='partial'){b.partial++;v.partial++}
-   if(failure(h)){b.ever=true;b.lastError=at;b.days=[];b.recent+=Math.max(.15,1-(now-at)/(14*DAY))}
+   if(failure(h)){b.ever=true;b.lastError=at;b.days=[];b.recent+=Math.max(0,1-(now-at)/(14*DAY))}
    else if(positive(h)&&b.ever){const d=day(at);if(!b.days.includes(d))b.days.push(d)}
    // Independent recall also demonstrates that the Russian cue was understood.
    if(k==='recall'&&positive(h)&&skills.meaning?.ever){const b=skills.meaning,d=day(at);if(!b.days.includes(d))b.days.push(d)}
