@@ -74,13 +74,13 @@ function installLibraryKnowledge(){
  }
  ladderComplete=function(d,w,rec,success){
   const now=Date.now(),rows=events(w),before=Number(w.level)||0,oldDue=Number(w.due)||0;
-  if(success&&d.reviewKind!=='extra'&&K.canPromote(w,rows,lessonLedger(),now)){
+  if(success&&d.reviewKind!=='extra'&&K.canPromote(w,rows,lessonLedger(),now)&&!(before>0&&(rec.errors||rec.assisted||rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now))))){
    if(rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now)))rec.assisted=true;
    priorComplete(d,w,rec,true);mark(w,d,'promoted',h=>K.graded(h)&&h.ok===true);return;
   }
   if(success){
    // A correct early answer contributes evidence, but does not extend the interval.
-   if(rec.errors||rec.assisted)w.due=oldDue>now?Math.min(oldDue,now+K.DAY):oldDue;
+   if(rec.errors||rec.assisted){w.due=oldDue>now?Math.min(oldDue,now+K.DAY):now+K.DAY;if(rec.errors&&before>0&&oldDue<=now&&!K.alreadyDemoted(rows,w.id,now)){w.level=before-1;mark(w,d,'demoted',h=>K.failure(h)&&!h.diagnostic)}}
    if(d.reviewKind!=='extra'&&oldDue<=now)w.due=now+K.DAY;
    w.confidence=2;countDone(d,w);return;
   }
