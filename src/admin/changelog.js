@@ -1,6 +1,12 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
   {
+    "at": "2026-12-12T14:32:22Z",
+    "sha": "42fe0061587eb08f9fec06c00ea2074634a60e8d",
+    "text": "При ответе в неправильной раскладке появляется подсказка; ответ не оценивается и не отправляется в DeepSeek",
+    "original": "Guard wrong keyboard layout before grading and declare expected input language"
+  },
+  {
     "at": "2026-12-12T14:21:00Z",
     "sha": "2130a4c2888f4a2025618a62aa657ab70e3479d7",
     "text": "Кнопка «Продолжить» в восстановлении значения заменена на «Теперь помню!»; оценка не изменена",
@@ -22,31 +28,29 @@ const libraryChangeLog = [
     "at": "2026-12-12T09:59:39Z",
     "sha": "75766c630bee7ac0b5566a6acdd63f75a211b098",
     "text": "Уточнены формулировки упражнений и компактность главной",
-    "original": "Refine exercise wording and compact home layout"
-  },
-  {
-    "at": "2026-12-12T09:59:36Z",
-    "sha": "02709649d9d0550efe995c30c5cd25ecbd2fbc21",
-    "text": "Уточнены формулировки упражнений и компактность главной",
-    "original": "Refine exercise wording and compact home layout"
-  },
-  {
-    "at": "2026-12-12T09:59:33Z",
-    "sha": "381538d350ad2bf69f00588b5e2785e45a8d5623",
-    "text": "Уточнены формулировки упражнений и компактность главной",
-    "original": "Refine exercise wording and compact home layout"
-  },
-  {
-    "at": "2026-12-12T09:59:31Z",
-    "sha": "c8b7d319dfe00f483a5f9199f5070173a10120d4",
-    "text": "Уточнены формулировки упражнений и компактность главной",
-    "original": "Refine exercise wording and compact home layout"
-  },
-  {
-    "at": "2026-12-12T09:59:28Z",
-    "sha": "ad0e9b410afaff93621bfcb4761341f11e906390",
-    "text": "Уточнены формулировки упражнений и компактность главной",
-    "original": "Refine exercise wording and compact home layout"
+    "original": "Refine exercise wording and compact home layout",
+    "related": [
+      {
+        "at": "2026-12-12T09:59:36Z",
+        "sha": "02709649d9d0550efe995c30c5cd25ecbd2fbc21",
+        "original": "Refine exercise wording and compact home layout"
+      },
+      {
+        "at": "2026-12-12T09:59:33Z",
+        "sha": "381538d350ad2bf69f00588b5e2785e45a8d5623",
+        "original": "Refine exercise wording and compact home layout"
+      },
+      {
+        "at": "2026-12-12T09:59:31Z",
+        "sha": "c8b7d319dfe00f483a5f9199f5070173a10120d4",
+        "original": "Refine exercise wording and compact home layout"
+      },
+      {
+        "at": "2026-12-12T09:59:28Z",
+        "sha": "ad0e9b410afaff93621bfcb4761341f11e906390",
+        "original": "Refine exercise wording and compact home layout"
+      }
+    ]
   },
   {
     "at": "2026-12-12T09:59:08Z",
@@ -76,19 +80,19 @@ const libraryChangeLog = [
     "at": "2026-12-12T09:41:29Z",
     "sha": "f97226a6797f295769ccb5a6e72122af3d9cc174",
     "text": "Уточнена логика аудио и обработка ошибок",
-    "original": "Refine audio learning flow and error handling"
-  },
-  {
-    "at": "2026-12-12T09:41:26Z",
-    "sha": "bbe4480aadac497ff2642ce1b5063320abc61a30",
-    "text": "Уточнена логика аудио и обработка ошибок",
-    "original": "Refine audio learning flow and error handling"
-  },
-  {
-    "at": "2026-12-12T09:41:23Z",
-    "sha": "d408296f6d2b9c74c31dbb64fb7890e7889d9fe4",
-    "text": "Уточнена логика аудио и обработка ошибок",
-    "original": "Refine audio learning flow and error handling"
+    "original": "Refine audio learning flow and error handling",
+    "related": [
+      {
+        "at": "2026-12-12T09:41:26Z",
+        "sha": "bbe4480aadac497ff2642ce1b5063320abc61a30",
+        "original": "Refine audio learning flow and error handling"
+      },
+      {
+        "at": "2026-12-12T09:41:23Z",
+        "sha": "d408296f6d2b9c74c31dbb64fb7890e7889d9fe4",
+        "original": "Refine audio learning flow and error handling"
+      }
+    ]
   },
   {
     "at": "2026-12-12T09:41:00Z",
