@@ -70,7 +70,7 @@ showDaily=function(){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
  clearTimeout(advanceTimer);daily.locked=false;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>Перепиши английское слово с экрана. Переводить его не нужно.</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Исправление написания</small><small>Тренировка без оценки</small></div><p>'+esc(window.libraryCorrectionText?window.libraryCorrectionText():'Перепиши правильное написание и запомни его')+'</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
  }
  }
  ladderOldView();
