@@ -88,8 +88,8 @@ rateContextCard=function(rating){
 function ladderComplete(d,w,rec,success){
  const current=Number(w.level)||0;
  if(success){
- w.level=Math.min(6,current+1);w.confidence=2;
- w.due=Date.now()+((rec.errors||rec.assisted)?1:[0,1,3,7,14,30,90][w.level])*86400000;
+ w.level=Math.min(7,current+1);w.confidence=2;
+ w.due=Date.now()+((rec.errors||rec.assisted)?1:[0,1,3,7,14,30,60,90][w.level])*86400000;
  if(!d.done.includes(w.id))d.done.push(w.id);
  const day=localDay(),ledger=lessonLedger(),entry=ledger[day]||(ledger[day]={fresh:[],review:[]}),k=d.newIds.includes(w.id)?'fresh':'review';
  if(!entry[k].includes(w.id))entry[k].push(w.id);
@@ -165,7 +165,7 @@ const ladderOldEstimate=updateLessonEstimate;
 updateLessonEstimate=function(n){
  ladderOldEstimate(n);if(!lessonSelection)return;
  const value=lessonSelection.count,review=lessonSelection.review;
- if($('lessonPlanInfo'))$('lessonPlanInfo').textContent='Обычно 4 задания на новое слово, дополнительные повторения при ошибках'+(review?' · повторение включено':'');
+ if($('lessonPlanInfo'))$('lessonPlanInfo').remove();
  if($('lessonTime'))$('lessonTime').textContent='~'+Math.max(1,Math.round((value*4+review)*20/60))+' мин';
 };
 
