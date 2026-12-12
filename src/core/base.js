@@ -269,12 +269,12 @@ function practiceEvidence(mode){
  return 'recognition';
 }
 function practiceProgress(w,ok,mode,now,alreadyPromoted=false,hadError=false){
- const level=Math.max(0,Math.min(6,Number(w.level)||0)),due=Number(w.due)||0,day=86400000;
+ const level=Math.max(0,Math.min(7,Number(w.level)||0)),due=Number(w.due)||0,day=86400000;
  const evidence=practiceEvidence(mode);
  let next=level,when=due,confidence=w.confidence;
  if(ok){
  if(evidence==='independent'&&!alreadyPromoted&&!hadError&&(level===0||due<=now)){
- next=Math.min(6,level+1);when=now+[0,1,3,7,14,30,90][next]*day;confidence=2;
+ next=Math.min(7,level+1);when=now+[0,1,3,7,14,30,60,90][next]*day;confidence=2;
  }else if(level===0){when=Math.min(due||now,now);confidence=1}
  // Recognition or hints never postpone a scheduled independent review.
  }else{
@@ -366,7 +366,7 @@ function dailyAnswer(ok){
  else if(t.stage==='recognize'){daily.queue.push({id:w.id,stage:w.example?.includes('___')?'context':'support'});}
  else if(t.stage==='context'){daily.queue.push({id:w.id,stage:'support'});}
  else if(t.stage==='support'){daily.queue.push({id:w.id,stage:'write'});}
- else {daily.done.push(w.id);w.level=Math.min(6,(w.level||0)+1);w.confidence=2;w.due=Date.now()+[0,1,3,7,14,30,90][w.level]*86400000;}
+ else {daily.done.push(w.id);w.level=Math.min(7,(w.level||0)+1);w.confidence=2;w.due=Date.now()+[0,1,3,7,14,30,60,90][w.level]*86400000;}
  save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  if(ok){$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},320)}
  else {$('feedback').innerHTML='<div class="feedback error" role="alert">Ошибка. Правильный ответ: <b>'+esc(w.en)+'</b> — '+esc(w.ru)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';}
