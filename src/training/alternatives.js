@@ -25,7 +25,7 @@ checkDaily=async function(){
  const value=input.value.trim(),grade=gradeText(value,w);
  if(grade==='exact'||grade==='typo')return exactDailyCheck();
  const note='Допустимый перевод, но сейчас учим: '+w.en+'. Повторим именно это слово.';
- const acceptAlternative=()=>{t.typoNeutral=true;finishAdaptive(false,note)};
+ const acceptAlternative=()=>{t.alternativeNeutral=true;finishAdaptive(false,note)};
  if(knownTranslationAlternative(value,w.en)){acceptAlternative();return}
  // Only translation/recall prompts allow semantic alternatives, never dictation or copying.
  const uid=cloudUser?.id;d.locked=true;input.disabled=true;
