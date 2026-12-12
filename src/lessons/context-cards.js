@@ -78,7 +78,8 @@ showDaily=function(){
  if(page!=='daily')return;
  const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||!b.classList.contains('context-first-card'))return;
  b.querySelector('.card-flip-caption')?.remove();
- b.insertAdjacentHTML('beforeend','<button type="button" class="card-corner-flip" aria-label="Перевернуть карточку" onclick="flipAdaptiveCard()">↻</button>');
+ b.tabIndex=0;b.style.cursor='pointer';b.setAttribute('aria-label','Перевернуть карточку');
+ b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flipAdaptiveCard()}};
  b.onclick=e=>{if(!e.target.closest('button,input,textarea,label,a,.lookup-card'))flipAdaptiveCard()};
  if(t.example)prepareCardTranslation(t,w,t.example.replace('___',w.en));
 };
