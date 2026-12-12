@@ -30,7 +30,7 @@ function importGrammarKey(s){return importSpellingKey(s).replace(/^(?:a|an|the|t
 function importRelation(a,b){
  const x=importPlain(a.en),y=importPlain(b.en);if(x===y)return {level:1,reason:'Совпадает написание'};
  const ax=x.replace(/'/g,''),ay=y.replace(/'/g,'');
- if(ax===ay){const risky=ax.split(' ').some(w=>importApostropheRisk.has(w));return {level:risky?3:1,reason:'Различие в апострофе'}}
+ if(ax===ay){const risky=ax.split(' ').some((w,i)=>importApostropheRisk.has(w)&&x.split(' ')[i]!==y.split(' ')[i]);return {level:risky?3:1,reason:'Различие в апострофе'}}
  const sx=importSpellingKey(x),sy=importSpellingKey(y);
  if(sx===sy)return {level:2,reason:'Вариант написания'};
  const gx=importGrammarKey(x),gy=importGrammarKey(y),overlap=importOverlap(a.ru,b.ru);
@@ -88,7 +88,7 @@ function importDraftAdd(d,row){
 function advanceDuplicateImport(){
  const d=duplicateImportDraft;if(!d)return;
  while(d.at<d.rows.length){
-  const row=d.rows[d.at],matches=d.words.map(w=>({w,r:importRelation(w,row)})).filter(x=>x.r&&!d.kept.has(importPairKey(x.w,row))).sort((a,b)=>a.r.level-b.r.level);
+  const row=d.rows[d.at],matches=d.words.map(w=>({w,r:importRelation(w,row)})).filter(x=>x.r&&(x.r.level===1||!d.kept.has(importPairKey(x.w,row)))).sort((a,b)=>a.r.level-b.r.level);
   const exact=matches.filter(x=>x.r.level===1);
   if(exact.length===1){importDraftMerge(d,exact[0].w,row);d.at++;continue}
   if(!exact.length&&matches.length===1&&matches[0].r.level===2){importDraftMerge(d,matches[0].w,row);d.at++;continue}
