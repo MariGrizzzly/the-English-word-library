@@ -51,12 +51,12 @@ const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
  if(daily?.version!==LADDER_VERSION)return ladderOldAdapt(t,w);
  if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
- if(t.stage==='intro'||t.stage==='cloze'){
+ if(t.stage==='intro'||t.stage==='cloze'||t.stage==='relearn'){
  if(!t.example)t.example=lessonContext(w,t);
- if(t.stage==='intro')t.association=bankData(w)?.association||'';
+ if(t.stage==='intro'||t.stage==='relearn')t.association=bankData(w)?.association||'';
  if(t.stage==='cloze'&&(!t.example||t.example.split('___').length!==2))t.stage='write';
  }
- if(t.stage==='recognize'&&!t.choices){
+ if(['recognize','listenMeaning'].includes(t.stage)&&!t.choices){
  const meanings=v=>String(v||'').split(/[;,/]/).map(norm).filter(Boolean);
  const seen=new Set(meanings(w.ru));
  const choices=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const keys=meanings(x.ru);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));
@@ -101,8 +101,10 @@ function ladderComplete(d,w,rec,success){
 function ladderNext(stage,ok,assisted,initialRating){
  if(stage==='intro')return initialRating===2?'support':'recognize';
  if(stage==='correction')return 'write';
- if(!ok)return stage==='recognize'?'recognize':stage==='support'?'recognize':stage==='write'?'correction':'support';
- if(stage==='recognize')return 'support';
+ if(stage==='relearn')return 'recognize';
+ if(stage==='listenMeaning')return ok?'write':'relearn';
+ if(!ok)return 'relearn';
+ if(stage==='recognize')return initialRating===0?'listenMeaning':'write';
  if(stage==='support')return 'write';
  if(assisted)return 'write';
  return null;
@@ -112,7 +114,7 @@ finishAdaptive=function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
  if(!w||d.locked||page!=='daily')return;
  d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
- const neutral=t.stage==='intro'||t.stage==='correction'||t.typoNeutral;
+ const neutral=t.stage==='relearn'||t.stage==='intro'||t.stage==='correction'||t.typoNeutral||t.alternativeNeutral;
  const assisted=!!t.hintLevel||t.stage==='support';
  if(t.example)w.lastContext=t.example;
  if(t.stage==='intro'&&w.confidence==null)w.confidence=1;
@@ -123,13 +125,13 @@ finishAdaptive=function(ok,feedback=''){
  if(ok)rec.correct++;else{rec.errors++;d.mistakes++}
  }
  if(assisted)rec.assisted=true;
- let next=t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
+ let next=t.alternativeNeutral?'relearn':t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
  if(t.stage==='support'&&!ok&&rec.initialRating===2)rec.initialRating=1;
  if(t.stage==='correction')next=ok===true?'write':null;
  if(t.stage==='correction'&&ok===true)rec.assisted=true;
  if(t.stage==='intro'&&rec.initialRating===2)rec.assisted=false;
  const independent=ok===true&&!assisted&&!neutral&&['write','cloze','dictation'].includes(t.stage);
- if(ok===null&&t.stage!=='intro')next=null;
+ if(ok===null&&!['intro','relearn'].includes(t.stage))next=null;
  if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
  if(next==='correction')ladderQueue(d,w.id,'correction');
  else ladderQueue(d,w.id,next);
@@ -137,7 +139,7 @@ finishAdaptive=function(ok,feedback=''){
  save();persistDaily();
  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
- if(t.stage==='intro'||ok===true&&!feedback){f.innerHTML=t.stage==='intro'?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},t.stage==='intro'?30:300)}
+ if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
  else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
 };
 const ladderOldCheck=checkDaily;
