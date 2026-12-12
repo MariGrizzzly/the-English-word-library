@@ -1,6 +1,133 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
   {
+    "at": "2026-12-12T16:03:06Z",
+    "sha": "9d1da853e36aac65238e8cbd68229cfdbd487f49",
+    "text": "Упрощён интерфейс упражнений: русская контекстная подсказка без штрафа, первые буквы по запросу, озвучка предложения без лишнего динамика, дружелюбные формулировки восстановления значения и написания, удалено лишнее описание объёма урока",
+    "original": "Use approved friendly recovery card wording",
+    "related": [
+      {
+        "at": "2026-12-12T15:51:27Z",
+        "sha": "caf9dbba70ffc29e9afbaf811a2c7d7fa0043f54",
+        "original": "Publish contextual Russian cues and sentence audio refinement"
+      },
+      {
+        "at": "2026-12-12T15:51:24Z",
+        "sha": "7d4e7f55632fde280de12c53636f547eef5b19c7",
+        "original": "Use sentence-only audio in contextual exercises and retain word audio on vocabulary cards"
+      },
+      {
+        "at": "2026-12-12T15:51:12Z",
+        "sha": "200cb62a7e0310f0fb5b88c011d4ac5c75d03102",
+        "original": "Show Russian sentence cue by default and count only letter reveal as assistance"
+      },
+      {
+        "at": "2026-12-12T15:47:36Z",
+        "sha": "c9ee517eafde560277899b0ba825f33d2e451644",
+        "original": "Publish refined review intervals, simplified error book and inline audio controls"
+      },
+      {
+        "at": "2026-12-12T15:47:27Z",
+        "sha": "a1b5ffba245188aedcbdd7735048a092e83fd58d",
+        "original": "Place pronunciation controls alongside their actual word, sentence or feedback"
+      },
+      {
+        "at": "2026-12-12T14:36:43Z",
+        "sha": "4aa9d87a44456dc9432736990f5556d79f2cc90d",
+        "original": "Use owner-selected spelling recovery wording"
+      },
+      {
+        "at": "2026-12-12T14:36:40Z",
+        "sha": "4d2b237b0bc1ce069f76373ef8e33d294fc53c75",
+        "original": "Use owner-selected spelling recovery wording"
+      }
+    ]
+  },
+  {
+    "at": "2026-12-12T15:47:17Z",
+    "sha": "935f6e65542dcab23cafb0e8dd04f78feedb2360",
+    "text": "Единое адаптивное ядро обучения: анализ истории каждого слова и навыка, приоритет слабых мест в уроке дня, ограничение повышения уровня и новые интервалы 1, 3, 7, 14, 30, 60 и 90 дней; до трёх приоритетных проблемных слов",
+    "original": "Refine agreed review rules and simplify training interface",
+    "related": [
+      {
+        "at": "2026-12-12T15:47:12Z",
+        "sha": "1e1bcd29383595715b3b2a1e10d195f1bc9c98d4",
+        "original": "Refine agreed review rules and simplify training interface"
+      },
+      {
+        "at": "2026-12-12T15:47:08Z",
+        "sha": "f134f3d7146bdc3c8cf660e1c96bf123c9129d3f",
+        "original": "Refine agreed review rules and simplify training interface"
+      },
+      {
+        "at": "2026-12-12T15:47:05Z",
+        "sha": "63723f739081523dfaae3b73f8d39bed35b95242",
+        "original": "Refine agreed review rules and simplify training interface"
+      },
+      {
+        "at": "2026-12-12T15:14:17Z",
+        "sha": "76af2fadce91cd4e7f3496f971a09249eabcf23f",
+        "original": "Weight recent mistakes rather than accumulating stale failures indefinitely"
+      },
+      {
+        "at": "2026-12-12T15:13:37Z",
+        "sha": "4ed8e523017dd70cec2da4c1ebcc43bc4c54156a",
+        "original": "Connect shared knowledge to daily lesson planning, practice history and guarded level progression"
+      },
+      {
+        "at": "2026-12-12T15:12:56Z",
+        "sha": "6fa61ba1e9f0e373c334f6b964e0a8c5ce188407",
+        "original": "Resolve historical unclassified difficulties with independent checks"
+      },
+      {
+        "at": "2026-12-12T15:10:25Z",
+        "sha": "9c0f36aac798921dc4cc31afac4d0dfefa74174a",
+        "original": "Add shared per-word and per-skill knowledge model with error recovery and review priority"
+      }
+    ]
+  },
+  {
+    "at": "2026-12-12T15:47:14Z",
+    "sha": "cef03a12ed603c6c3499da72e5dce684c3d12f0c",
+    "text": "Переработана Книга ошибок: единый анализ слабых навыков, адаптивные упражнения вместо одного теста, учёт исправлений во всех тренировках, один показатель актуальных проблемных слов и одна основная кнопка",
+    "original": "Refine agreed review rules and simplify training interface",
+    "related": [
+      {
+        "at": "2026-12-12T15:19:32Z",
+        "sha": "c9cc289ae5afd3472e1ec8b1f136145ac5925590",
+        "original": "Add adaptive extra chapters and a skill-targeted error book with one main action"
+      }
+    ]
+  },
+  {
+    "at": "2026-12-12T15:21:48Z",
+    "sha": "a2c5698fb4a19649588933161bb6f47b9e70507d",
+    "text": "Дополнительное адаптивное повторение после плановых уроков: умная подборка, свежие слова за пять дней, проверка памяти после семи дней; выбор 5, 10 или 20 слов. Обновлены главная и завершение урока",
+    "original": "Enable shared adaptive knowledge engine, extra review and error book",
+    "related": [
+      {
+        "at": "2026-12-12T15:21:28Z",
+        "sha": "29e3ab90a7ba420318135685f7e2b7fcff47cf6e",
+        "original": "Start imported vocabulary packs on the current adaptive ladder"
+      },
+      {
+        "at": "2026-12-12T15:21:26Z",
+        "sha": "73f4bbb59f3e4d09ef1f06aba8b4483c247923df",
+        "original": "Restore extra review and error book routes after reload"
+      },
+      {
+        "at": "2026-12-12T15:21:23Z",
+        "sha": "410f9c5b6c4219e32b2640422b624853c7d29b34",
+        "original": "Polish review-only home action and Russian word-count wording"
+      },
+      {
+        "at": "2026-12-12T15:20:09Z",
+        "sha": "847af1dbf77c689509743c489fb1b0ba374d04db",
+        "original": "Style extra chapter and error book in existing library design"
+      }
+    ]
+  },
+  {
     "at": "2026-12-12T14:32:31Z",
     "sha": "2b152e973101dc4ceabaec6c84857058d5668680",
     "text": "Убрана тёмно-зелёная подложка под словом в карточке восстановления значения; возвращён обычный стиль карточек",
