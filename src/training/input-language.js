@@ -1,0 +1,12 @@
+/* Answer language guard: no grading or history changes on wrong keyboard layout. */
+(function(){
+function expected(input){return input.id==='dailyResponse'&&['context','reading'].includes(daily?.queue[0]?.stage)?'ru':'en'}
+function setup(input){if(!input||input.disabled||input.readOnly||input.hidden)return;input.lang=expected(input);input.setAttribute('inputmode','text');input.setAttribute('autocapitalize','off');input.setAttribute('autocomplete','off');input.setAttribute('autocorrect','off');input.spellcheck=false;}
+function guard(input){if(!input||input.disabled||input.readOnly||input.hidden)return true;const lang=expected(input),v=input.value.trim();if(!v)return true;const latin=/[a-z]/i.test(v),cyr=/[а-яё]/i.test(v);if(!(lang==='en'?cyr&&!latin:latin&&!cyr))return true;
+let note=document.getElementById('answerLanguageNotice');if(!note){note=document.createElement('div');note.id='answerLanguageNotice';note.setAttribute('role','status');note.style.cssText='padding:12px;margin:10px 0;background:#f2e7cb;color:#66522d;border:1px solid #d5bd85;border-radius:8px';input.after(note);input.addEventListener('input',()=>note.remove(),{once:true})}note.textContent='Ой, кажется, ты не переключила язык. Попробуй ещё раз: отвечать нужно '+(lang==='en'?'на английском':'на русском')+' :)';setup(input);input.focus();input.select();return false;}
+const priorDaily=checkDaily;checkDaily=function(){if(!guard(document.getElementById('dailyResponse')))return;return priorDaily.apply(this,arguments)};
+const priorCheck=check;check=function(){if(!guard(document.getElementById('response')))return;return priorCheck.apply(this,arguments)};
+const priorGrammar=window.grammarAnswer;window.grammarAnswer=function(value){const input=document.getElementById('grammarInput');if(input&&value===input.value&&!guard(input))return;return priorGrammar.apply(this,arguments)};
+const before=focusAnswer;focusAnswer=function(){const input=document.getElementById('dailyResponse')||document.getElementById('response');setup(input);return before.apply(this,arguments)};
+const observer=new MutationObserver(()=>{const input=document.querySelector('#dailyResponse,#response,#grammarInput');if(input&&input.dataset.languageReady!=='1'&&!input.disabled&&!input.readOnly&&!input.hidden){input.dataset.languageReady='1';setup(input);if(input.id==='grammarInput')input.focus({preventScroll:true})}});observer.observe(document.getElementById('main'),{childList:true,subtree:true});
+})();
