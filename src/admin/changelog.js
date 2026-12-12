@@ -1,0 +1,543 @@
+/* Approved historical register. Append new entries only after owner approval. */
+const libraryChangeLog = [
+  {
+    "at": "2026-12-12T09:59:39Z",
+    "sha": "75766c630bee7ac0b5566a6acdd63f75a211b098",
+    "text": "Уточнены формулировки упражнений и компактность главной",
+    "original": "Refine exercise wording and compact home layout"
+  },
+  {
+    "at": "2026-12-12T09:59:36Z",
+    "sha": "02709649d9d0550efe995c30c5cd25ecbd2fbc21",
+    "text": "Уточнены формулировки упражнений и компактность главной",
+    "original": "Refine exercise wording and compact home layout"
+  },
+  {
+    "at": "2026-12-12T09:59:33Z",
+    "sha": "381538d350ad2bf69f00588b5e2785e45a8d5623",
+    "text": "Уточнены формулировки упражнений и компактность главной",
+    "original": "Refine exercise wording and compact home layout"
+  },
+  {
+    "at": "2026-12-12T09:59:31Z",
+    "sha": "c8b7d319dfe00f483a5f9199f5070173a10120d4",
+    "text": "Уточнены формулировки упражнений и компактность главной",
+    "original": "Refine exercise wording and compact home layout"
+  },
+  {
+    "at": "2026-12-12T09:59:28Z",
+    "sha": "ad0e9b410afaff93621bfcb4761341f11e906390",
+    "text": "Уточнены формулировки упражнений и компактность главной",
+    "original": "Refine exercise wording and compact home layout"
+  },
+  {
+    "at": "2026-12-12T09:59:08Z",
+    "sha": "6d655d002bdeeea5b603db1851e89fb82793eba2",
+    "text": "Упрощён интерфейс аудио, добавлен пропуск без оценки и карточка восстановления",
+    "original": "Simplify audio UI, add neutral listening skips and active recovery card"
+  },
+  {
+    "at": "2026-12-12T09:42:11Z",
+    "sha": "d2d1c7a774030a488fdcb4468956493ca65d82a5",
+    "text": "Подключено браузерное произношение и обновлены маршруты обучения",
+    "original": "Publish browser pronunciation and revised learning routes"
+  },
+  {
+    "at": "2026-12-12T09:42:09Z",
+    "sha": "9303ee137fb1adb9249247b4db147277478205f1",
+    "text": "Оформлены доступные аудиокнопки для телефона и ПК",
+    "original": "Style accessible audio controls for mobile and desktop"
+  },
+  {
+    "at": "2026-12-12T09:41:54Z",
+    "sha": "0b9125dd24b5f9e46afb17bc4a7ad934f84b611e",
+    "text": "Добавлено произношение ответов по грамматике",
+    "original": "Enable pronunciation of grammar answers"
+  },
+  {
+    "at": "2026-12-12T09:41:29Z",
+    "sha": "f97226a6797f295769ccb5a6e72122af3d9cc174",
+    "text": "Уточнена логика аудио и обработка ошибок",
+    "original": "Refine audio learning flow and error handling"
+  },
+  {
+    "at": "2026-12-12T09:41:26Z",
+    "sha": "bbe4480aadac497ff2642ce1b5063320abc61a30",
+    "text": "Уточнена логика аудио и обработка ошибок",
+    "original": "Refine audio learning flow and error handling"
+  },
+  {
+    "at": "2026-12-12T09:41:23Z",
+    "sha": "d408296f6d2b9c74c31dbb64fb7890e7889d9fe4",
+    "text": "Уточнена логика аудио и обработка ошибок",
+    "original": "Refine audio learning flow and error handling"
+  },
+  {
+    "at": "2026-12-12T09:41:00Z",
+    "sha": "8fa789d0d870e9976eb1ec62ff3222390ec56d4a",
+    "text": "Подключены озвучка и тренировка на слух",
+    "original": "Connect browser speech and listening practice"
+  },
+  {
+    "at": "2026-12-12T09:38:47Z",
+    "sha": "f9c5e314d7dfc25f6e33cd4ede58eabe897274a5",
+    "text": "Забытые слова возвращаются к восстановлению смысла вместо переписывания",
+    "original": "Route forgotten words to meaning recovery rather than copying"
+  },
+  {
+    "at": "2026-12-12T09:07:28Z",
+    "sha": "c996bc17d7ee408a5e3dd580a897ad58a4d4d752",
+    "text": "Обновлена версия клубного дневника",
+    "original": "Refresh home club journal asset version"
+  },
+  {
+    "at": "2026-12-12T09:07:20Z",
+    "sha": "56afdd85642804fe3717495aeeceb41a6ba4ac28",
+    "text": "Клубный дневник на главной: соревнование недели и активность дня",
+    "original": "Turn home club card into weekly and daily reading chronicle"
+  },
+  {
+    "at": "2026-12-11T19:17:09Z",
+    "sha": "a313d72873925146479df217fbc1bf8c709dfbf1",
+    "text": "Числа прогресса без переноса, компактный клуб",
+    "original": "Keep home progress counts on one line and style compact club card"
+  },
+  {
+    "at": "2026-12-11T19:16:56Z",
+    "sha": "91951e52d88ba9af7938b02be0fc82f7a4c10f5b",
+    "text": "Вывод прогресса клуба на главной",
+    "original": "Show compact club learning progress on home using dashboard data"
+  },
+  {
+    "at": "2026-12-11T18:56:36Z",
+    "sha": "2359156a3088749940682ff361bb72fa35306612",
+    "text": "Обновлена версия подсказок",
+    "original": "Refresh grouped recall hints on clients"
+  },
+  {
+    "at": "2026-12-11T18:56:30Z",
+    "sha": "1ab74c4811ac2c7f512fd48e2676113a79a6ab4e",
+    "text": "Точки подсказки разделены по словам",
+    "original": "Group recall hint dots by word boundaries"
+  },
+  {
+    "at": "2026-12-11T18:55:10Z",
+    "sha": "88bb39761b6a94e98848ae05a2cea3f6250d8917",
+    "text": "Устранено зависание подсветки кнопок на телефоне",
+    "original": "Prevent sticky touch hover on answer options and refresh grading script"
+  },
+  {
+    "at": "2026-12-11T18:55:04Z",
+    "sha": "a146f4e7ec25d0113baa37d06fcacaae9dbd885a",
+    "text": "Усилена проверка альтернативных переводов",
+    "original": "Validate alternative translations and require target recall"
+  },
+  {
+    "at": "2026-12-11T17:41:58Z",
+    "sha": "9aa56ac20e1b05a766d67b4b1a14237603c00fd8",
+    "text": "Удалены устаревшие упражнения и экраны, устранено дублирование текстуры",
+    "original": "Remove retired contrast exercise and legacy auth/club views; deduplicate paper texture"
+  },
+  {
+    "at": "2026-12-11T16:20:55Z",
+    "sha": "30a632b6b500b5ba653216215c48c21e6553441c",
+    "text": "Код разделён на модули без изменения поведения",
+    "original": "Extract ordered application scripts and styles into feature files without changing behavior"
+  },
+  {
+    "at": "2026-12-11T16:19:10Z",
+    "sha": "be91975108c843b7dc5b7dc8e069f3c9e166626a",
+    "text": "Грамматика подключена к основной версии",
+    "original": "Enable grammar collection on production branch"
+  },
+  {
+    "at": "2026-12-11T16:19:03Z",
+    "sha": "db42abf32f1ec9ecd18fcb31920f85eba850bf61",
+    "text": "Сравнение грамматики в клубе",
+    "original": "Integrate club grammar comparison"
+  },
+  {
+    "at": "2026-12-11T16:18:02Z",
+    "sha": "425c021e4f1fe03ea572ac7b98bda23762465266",
+    "text": "Грамматика встроена в урок дня и интервальное повторение",
+    "original": "Complete grammar integration with daily study and staged review"
+  },
+  {
+    "at": "2026-12-11T16:15:54Z",
+    "sha": "487d1ae54ff67aac40e634b90869c9255e5adae9",
+    "text": "Оформление грамматики как книги",
+    "original": "Style grammar collection as a book"
+  },
+  {
+    "at": "2026-12-11T16:15:32Z",
+    "sha": "0e4f196b765e258949de6e0ef94b3314e360f7dc",
+    "text": "Добавлены книга грамматики, практика и отдельная история правил",
+    "original": "Add grammar book, practice and separately persisted rule history"
+  },
+  {
+    "at": "2026-12-11T13:08:57Z",
+    "sha": "00b9955f68a3e3079c55624abe1ac1dd268c8be5",
+    "text": "Предложение готовых наборов при нехватке новых слов",
+    "original": "Offer ready-made vocabulary packs at lesson completion when new words run low"
+  },
+  {
+    "at": "2026-12-11T13:04:23Z",
+    "sha": "02a2e2f8dd573dd0b8c7c3525458e747cabfab85",
+    "text": "Исправлено промежуточное отображение главной и удалена старая панель клуба",
+    "original": "Suppress intermediate home rendering during route restoration and remove obsolete club dashboard"
+  },
+  {
+    "at": "2026-12-11T13:04:17Z",
+    "sha": "1eb7861a8a3cb5efb140f890884a59c9aacae012",
+    "text": "Старая панель клуба скрыта при загрузке",
+    "original": "Never render legacy club dashboard while journal loads"
+  },
+  {
+    "at": "2026-12-10T16:59:14Z",
+    "sha": "5e7ae968d4072c9fdd0f9596a7ddb728f8eacf33",
+    "text": "Первый урок: 10 новых слов по умолчанию",
+    "original": "Default to ten new words and start first daily lesson directly"
+  },
+  {
+    "at": "2026-12-10T16:59:08Z",
+    "sha": "26c5467c0cda8b5a4202cef3a6936ef800123e08",
+    "text": "Исправлено склонение слова «слово»",
+    "original": "Correct Russian word count declension in club"
+  },
+  {
+    "at": "2026-12-10T16:28:19Z",
+    "sha": "64bac009602346bba947579cc78688eaa85bcc34",
+    "text": "Опубликовано обновление оформления клуба",
+    "original": "Publish latest club cover and tournament assets"
+  },
+  {
+    "at": "2026-12-10T16:27:01Z",
+    "sha": "7beab6ce8d658b8bfbfb65eb6c7df7a248c30f8b",
+    "text": "Оформлены обложка, закладки и карточки турнира",
+    "original": "Style editorial club cover, bookmark ruler and tournament tickets"
+  },
+  {
+    "at": "2026-12-10T16:26:19Z",
+    "sha": "fe293a445bcfa68741a19815f2388ef3bf4c25e6",
+    "text": "Добавлены живая обложка клуба и номинации",
+    "original": "Add live editorial club cover and compact nomination tickets"
+  },
+  {
+    "at": "2026-12-10T16:10:31Z",
+    "sha": "9d29b8aaa0a0bc7595b45906c19001f04b85bf5c",
+    "text": "Опубликован журнал клуба и коллекция экслибрисов",
+    "original": "Publish club scorebook and ex libris collection"
+  },
+  {
+    "at": "2026-12-10T16:10:23Z",
+    "sha": "95616bd8b9684a59d2226dc2d972a0ae1e064f08",
+    "text": "Точное время активности и короткие записи хроники",
+    "original": "Show verified activity timestamps and concise chronicle wording"
+  },
+  {
+    "at": "2026-12-10T16:09:51Z",
+    "sha": "1f994eff29906a9c98026fe6d9747c4fcfa63fb7",
+    "text": "Улучшен дизайн журнала, экслибрисов и анимаций",
+    "original": "Refine printed club scorebook, violet accent and collectible bookplates; stop repeated animations"
+  },
+  {
+    "at": "2026-12-10T16:09:17Z",
+    "sha": "e190f19e0f7edb4b7c3ce0cf26fee49230587a1f",
+    "text": "Клуб: гонка закладок, турнир и альбом наград",
+    "original": "Redesign club into bookmark race, scorebook and illustrated ex libris album"
+  },
+  {
+    "at": "2026-12-10T15:57:03Z",
+    "sha": "1ee4463d61ffd4403729bb1161a1cde1e169c195",
+    "text": "Обновлены ресурсы клуба",
+    "original": "Publish revised club journal assets"
+  },
+  {
+    "at": "2026-12-10T15:56:55Z",
+    "sha": "97d679fedac498b1fb17cd0f3634eac7c32f8bac",
+    "text": "Оформлены книжная гонка и лидеры",
+    "original": "Style open-book rivalry, racing bookmarks and row leaders"
+  },
+  {
+    "at": "2026-12-10T15:56:31Z",
+    "sha": "f3ff1c8c3e33a83568cfa9b422ad27019e9925ad",
+    "text": "Клуб переделан в читательское соревнование",
+    "original": "Redesign club as a reading race and highlight category leaders"
+  },
+  {
+    "at": "2026-12-10T15:50:47Z",
+    "sha": "0372ab3e7f151cd1eebdb34e4c443cf23bf95b98",
+    "text": "Исправлен порядок загрузки клуба",
+    "original": "Load club module before application bootstrap and refresh asset version"
+  },
+  {
+    "at": "2026-12-10T15:49:20Z",
+    "sha": "81938f993b1d885fe9e40658dc8733fe15fa3a39",
+    "text": "Подключён модуль клубного журнала",
+    "original": "Enable new modular club journal on production site"
+  },
+  {
+    "at": "2026-12-10T15:48:50Z",
+    "sha": "77d8e165008fd317fd2ec9acb352d4656fbcac4a",
+    "text": "Добавлены сравнения, турнир, динамика, цели и хроника",
+    "original": "Implement club comparisons, tournament, timeline, goals and chronicle"
+  },
+  {
+    "at": "2026-12-10T15:47:42Z",
+    "sha": "6b9bbd748836b8dd8f0437aeb55f08073647080e",
+    "text": "Добавлены стили клубного журнала",
+    "original": "Add illustrated library club journal styles"
+  },
+  {
+    "at": "2026-12-10T15:37:13Z",
+    "sha": "513d0b7d9c0226b01d6103f4728f46cde277aeb9",
+    "text": "Разделены узнавание, recall с подсказкой и самостоятельное закрепление; частичный ответ исключён из точности",
+    "original": "Differentiate recognition, assisted recall and independent practice mastery; exclude partial ratings from accuracy"
+  },
+  {
+    "at": "2026-12-10T15:35:11Z",
+    "sha": "949d3c7ad0fb88b62d1d5504c60d7819cc389d75",
+    "text": "Восстановление страницы и раунда после обновления, сокращены инструкции и убран старый футер",
+    "original": "Restore route and practice round on reload, simplify repeated instructions, remove legacy footer, show catalog stats"
+  },
+  {
+    "at": "2026-12-10T15:30:52Z",
+    "sha": "c59cf6aca70ed64b1fdff35e713faa09d7bc8f68",
+    "text": "Улучшён экран завершения и продолжение той же механики",
+    "original": "Improve shared practice completion screen and continue same mechanism with fresh batch"
+  },
+  {
+    "at": "2026-12-10T15:26:52Z",
+    "sha": "10d3e6f8b84b6631bc5dfd59c2acdcf54edc294c",
+    "text": "Допустимые артикли и частичный ответ в карточках",
+    "original": "Accept incidental article variants and add partial recall rating to both catalog flashcard modes"
+  },
+  {
+    "at": "2026-12-10T15:24:39Z",
+    "sha": "aa63cf4369576048c260183cf0dbff606ba039fb",
+    "text": "Допустимые переводы и скрытие кнопок после проверки",
+    "original": "Accept equivalent translations in recall and remove obsolete answer buttons after grading"
+  },
+  {
+    "at": "2026-12-10T14:46:11Z",
+    "sha": "8e6bd4efe53da52b409de9014f5384c99df07422",
+    "text": "Уточнены контекстные переводы и различия употребления",
+    "original": "Show precise context translations and usage distinctions in vocabulary lookup"
+  },
+  {
+    "at": "2026-12-10T14:10:07Z",
+    "sha": "3444ffb9eb6aa35ca200f598cca910cac5892c70",
+    "text": "Исправлено переписывание, нейтральный пропуск и сохранение при выходе",
+    "original": "Unblock spelling correction, allow neutral skip and persist on lesson exit"
+  },
+  {
+    "at": "2026-12-10T14:03:42Z",
+    "sha": "4abb9a9d64dc00a0fff536eadf766c8d24e9ac19",
+    "text": "Сохранение ответов и дневной истории, обновление прогресса в реальном времени",
+    "original": "Persist incremental answer and day journal, hydrate progress and subscribe to realtime changes"
+  },
+  {
+    "at": "2026-12-10T13:23:11Z",
+    "sha": "797bb665224c2a56bb3661db0b03ee3a6e5d7761",
+    "text": "Адаптивная лестница обучения v4 с сохранением прогресса",
+    "original": "Release adaptive learning ladder v4; retain existing word progress and history"
+  },
+  {
+    "at": "2026-12-10T11:48:10Z",
+    "sha": "57a26cc28cb0a9fce8d9a2c00f3ac0cc487fe49e",
+    "text": "Защита от перезаписи прогресса устаревшими данными",
+    "original": "Prevent stale progress overwrite and refresh personal progress across devices"
+  },
+  {
+    "at": "2026-12-10T10:56:38Z",
+    "sha": "6802d15a516028953674bd2241880cb14f6eb99f",
+    "text": "Мобильная типографика, видимость источника и кнопок выбора урока",
+    "original": "Improve mobile desk typography, latest source visibility and lesson picker bottom clearance"
+  },
+  {
+    "at": "2026-12-10T07:59:18Z",
+    "sha": "d92cdf306545186b97c18928c7d613c7fed73f52",
+    "text": "Единая проверка сокращений и сборки букв",
+    "original": "Unify contraction-aware answer grading across written exercises and letter assembly"
+  },
+  {
+    "at": "2026-12-10T07:57:45Z",
+    "sha": "558e6e253382c54ffec121711b7286dd9f6a9d97",
+    "text": "Отключены неоднозначные задания, приняты сокращения, добавлена обратная связь, убрана практика с ИИ",
+    "original": "Disable ambiguous usage exercises, accept contractions, show sentence feedback, remove AI practice"
+  },
+  {
+    "at": "2026-12-09T18:01:23Z",
+    "sha": "aff5078c6b8178c1370e6027e412413e3899be6e",
+    "text": "Показ пароля, вход по почте и восстановление",
+    "original": "Add password visibility, email sign-in and password recovery"
+  },
+  {
+    "at": "2026-12-09T16:30:23Z",
+    "sha": "687310fe540b7f3487a5707235d77f70feee41be",
+    "text": "Сворачиваемые списки слов и компактная иконка администрирования",
+    "original": "Collapse vocabulary status lists inline and replace admin navigation with compact icon"
+  },
+  {
+    "at": "2026-12-09T16:20:46Z",
+    "sha": "516d7b88c485d97cd8cc713de967adf698128cb0",
+    "text": "Стадии обучения и видимый ранний прогресс",
+    "original": "Show learning stages, word-level review status and visible early progress"
+  },
+  {
+    "at": "2026-12-09T15:59:13Z",
+    "sha": "c3ae0229eba853bf693b532cb5affece1fc18b3f",
+    "text": "Лимит ИИ в интерфейсе: 80 запросов на участника",
+    "original": "Increase daily AI limit display to 80 per member"
+  },
+  {
+    "at": "2026-12-09T15:56:18Z",
+    "sha": "a0e30b7e4c305b238dc8b798ce95c9bae72f5a94",
+    "text": "Администрирование владельца и статистика DeepSeek",
+    "original": "Add owner-only club administration and DeepSeek usage dashboard"
+  },
+  {
+    "at": "2026-12-09T15:48:06Z",
+    "sha": "a459180a74ff8cc149229f05197aba17bf90e170",
+    "text": "Перевод предложения и ассоциация на обороте карточки, частичное знание",
+    "original": "Put sentence translation and mnemonic on card reverse and add partial recall rating"
+  },
+  {
+    "at": "2026-12-09T15:47:02Z",
+    "sha": "cb716fc640a80f4d886f30d39ed23678dd1892f1",
+    "text": "Карточки с контекстом, уведомления, подсказки и безопасные задания",
+    "original": "Context-first lesson cards, auto-dismiss word notifications, hints and safer contrast tasks"
+  },
+  {
+    "at": "2026-12-09T15:29:39Z",
+    "sha": "5b0f0024f2a04d7b24f263ffcb054fb1d30adbf6",
+    "text": "Единый размер словаря в сравнении клуба",
+    "original": "Use current shared vocabulary size for both club members' progress denominators"
+  },
+  {
+    "at": "2026-12-09T15:21:57Z",
+    "sha": "c2267c5515d6e3ee8eb62d5c7d74999006730258",
+    "text": "Карточка словаря переименована в «Словарь»",
+    "original": "Rename desk vocabulary card to Словарь"
+  },
+  {
+    "at": "2026-12-09T15:00:13Z",
+    "sha": "4b909e841e91460598ab3da4ab1536f64c3a1052",
+    "text": "Обновляемые тематические наборы через DeepSeek",
+    "original": "Renew thematic word packs using shared DeepSeek-generated suggestions"
+  },
+  {
+    "at": "2026-12-09T13:51:55Z",
+    "sha": "ae02ed7dfd8f53413dabdb53f9bbc33b5c01dbdd",
+    "text": "Упрощена шапка и композиция главной",
+    "original": "Simplify desk header and compact desktop composition without duplicate progress card"
+  },
+  {
+    "at": "2026-12-09T13:48:58Z",
+    "sha": "e0c12b53e9643547ea13409989d850a2a8384d85",
+    "text": "Готовые наборы слов и отметка завершения словаря",
+    "original": "Add ready-made vocabulary packs and dictionary completion milestone"
+  },
+  {
+    "at": "2026-12-09T13:40:38Z",
+    "sha": "abbb4f0e7daa76afa10447da6f79052f9f15055a",
+    "text": "Выбор количества слов, оценка времени, дневная цель и серия",
+    "original": "Let learners choose new-word volume, estimate duration and show daily goal and streak"
+  },
+  {
+    "at": "2026-12-09T13:12:13Z",
+    "sha": "a506b77182091b80c72f69f205f807caf0a409d3",
+    "text": "Различение синонимов и мини-истории",
+    "original": "Add near-synonym discrimination and mini-story comprehension to bounded adaptive lessons"
+  },
+  {
+    "at": "2026-12-09T13:10:51Z",
+    "sha": "58e615668a0abc11ba60ebcb9084799ff49515f0",
+    "text": "Ограниченный адаптивный урок и банк упражнений",
+    "original": "Bound adaptive daily lessons and rotate shared AI-generated exercise bank"
+  },
+  {
+    "at": "2026-12-09T12:59:55Z",
+    "sha": "c11985acc8390d4eb981660bb1c5b0ca8d2bd254",
+    "text": "Контекстный перевод, добавление слов нажатием, чат только владельцу",
+    "original": "Integrate context translation into guided lessons, tap-to-save shared vocabulary, restrict chat to club owner"
+  },
+  {
+    "at": "2026-12-09T12:47:02Z",
+    "sha": "a10cafddf754f2dd274e2112b645aaca72d11bfc",
+    "text": "DeepSeek: сортировка, чат и задания на перевод",
+    "original": "Integrate DeepSeek vocabulary sorting, conversation and generated translation practice"
+  },
+  {
+    "at": "2026-12-09T11:52:48Z",
+    "sha": "65a19a591f77d7982f1c1f7630b22f57d59758ca",
+    "text": "Разделены аккаунт и клуб, исправлено членство",
+    "original": "Separate account and club dashboards, refresh persistent membership and simplify shared learning flow"
+  },
+  {
+    "at": "2026-12-09T11:45:49Z",
+    "sha": "cf21589d2acbe74347af0bff88507de8c752d9dd",
+    "text": "Исправлена отправка формы клуба",
+    "original": "Fix club form submit handler lost during footer rendering"
+  },
+  {
+    "at": "2026-12-09T11:43:10Z",
+    "sha": "a9c192dcc05f8acf4fdf3bb8e54e3a88cf4d14ce",
+    "text": "Название библиотеки и упрощение приглашений",
+    "original": "Rename library and simplify club creation and invitation flow"
+  },
+  {
+    "at": "2026-12-09T11:38:33Z",
+    "sha": "c4b556c5a7b569e69daed34178100b52abaca847",
+    "text": "Обязательный подтверждённый вход, удалён гостевой интерфейс",
+    "original": "Require verified sign-in before displaying library; remove guest interface"
+  },
+  {
+    "at": "2026-12-09T11:16:52Z",
+    "sha": "63b6644aac8d63bc79b3bfa845164a9606e31410",
+    "text": "Подключены аккаунты Supabase, закрытая библиотека и личный прогресс",
+    "original": "Connect Supabase accounts, invite-only shared library and individual learning progress"
+  },
+  {
+    "at": "2026-12-09T11:06:03Z",
+    "sha": "ae5df4f9c8799a888d85285276c78bdc1c9ab8a0",
+    "text": "Компактная мобильная главная, книги тренировок и клавиатура",
+    "original": "Compact mobile reading desk, distinct training books and keyboard handling"
+  },
+  {
+    "at": "2026-12-09T10:25:58Z",
+    "sha": "53aa43599db353fe542a4e1f456ce28d8a8846d7",
+    "text": "Разделены лото и сборка букв, таймер марафона и защита ввода",
+    "original": "Make word bingo and letter assembly distinct games, add live marathon timer and input guards"
+  },
+  {
+    "at": "2026-12-09T10:24:50Z",
+    "sha": "b9351916893ab9db318a3fae3d3ecfa271e470d6",
+    "text": "Карточки, гибкая пунктуация, опечатки, автофокус и сопоставление",
+    "original": "Improve flashcard reveal, forgiving punctuation and typo correction, autofocus and matching controls"
+  },
+  {
+    "at": "2026-12-09T10:17:09Z",
+    "sha": "8d5cf266e6c222f03bc70f977bd81d0fe65c9eb3",
+    "text": "Исправлен запуск урока, счётчики, убран сброс, добавлена иконка книги",
+    "original": "Fix daily lesson launch, clarify counters, remove destructive reset, add book favicon"
+  },
+  {
+    "at": "2026-12-09T10:12:22Z",
+    "sha": "c1995ce69b9db75224141474a31ed03583a5e241",
+    "text": "Урок дня с оценкой знания и оформлением страниц",
+    "original": "Guided daily lessons with confidence assessment and clean page design"
+  },
+  {
+    "at": "2026-12-09T08:52:33Z",
+    "sha": "84d5cf497f648363e27976c0060568e86cac1bce",
+    "text": "Загружены исходные файлы сервиса",
+    "original": "Add files via upload"
+  },
+  {
+    "at": "2026-12-09T08:40:41Z",
+    "sha": "3ce6dafcffeba49f51f05993ef3c879e0be64d2c",
+    "text": "Создан репозиторий",
+    "original": "Initial commit"
+  }
+];
