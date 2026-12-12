@@ -42,7 +42,7 @@ async function addPack(learn){
  // Place this pack first in the new-word pool without modifying the shared dictionary order.
  const ids=new Set(added.map(w=>w.id)),ordered=[...state.words.filter(w=>ids.has(w.id)),...state.words.filter(w=>!ids.has(w.id))];
  const plan=planSelected(ordered,added.length);
- daily={...plan,version:3,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:plan.queue.length+Math.min(10,plan.ids.length-plan.newIds.length),createdAt:Date.now(),selected:true};
+ daily={...plan,version:LADDER_VERSION,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:ladderBudget(plan),createdAt:Date.now(),selected:true};
  persistDaily();page='daily';renderNav();showDaily();return;
  }
  render();const info=$('packStatus');if(info)info.textContent=added.length?'Добавлено '+added.length+' слов в общую библиотеку.'+(learn&&activeDaily()?' Сначала продолжи открытый урок.':''):'Все слова уже были в библиотеке.';
