@@ -70,7 +70,7 @@ showDaily=function(){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
  clearTimeout(advanceTimer);daily.locked=false;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(window.libraryCorrectionText?window.libraryCorrectionText():'Это слово немного хитрое! Давай ещё раз напишем его правильно, чтобы оно лучше запомнилось.')+'</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(window.libraryCorrectionText?window.libraryCorrectionText():'В прошлый раз была ошибка в написании этого слова. Давай закрепим его ещё раз. Перепиши и смотри, чтобы ни одна буква не сбежала!')+'</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
  }
  }
  ladderOldView();
