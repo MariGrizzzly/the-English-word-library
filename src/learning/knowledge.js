@@ -34,6 +34,7 @@ function createLibraryKnowledge(){
    else if(positive(h)&&b.ever){const d=day(at);if(!b.days.includes(d))b.days.push(d)}
    // Independent recall also demonstrates that the Russian cue was understood.
    if(k==='recall'&&positive(h)&&skills.meaning?.ever){const b=skills.meaning,d=day(at);if(!b.days.includes(d))b.days.push(d)}
+   if(['recall','context','dictation'].includes(k)&&positive(h)&&skills.unknown?.ever){const b=skills.unknown,d=day(at);if(!b.days.includes(d))b.days.push(d)}
   }
   if(Number(w.wrong)>0&&!Object.values(skills).some(b=>b.ever)){
    const b=bucket('unknown');b.ever=true;b.wrong=Number(w.wrong);b.days=[...new Set(rows.filter(h=>positive(h)&&['recall','context','dictation'].includes(skill(h))).map(h=>day(Number(h.at))))];
