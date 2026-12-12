@@ -1,6 +1,24 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
   {
+    "at": "2026-12-12T14:21:00Z",
+    "sha": "2130a4c2888f4a2025618a62aa657ab70e3479d7",
+    "text": "Кнопка «Продолжить» в восстановлении значения заменена на «Теперь помню!»; оценка не изменена",
+    "original": "Rename recovery confirmation to Теперь помню"
+  },
+  {
+    "at": "2026-12-12T14:20:14Z",
+    "sha": "d1b3f929f21d4ad2518395e58997a3844f154716",
+    "text": "Карточки знакомства переворачиваются нажатием на карточку, лишняя кнопка удалена",
+    "original": "Remove redundant flip button from context cards"
+  },
+  {
+    "at": "2026-12-12T14:20:03Z",
+    "sha": "1751482b7775af0a4a4f7537dafe0413f5ed9b85",
+    "text": "Карточки восстановления значения переворачиваются нажатием на карточку; озвучка работает отдельно",
+    "original": "Flip recovery card by tapping its surface; preserve independent audio controls"
+  },
+  {
     "at": "2026-12-12T09:59:39Z",
     "sha": "75766c630bee7ac0b5566a6acdd63f75a211b098",
     "text": "Уточнены формулировки упражнений и компактность главной",
