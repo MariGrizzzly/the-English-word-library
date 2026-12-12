@@ -63,7 +63,7 @@ function installLibraryReviewScreens(){
  renderHome=function(m){
   oldHome(m);
   const ps=available(),error=m.querySelector('.error-volume span');
-  if(error){const n=ps.filter(p=>p.active.length).length;error.textContent=n?n+' '+form(n)+' требуют внимания':'Пока всё спокойно'}
+  if(error){const n=ps.filter(p=>p.active.length).length;error.textContent=n?n+' '+form(n)+(n%10===1&&n%100!==11?' требует внимания':' требуют внимания'):'Пока всё спокойно'}
   const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;
   if(activeDaily()){
    const b=right.querySelector('button');
@@ -75,7 +75,7 @@ function installLibraryReviewScreens(){
    const counts=right.querySelector('.lesson-count'),p=right.querySelector('p'),b=right.querySelector('button');
    if(counts)counts.innerHTML='<div><b>'+pools.review.length+'</b><small>'+form(pools.review.length)+' ждут повторения</small></div>';
    if(p)p.textContent='Сегодня закрепляем уже знакомые слова';
-   if(b){b.disabled=false;b.textContent='Начать повторение →'}
+   if(b){b.disabled=false;b.textContent='Начать повторение →';right.querySelectorAll('.ink-link').forEach(x=>x.remove());b.insertAdjacentHTML('afterend','<button class="ghost review-pack-link" onclick="openPacks()">Пополнить библиотеку →</button>')}
    m.querySelectorAll('.library-milestone').forEach(x=>x.remove());return;
   }
   if(!pools.fresh.length&&!pools.review.length&&ps.length){
