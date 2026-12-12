@@ -44,21 +44,21 @@ function createLibraryKnowledge(){
   const recent=rows.filter(h=>graded(h)||h.diagnostic==='spelling').slice(-5),recentErrors=recent.filter(failure).length;
   const lastAt=rows.length?Number(rows[rows.length-1].at):0,firstAt=rows.length?Number(rows[0].at):0;
   const due=Number(w.due)||0;
-  const score=active.reduce((a,b)=>a+b.score,0)+recentErrors*2+(6-Math.min(6,Number(w.level)||0))*1.2+Math.min(7,Math.max(0,(now-due)/DAY))+(lastAt?Math.min(5,(now-lastAt)/DAY):1);
+  const score=active.reduce((a,b)=>a+b.score,0)+recentErrors*2+(7-Math.min(7,Number(w.level)||0))*1.2+Math.min(7,Math.max(0,(now-due)/DAY))+(lastAt?Math.min(5,(now-lastAt)/DAY):1);
   return {word:w,byMode,skills,active,ever:Object.values(skills).some(b=>b.ever),score,firstAt,lastAt,events:rows};
  }
  const rank=ps=>ps.slice().sort((a,b)=>b.active.length-a.active.length||b.score-a.score||a.lastAt-b.lastAt||String(a.word.id).localeCompare(String(b.word.id)));
  function reviews(ps,now=Date.now(),limit=10){
   const today=day(now),scheduled=ps.filter(p=>(Number(p.word.due)||0)<=now).sort((a,b)=>(Number(a.word.due)||0)-(Number(b.word.due)||0));
-  const priority=rank(ps.filter(p=>p.active.length&&((Number(p.word.due)||0)<=now||!p.lastAt||day(p.lastAt)!==today))).slice(0,Math.min(4,limit));
+  const priority=rank(ps.filter(p=>p.active.length&&((Number(p.word.due)||0)<=now||!p.lastAt||day(p.lastAt)!==today))).slice(0,Math.min(3,limit));
   const ids=new Set(priority.map(p=>String(p.word.id)));
   return [...priority,...scheduled.filter(p=>!ids.has(String(p.word.id)))];
  }
  function selection(ps,kind,count,now=Date.now()){
   let result;
   if(kind==='errors')result=rank(ps.filter(p=>p.active.length));
-  else if(kind==='recent')result=ps.filter(p=>p.firstAt&&p.firstAt>=now-7*DAY).sort((a,b)=>b.firstAt-a.firstAt||b.score-a.score);
-  else if(kind==='memory')result=ps.filter(p=>p.lastAt&&p.lastAt<=now-3*DAY).sort((a,b)=>a.lastAt-b.lastAt||b.score-a.score);
+  else if(kind==='recent')result=ps.filter(p=>p.firstAt&&p.firstAt>=now-5*DAY).sort((a,b)=>b.firstAt-a.firstAt||b.score-a.score);
+  else if(kind==='memory')result=ps.filter(p=>p.lastAt&&p.lastAt<=now-7*DAY).sort((a,b)=>a.lastAt-b.lastAt||b.score-a.score);
   else result=rank(ps);
   return result.slice(0,Math.max(0,Number(count)||0));
  }
