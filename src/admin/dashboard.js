@@ -23,7 +23,7 @@ function adminChangeRegister(){
 function renderAdmin(m){
  if(!adminAllowed()){m.innerHTML='<section class="page"><p>Раздел доступен только владельцу клуба.</p></section>';return}
  const d=adminUid===cloudUser.id?adminData:null;
- let h='<section class="page admin-page"><div class="admin-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1 class="page-title">Администрирование</h1></div><button class="alt" onclick="refreshAdmin()" '+(adminLoading?'disabled':'')+'>Обновить</button></div><p>Статистика клуба и расход ИИ. Только для владельца.</p>';
+ let h='<section class="page admin-page"><div class="admin-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1 class="page-title">Администрирование</h1></div><button class="alt" onclick="refreshAdmin()" '+(adminLoading?'disabled':'')+'>Обновить</button></div>';
  h+=adminChangeRegister();
  if(adminError)h+='<p role="status">'+esc(adminError)+'</p>';
  if(!d){m.innerHTML=h+'<p>'+(adminLoading?'Загружаем данные…':'Нажми «Обновить», чтобы загрузить статистику.')+'</p></section>';return}
