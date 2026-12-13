@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 let rules=[],events=[],owner='',ready=false,loading=null,round=null;
-function cacheRound(){try{if(owner){const key='wl-grammar-round-v1-'+owner;if(round?.queue.length)localStorage.setItem(key,JSON.stringify(round));else localStorage.removeItem(key)}}catch{}}
+function cacheRound(){try{if(owner){const key='wl-grammar-round-v1-'+owner;if(round?.queue.length)localStorage.setItem(key,JSON.stringify(round));else localStorage.removeItem(key);window.libraryCheckpointSave?.()}}catch{}}
 function restoreRound(uid){try{const x=JSON.parse(localStorage.getItem('wl-grammar-round-v1-'+uid)||'null');return x?.owner===uid&&Array.isArray(x.queue)&&x.queue.length?x:null}catch{return null}}
 const day=86400000,intervals=[1,3,7,14,30,60,90], $g=id=>document.getElementById(id);
 function profile(id){
@@ -26,7 +26,7 @@ function sample(r,avoid=[]){const used=events.filter(e=>e.rule_id===r.id).map(e=
 function task(r,mode,avoid=[]){return {id:r.id,mode,i:sample(r,avoid),tries:0}}
 function openBook(){if(!cloudReady||!cloudUser)return;page='grammar';session=null;renderNav();shell('<h1>Prepositions of time and place</h1><p>Открываем книгу…</p>');load().then(ok=>{if(page!=='grammar')return;if(!ok){shell('<h1>Грамматика</h1><p>Не удалось загрузить книгу.</p><button onclick="grammarOpen()">Повторить</button>');return}book()})}
 function book(){shell('<h1>Prepositions of time and place</h1><p>Предлоги времени и места · '+rules.length+' правил</p><button onclick="grammarStart()">Продолжить изучение</button>'+[['time','I. Time · Время'],['place','II. Place · Место']].map(([k,t])=>'<h2>'+t+'</h2>'+rules.filter(r=>r.chapter===k).map(r=>{const p=profile(r.id);return '<details class="grammar-rule"><summary><b>'+esc(r.title)+'</b><span>'+(!p.stage?'Новое':p.level>=4?'Освоено':p.level?'На повторении':'В работе')+'</span></summary><p>'+esc(r.explain)+'</p><p>'+esc(r.examples[0].replace('___',r.answer[0]))+'</p></details>'}).join('')).join('')+'<button class="alt" onclick="go(\'home\')">В библиотеку</button>')}
-function start(dailyMode=false){if(!cloudReady||!cloudUser)return;page='grammar';renderNav();shell('<h1>Грамматика</h1><p>Подбираем задания…</p>');load().then(ok=>{if(page!=='grammar')return;if(!ok){shell('<p>Нет подключения к грамматической книге.</p><button onclick="grammarStart()">Повторить</button>');return}if(!round||!round.queue.length){const selected=plan(),fresh=selected.filter(r=>!profile(r.id).stage),review=selected.filter(r=>profile(r.id).stage);
+function start(dailyMode=false){if(!cloudReady||!cloudUser)return;page='grammar';renderNav();shell('<h1>Грамматика</h1><p>Подбираем задания…</p>');Promise.resolve(window.libraryCheckpointRefresh?.()).then(()=>{if(owner===cloudUser?.id)round=restoreRound(owner);return load()}).then(ok=>{if(page!=='grammar')return;if(!ok){shell('<p>Нет подключения к грамматической книге.</p><button onclick="grammarStart()">Повторить</button>');return}if(!round||!round.queue.length){const selected=plan(),fresh=selected.filter(r=>!profile(r.id).stage),review=selected.filter(r=>profile(r.id).stage);
 const seen=new Map(),make=(r,mode)=>{const used=seen.get(r.id)||[],t=task(r,mode,used);seen.set(r.id,[...used,t.i]);return t};
 const queue=fresh.map(r=>({id:r.id,mode:'intro',i:0,tries:0}));
 const pools=selected.map(r=>({r,tasks:!profile(r.id).stage?[make(r,'choice'),make(r,'write'),make(r,'fix')]:[make(r,'review')]}));
