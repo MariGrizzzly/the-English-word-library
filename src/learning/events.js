@@ -1,0 +1,12 @@
+(function(){
+const pending=new Map(),sent=new Set();let user='',busy=false;
+function flush(){if(busy||!cloudReady||!cloudUser)return;const uid=cloudUser.id;if(user!==uid){user=uid;pending.clear();sent.clear();try{for(const x of JSON.parse(localStorage.getItem('wl-learning-events-'+uid)||'[]'))pending.set(x.event_id,x)}catch{}}
+if(!pending.size)return;busy=true;const batch=[...pending.values()].slice(0,100);cloud.from('library_learning_events').upsert(batch,{onConflict:'user_id,event_id',ignoreDuplicates:true}).then(r=>{if(r.error)throw r.error;if(user!==uid)return;for(const x of batch){pending.delete(x.event_id);sent.add(x.event_id)}persist()}).catch(e=>console.warn('Learning journal',e)).finally(()=>{busy=false})}
+function persist(){try{localStorage.setItem('wl-learning-events-'+user,JSON.stringify([...pending.values()]))}catch{}}
+window.libraryLearningEvent=function(kind,id,payload={},at=Date.now()){if(!cloudUser||!cloudReady)return;const uid=cloudUser.id;if(user!==uid){user=uid;pending.clear();sent.clear();try{for(const x of JSON.parse(localStorage.getItem('wl-learning-events-'+uid)||'[]'))pending.set(x.event_id,x)}catch{}}const event_id=kind+':'+String(id);if(sent.has(event_id)||pending.has(event_id))return;pending.set(event_id,{user_id:uid,event_id,kind,occurred_at:new Date(at).toISOString(),payload});persist();flush()};
+const end=showLessonEnd;showLessonEnd=function(){const d=daily;if(d?.createdAt&&d.attempts>0&&!d.queue.length)libraryLearningEvent('daily_complete',d.createdAt,{started_at:d.createdAt,attempts:d.attempts,mistakes:d.mistakes||0,words:d.done?.length||0});return end.apply(this,arguments)};
+const exercise=showExercise;showExercise=function(){const s=session;if(s?.started&&(s.i>=s.ws.length||(s.mode===9&&Date.now()-s.started>=60000)||(s.mode===4&&s.matched?.length===s.ws.length)))libraryLearningEvent('practice_complete',s.started,{mode:s.mode,words:s.ws.length,correct:s.ok});return exercise.apply(this,arguments)};
+let lastHistory=0,lastOwner='';
+function observe(){if(!cloudReady||!cloudUser)return;if(lastOwner!==cloudUser.id){lastOwner=cloudUser.id;lastHistory=Date.now();return}const h=state.history||[];for(const x of h){if(+x.at<lastHistory)continue;libraryLearningEvent('answer',[x.id,x.at,x.mode,x.ok].join('|'),{word_id:x.id,mode:x.mode,correct:x.ok,assisted:x.assisted??null,rating:x.rating??null},+x.at)}lastHistory=Date.now()-1000;flush()}
+setInterval(observe,3000);window.addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)observe()});
+})();
