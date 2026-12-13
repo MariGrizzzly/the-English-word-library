@@ -37,19 +37,11 @@ checkDaily=async function(){
  if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid){if(daily===d&&d.queue[0]===t)d.locked=false;return}
  d.locked=false;input.disabled=false;buttons.forEach(b=>b.disabled=false);
  if(typeof result?.correct!=='boolean'){
- $('feedback').innerHTML='<div class="feedback typo">Не удалось проверить альтернативный перевод. Изучаемый вариант: '+esc(w.en)+'. Попробуй ещё раз или продолжи без оценки.</div><button class="alt" onclick="finishAdaptive(null,\'Ответ не оценён: проверка недоступна.\')">Продолжить без оценки</button>';return;
+ // Local comparison remains available even when semantic grading is unavailable.
+ // The learner can accept a disputed answer before any error is recorded.
+ finishAdaptive(false,'Изучаемый вариант: '+w.en+' — '+w.ru+'. Твой ответ отличается от словарного варианта.');return;
  }
- if(result.correct){
- // Independent verification of the literal answer, not the intended word.
- d.locked=true;input.disabled=true;buttons.forEach(b=>b.disabled=true);
- let verified=null;
- try{verified=await libraryAI('grade',{question:'Strict independent audit. Is the literal learner answer correctly spelled English and a valid translation of '+w.ru+' (reference: '+w.en+')? Reject misspellings, wrong parts of speech, changed tense or meaning. Do not repair or infer intended spelling. Allow valid synonyms, British/American spelling and incidental articles. Return correct=true only if all checks pass.',answer:value})}catch(e){}
- if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid){if(daily===d&&d.queue[0]===t)d.locked=false;return}
- d.locked=false;input.disabled=false;buttons.forEach(b=>b.disabled=false);
- if(verified?.correct===true){acceptAlternative();return}
- if(typeof verified?.correct!=='boolean'){$('feedback').textContent='Не удалось подтвердить альтернативный перевод. Попробуй ещё раз.';return}
- result=verified;
- }
+ if(result.correct){acceptAlternative();return}
  finishAdaptive(false,'Изучаемый вариант: '+w.en+' — '+w.ru+(typeof result.feedback==='string'&&result.feedback.trim()?'. '+result.feedback.slice(0,350):''));
 };
 
