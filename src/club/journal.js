@@ -24,7 +24,7 @@ function refresh(force=false){
  if(key!==k||cloudUser?.id!==uid||club?.id!==cid)return;
  if(r.error)throw r.error;
  if(!Array.isArray(r.data?.members))throw Error('Не удалось получить статистику');
- data=r.data;fetched=Date.now();updateAwards();
+ data=r.data;fetched=Date.now();updateAwards();window.librarySecretClubData?.(data);
  }).catch(e=>{if(key===k)error=e.message||'Ошибка загрузки'}).finally(()=>{
  if(key!==k)return;busy=false;if(cloudUser?.id===uid&&club?.id===cid){if(page==='club')renderClub($('main'));else if(page==='home')paintHomeClub(document.querySelector('.desk-club'));}
  });
@@ -104,7 +104,7 @@ renderClub=function(m){
  section('Читательские формуляры',race+'<div class="cj-stage" style="--members:'+Math.max(1,ms.length)+'"><span>Стадия</span>'+ms.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>'+stageRows,'I · Ваши страницы')+
  section('Турнир читателей',competition(ms,today),'II · Кто сегодня зачитался?')+
  section('История читателей',chart(ms,today),'III · Линии на полях')+
- section('Совместные главы',goals(ms,total),'IV · Клубные печати')+
+ section('Совместные главы',goals(ms,total),'IV · Клубные печати')+(window.librarySecretShelf?.(club.id)||'')+
  section('Хроника клуба',chronicle(ms),'V · Записи на полях')+
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
  if(Date.now()-fetched>15000&&!error)refresh();
