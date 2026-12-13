@@ -47,7 +47,22 @@ const club=[
 ['На одном дыхании','Обе завершили аудирование с одинаковым числом правильных ответов от пяти','Синхронный перевод на семейном уровне',(x,y)=>[x,y].every(z=>z.kind==='listening_complete'&&n(z.payload.correct)>=5)&&x.payload.correct===y.payload.correct]
 ];
 club.forEach(([t,d,j,p],i)=>replace('c-gap'+(i+2),t,d,j,c=>pairs(c,p)));
+const more=[
+['p-learn4-5','Словарный адвокат','Исключить слово из книги ошибок','Дело закрыто за отсутствием дальнейших претензий',c=>ev(c,'error_resolved').length>0],
+['p-learn4-6','План перевыполнен','Выполнить двойную дневную цель','Кто утвердил этот сверхурочный график?',c=>ev(c,'double_goal').length>0],
+['p-learn4-7','Маленькая месть','Исключить два проблемных слова в один день','Лексические вредители требуют пересмотра дела',c=>any(groups(ev(c,'error_resolved')),g=>new Set(g.map(x=>x.payload.word_id)).size>=2)],
+['p-learn4-8','Предлог не оправдание','Ошибиться в грамматике и затем самостоятельно верно применить то же правило в тот же день','Попытка оправдаться принята',c=>any(groups(ev(c,'grammar_answer')),g=>g.some((x,i)=>x.payload.correct===false&&g.slice(i+1).some(y=>y.payload.rule_id===x.payload.rule_id&&y.payload.correct===true&&['write','fix','review'].includes(y.payload.mechanic))))],
+['p-learn4-9','Два диплома','Освоить слово и завершить грамматическую главу в один день','Сегодня выдаём сразу два воображаемых диплома',c=>any(groups(c.events||[]),g=>g.some(x=>x.kind==='word_mastered')&&g.some(x=>x.kind==='grammar_complete'))],
+['c-sync12','Семейный планёр','Обе выполнили дневную цель в один день','Протокол семейного совещания подписан',c=>both(c,(a,b)=>a.some(x=>x.kind==='goal')&&b.some(x=>x.kind==='goal'))],
+['c-sync13','Двойные сверхурочные','Обе выполнили двойную дневную цель в один день','Отдел кадров клуба просит объяснений',c=>both(c,(a,b)=>a.some(x=>x.kind==='double_goal')&&b.some(x=>x.kind==='double_goal'))],
+['c-sync14','Общее недоразумение','Обе ошиблись в одном грамматическом правиле в один день','У предлога появились семейные враги',c=>both(c,(a,b)=>a.some(x=>x.kind==='grammar_answer'&&x.payload.correct===false&&b.some(y=>y.kind==='grammar_answer'&&y.payload.correct===false&&y.payload.rule_id===x.payload.rule_id)))],
+['c-sync15','Семейная амнистия','Обе исключили по слову из книги ошибок за день','Две лексические судимости погашены',c=>both(c,(a,b)=>a.some(x=>x.kind==='error_resolved')&&b.some(x=>x.kind==='error_resolved'))],
+['c-sync16','Одна мысль на двоих','Обе освоили одинаковое слово в один день','Телепатия прошла словарную проверку',c=>both(c,(a,b)=>a.some(x=>x.kind==='word_mastered'&&b.some(y=>y.kind==='word_mastered'&&y.payload.word===x.payload.word)))],
+['c-sync17','Смена караула','Одна выполнила дневную цель до полудня, другая после 18:00','Круглосуточная семейная вахта',c=>both(c,(a,b)=>a.some(x=>x.kind==='goal'&&b.some(y=>y.kind==='goal'&&Math.min(minute(x),minute(y))<720&&Math.max(minute(x),minute(y))>=1080)))],
+['c-sync18','Два редактора','Обе самостоятельно верно применили одинаковое правило грамматики за день','Редакционный совет единогласно одобрил предлог',c=>both(c,(a,b)=>a.some(x=>x.kind==='grammar_answer'&&x.payload.correct&&['write','fix','review'].includes(x.payload.mechanic)&&b.some(y=>y.kind==='grammar_answer'&&y.payload.correct&&['write','fix','review'].includes(y.payload.mechanic)&&y.payload.rule_id===x.payload.rule_id)))],
+['c-sync19','В разные стороны','Одна исключила слово из книги ошибок, другая освоила новое в тот же день','Семейная логистика памяти работает без пробок',c=>both(c,(a,b)=>(a.some(x=>x.kind==='error_resolved')&&b.some(x=>x.kind==='word_mastered'))||(b.some(x=>x.kind==='error_resolved')&&a.some(x=>x.kind==='word_mastered')))]
+];for(const x of more)replace(...x);
 const oldPersonal=C.personal,oldShared=C.shared;
 C.personal=function(s,completions=[],events=[]){return {...oldPersonal(s,completions),events}};
-C.shared=function(data,completions=[],events=[]){const c=oldShared(data,completions);return c&&{...c,events}};
+C.shared=function(data,completions=[],events=[]){const c=oldShared(data,completions);return c&&{...c,events,sharedMastered:(()=>{const ids=data.members.map(m=>m.id);const a=ids.map(id=>new Set(events.filter(e=>e.user_id===id&&e.kind==='word_mastered').map(e=>e.payload.word)));return a.length===2?[...a[0]].filter(x=>a[1].has(x)).length:0})()}};
 })();
