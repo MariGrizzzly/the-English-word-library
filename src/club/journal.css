@@ -35,3 +35,5 @@
 @media(prefers-reduced-motion:reduce){.cj-award-book,.cj-chronicle-line{transition:none}}
 
 .cj-award-paper h2:focus{outline:none}.cj-award-paper button:focus-visible{outline:2px solid #927b51;outline-offset:3px}
+
+.cj-secret-good .cj-award-book,.cj-exlibris-frame.cj-secret-good{background:linear-gradient(110deg,#3b2948,#69506d,#392b46);color:#f3dfae;border-color:#c4a269}.cj-secret-bad .cj-award-book,.cj-exlibris-frame.cj-secret-bad{background:linear-gradient(110deg,#623d35,#89624b,#593d33);color:#f3dfae;border-color:#c4a269}.cj-secret-shelf .cj-exlibris-frame{min-height:145px;overflow-wrap:anywhere}.cj-secret-shelf .cj-exlibris b{font-size:12px}.cj-secret-dialog .cj-award-book strong{overflow-wrap:anywhere;max-width:100%}
