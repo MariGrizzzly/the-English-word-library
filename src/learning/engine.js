@@ -16,7 +16,7 @@ function installLibraryKnowledge(){
  function options(w){
   const stages=['write','recognize'];
   if(w.example?.split('___').length===2||bankData(w)?.contexts?.some(x=>typeof x==='string'&&x.split('___').length===2))stages.push('cloze');
-  if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')stages.push('dictation','listenMeaning');
+  if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'&&!window.libraryAudioPaused?.())stages.push('dictation','listenMeaning');
   return stages;
  }
  const priorPools=learningPools;
@@ -128,7 +128,7 @@ function installLibraryKnowledge(){
    const t=daily.queue[0],w=dailyWord();
    if(w&&daily.version===LADDER_VERSION){
     if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
-    if(['listenMeaning','dictation'].includes(t.stage)&&!options(w).includes(t.stage)){t.stage='write';delete t.choices}
+    if(['listenMeaning','dictation'].includes(t.stage)&&!options(w).includes(t.stage)){t.stage=t.stage==='listenMeaning'?'recognize':'write';delete t.hintLevel;if(t.stage==='write')delete t.choices}
    }
   }
   return beforeShow();
