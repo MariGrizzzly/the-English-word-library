@@ -130,7 +130,7 @@ showDaily=function(){
  }else if(stage==='recognize'||stage==='similar'){
  html=(stage==='similar'?'<p class="prompt-sub">Выбери слово, подходящее по смыслу</p>'+taskContext(t,w,false):'<div class="prompt">'+esc(w.en)+'</div>')+'<div class="options">'+t.choices.map((x,i)=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&t.example){
- html='<p class="prompt-sub">'+(['context','reading'].includes(stage)?'Прочитай и напиши перевод выделенного слова':'Вставь слово в пропуск')+'</p>'+taskContext(t,w,['context','reading'].includes(stage))+lessonInput(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
+ html= (['context','reading'].includes(stage)?'<p class="prompt-sub">Прочитай и напиши перевод выделенного слова</p>':'')+taskContext(t,w,['context','reading'].includes(stage))+lessonInput(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){
  html='<div class="prompt">'+esc(t.prompt)+'</div>'+lessonInput();
  }else if(['paraphrase','translation','compose'].includes(stage)){
