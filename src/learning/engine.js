@@ -47,7 +47,7 @@ function installLibraryKnowledge(){
  record=function(w,ok){
   const now=Date.now(),mode=session.mode,rows=events(w),before=Number(w.level)||0,oldDue=Number(w.due)||0;
   const eligible=K.canPromote(w,rows,lessonLedger(),now);
-  const input=$('response'),alternative=ok&&mode===3&&input?.value.trim()&&!equivalentAnswer(input.value,w.en)&&knownTranslationAlternative(input.value,w.en);
+  const input=$('response'),alternative=ok&&mode===3&&input?.value.trim()&&!equivalentAnswer(input.value,w.en)&&!incidentalArticleMatch(input.value,w.en)&&knownTranslationAlternative(input.value,w.en);
   if(alternative){
    addNeutral(w,'diagnostic-alternative',mode,'alternative');
    if(before===0){w.confidence=1;w.due=Math.min(oldDue||now,now)}
