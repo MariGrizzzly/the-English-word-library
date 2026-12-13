@@ -33,3 +33,5 @@
 .cj-award-paper .cj-award-claim{width:100%;margin-top:8px}
 .cj-award-status{min-height:1.4em;font-size:13px;margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){.cj-award-book,.cj-chronicle-line{transition:none}}
+
+.cj-award-paper h2:focus{outline:none}.cj-award-paper button:focus-visible{outline:2px solid #927b51;outline-offset:3px}
