@@ -33,9 +33,10 @@ loadAccount=async function(user){
  try{await routeLoadBefore(user)}finally{restoringRoute=false}
  if(!cloudReady||cloudUser?.id!==user.id)return;
  if(!saved||inviteParam||recoveryPending){render();return;}
- const allowed=['home','words','train','stats','club','account','volume','packs','admin','daily','lessonPicker','extraReview','errorBook','grammar'];
+ const allowed=['home','words','train','stats','club','account','volume','packs','admin','daily','lessonPicker','extraReview','errorBook','grammar','listening'];
  if(!allowed.includes(saved.page)){render();return;}
  if(saved.page==='admin'&&!adminAllowed()){render();return;}
+ if(saved.page==='listening'&&window.libraryResumeListening?.())return;
  if(saved.page==='daily'&&daily){document.body.classList.remove('library-locked');page='daily';renderNav();showDaily();rememberRoute();return}
  if(saved.page==='lessonPicker'){document.body.classList.remove('library-locked');showLessonPicker();rememberRoute();return}
  if(saved.page==='volume'&&Number.isInteger(saved.volume)&&themes()[saved.volume])currentVolume=saved.volume;
