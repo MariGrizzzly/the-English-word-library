@@ -23,7 +23,7 @@ checkDaily=async function(){
  const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
  if(!w||!input?.value.trim()||d.locked||!['support','write'].includes(t.stage))return exactDailyCheck();
  const value=input.value.trim(),grade=gradeText(value,w);
- if(grade==='exact'&&incidentalArticleMatch(value,w.en)&&!equivalentAnswer(value,w.en)){finishAdaptive(true,'Верно! Словарный вариант: '+w.en);return}
+ if(grade==='exact'&&incidentalArticleMatch(value,w.en)&&!equivalentAnswer(value,w.en)){finishAdaptive(true,'Верно! Обрати внимание на артикль: '+w.en);return}
  if(grade==='exact'||grade==='typo')return exactDailyCheck();
  const note='Допустимый перевод, но сейчас учим: '+w.en+'. Повторим именно это слово.';
  const acceptAlternative=()=>{t.alternativeNeutral=true;finishAdaptive(false,note)};
