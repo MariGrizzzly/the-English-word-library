@@ -140,7 +140,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
 /* Decide disputed written answers before recording any learning evidence. */
 (function(){
  const submitted=new WeakSet();
- let pending=null;
+ let pending=null,pendingLastLabel='';
  const oldCheck=checkDaily,oldAnswer=dailyAnswer,oldFinish=finishAdaptive,oldShow=showDaily;
  checkDaily=function(){
   const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
@@ -164,7 +164,15 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   submitted.delete(t);
   const uid=cloudUser?.id,p={d,t};pending=p;d.locked=true;
   const message=feedback||('Правильный ответ: '+w.en+' — '+w.ru);
-  f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">Считаю, что правильно</button></div>';
+  let gender='neutral';
+  try{gender=JSON.parse(localStorage.getItem('wl-audio-v1-'+(cloudUser?.id||'guest'))||'{}').gender||'neutral'}catch{}
+  const labels=['Не придирайся!','Позвольте не согласиться','Засчитай, я же знаю!'];
+  if(gender==='female')labels.push('Вообще-то я права');
+  else if(gender==='male')labels.push('Вообще-то я прав');
+  let label=labels[Math.floor(Math.random()*labels.length)];
+  if(label===pendingLastLabel)label=labels[(labels.indexOf(label)+1)%labels.length];
+  pendingLastLabel=label;
+  f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
   document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.closest('#feedback')&&!e.classList.contains('exit-daily'))e.disabled=true});
   const resolve=accepted=>{
    if(pending!==p||page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
