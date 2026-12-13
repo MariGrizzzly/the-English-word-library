@@ -136,3 +136,43 @@ function installLibraryKnowledge(){
  return {profile,profiles,events,options};
 }
 const libraryKnowledgeRuntime=installLibraryKnowledge();
+
+/* Decide disputed written answers before recording any learning evidence. */
+(function(){
+ const submitted=new WeakSet();
+ let pending=null;
+ const oldCheck=checkDaily,oldAnswer=dailyAnswer,oldFinish=finishAdaptive,oldShow=showDaily;
+ checkDaily=function(){
+  const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
+  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&['write','support','cloze','dictation'].includes(t.stage)){
+   if(!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
+   submitted.add(t);
+   if(['write','support'].includes(t.stage)&&gradeText(input.value,w)==='typo'){
+    return finishAdaptive(true,'Верно! Небольшая опечатка. Правильное написание: '+w.en);
+   }
+  }
+  return oldCheck.apply(this,arguments);
+ };
+ dailyAnswer=function(ok){const t=daily?.queue[0];if(t)submitted.delete(t);return oldAnswer.apply(this,arguments)};
+ showDaily=function(){
+  if(pending){const p=pending;pending=null;if(daily===p.d&&daily.queue[0]===p.t){daily.locked=false;delete p.t.typoNeutral;delete p.t.alternativeNeutral}}
+  return oldShow.apply(this,arguments);
+ };
+ finishAdaptive=function(ok,feedback=''){
+  const d=daily,t=d?.queue[0],w=t&&dailyWord(),f=$('feedback');
+  if(!w||!t||!f||page!=='daily'||d.locked||d.version!==LADDER_VERSION||!submitted.has(t)||ok!==false)return oldFinish.apply(this,arguments);
+  submitted.delete(t);
+  const uid=cloudUser?.id,p={d,t};pending=p;d.locked=true;
+  const message=feedback||('Правильный ответ: '+w.en+' — '+w.ru);
+  f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">Считаю, что правильно</button></div>';
+  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.closest('#feedback')&&!e.classList.contains('exit-daily'))e.disabled=true});
+  const resolve=accepted=>{
+   if(pending!==p||page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
+   pending=null;d.locked=false;
+   if(accepted){delete t.typoNeutral;delete t.alternativeNeutral}
+   oldFinish(accepted,accepted?'Верно! Ответ засчитан.':message);
+   clearTimeout(advanceTimer);showDaily();
+  };
+  const buttons=f.querySelectorAll('button');buttons[0].onclick=()=>resolve(false);buttons[1].onclick=()=>resolve(true);
+ };
+})();
