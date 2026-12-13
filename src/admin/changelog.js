@@ -1,10 +1,55 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
   {
-    "at": "2026-12-12T15:20:00Z",
-    "sha": "76c9aed47e7e3d7cf4e66e5be7b5cbccc836d220",
-    "text": "Добавлена трёхуровневая проверка дублей при импорте слов: точные совпадения, грамматические варианты с совпадающим значением и неоднозначные случаи с ручным выбором; сохранение переводов, источников и прогресса.",
-    "original": "Add conservative three-level vocabulary import duplicate review"
+    "at": "2026-12-13T07:41:58Z",
+    "sha": "888702b5aa87949233750d5570f1c97dfe129672",
+    "text": "Сохранение незавершённых занятий при выходе: удалена кнопка «Продолжить позже», добавлено локальное восстановление грамматики, игровых тренировок и аудирования, сохранение очереди урока дня при переходах",
+    "original": "Flush daily queue on exit and hide invalid practice resume controls",
+    "related": [
+      {
+        "at": "2026-12-13T07:41:35Z",
+        "sha": "e65b6ca70b291afbc088e85c99ca343a9883b1ef",
+        "original": "Restore listening route on reload"
+      },
+      {
+        "at": "2026-12-13T07:41:33Z",
+        "sha": "59aec9e9058bcca15a4bb885f294f4d2ff230387",
+        "original": "Resume listening practice after leaving or reloading"
+      },
+      {
+        "at": "2026-12-13T07:41:21Z",
+        "sha": "c1186e9b4eecfed70dfb0d7f91ee2dfa75c00628",
+        "original": "Keep unfinished manual practice available across navigation and reload"
+      },
+      {
+        "at": "2026-12-13T07:37:41Z",
+        "sha": "6e2a159a19a3e36c56de5de12e4dfeaf4ca730fc",
+        "original": "Simplify grammar screens, persist unfinished round and prevent stale answer feedback"
+      }
+    ]
+  },
+  {
+    "at": "2026-12-13T07:41:56Z",
+    "sha": "9cdce04866a049a4ebbdb89970fc3bf42f60858d",
+    "text": "Переработка грамматики: смешанная практика изученных правил без подсказки названием, интервалы до 90 дней с этапом 60 дней, повторение ошибок, ограничение повышения уровня и приоритет грамматики перед дополнительным повторением; упрощены экраны заданий",
+    "original": "Prefer contrasting learned grammar rules and preserve unfinished introductory practice",
+    "related": [
+      {
+        "at": "2026-12-13T07:41:44Z",
+        "sha": "0287f284cbcc7a236de07718b67ffcc6630f7d09",
+        "original": "Prioritize pending grammar before optional vocabulary repetition"
+      },
+      {
+        "at": "2026-12-13T07:41:04Z",
+        "sha": "de556ab9187a14bd300c7dac3197c3cca8068b36",
+        "original": "Interleave grammar rules and contrast known prepositions; guard daily progression and schedule mistakes"
+      },
+      {
+        "at": "2026-12-13T07:38:01Z",
+        "sha": "cdab49305b6790112057ca9764d4f0c1b7f07536",
+        "original": "Polish exercise hierarchy and preserve vocabulary recall and grammar route"
+      }
+    ]
   },
   {
     "at": "2026-12-12T16:03:06Z",
@@ -132,6 +177,12 @@ const libraryChangeLog = [
         "original": "Style extra chapter and error book in existing library design"
       }
     ]
+  },
+  {
+    "at": "2026-12-12T15:20:00Z",
+    "sha": "76c9aed47e7e3d7cf4e66e5be7b5cbccc836d220",
+    "text": "Добавлена трёхуровневая проверка дублей при импорте слов: точные совпадения, грамматические варианты с совпадающим значением и неоднозначные случаи с ручным выбором; сохранение переводов, источников и прогресса.",
+    "original": "Add conservative three-level vocabulary import duplicate review"
   },
   {
     "at": "2026-12-12T14:32:31Z",
