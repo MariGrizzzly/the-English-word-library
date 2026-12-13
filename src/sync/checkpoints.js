@@ -12,7 +12,8 @@ window.libraryCheckpointSave=function(){const user=cloudUser?.id;if(!user||!clou
 window.libraryCheckpointRefresh=function(){const user=cloudUser?.id;if(!user||!cloudReady)return Promise.resolve();return enqueue(async()=>{if(uid===user&&ready)await push(user);await pull(user);await push(user)}).catch(e=>console.warn('Training checkpoint refresh',e))};
 const previousLoad=loadAccount;loadAccount=async function(user){await previousLoad(user);if(cloudReady&&cloudUser?.id===user.id){await libraryCheckpointRefresh();if(['home','train','stats'].includes(page)&&!session)render()}};
 const previousRemember=rememberRoute;rememberRoute=function(){previousRemember();if(page==='train'&&session)libraryCheckpointSave()};
-const prevFlush=flushCloud;flushCloud=function(){const result=prevFlush();return Promise.resolve(result).then(async v=>{await libraryCheckpointSave();return v})};
+const resumeAudio=window.libraryResumeListening;window.libraryResumeListening=function(){return resumeAudio()};
+
 window.addEventListener('online',libraryCheckpointRefresh);
 window.addEventListener('focus',()=>{if(!['daily','grammar','listening'].includes(page)&&!session)libraryCheckpointRefresh().then(()=>{if(page==='train'&&!session)render()})});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)libraryCheckpointSave()});
