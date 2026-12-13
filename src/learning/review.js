@@ -88,17 +88,9 @@ function installLibraryReviewScreens(){
   oldEnd();
   const root=$('main').querySelector('.lesson-complete,.exercise-page');if(!root)return;
   const d=daily,p=learningPools(),remaining=p.fresh.length+p.review.length;
-  if(d?.reviewKind){
-   const title=d.reviewKind==='errors'?'Работа над ошибками завершена!':'Дополнительная глава завершена!';
-   root.innerHTML='<div class="eyebrow">THE EXTRA CHAPTER</div><h1 class="page-title">'+title+'</h1><p>'+d.attempts+' заданий · '+(d.done?.length||0)+' '+form(d.done?.length||0)+' успешно проверено</p>'+((d.deferred||[]).length?'<p>Некоторые слова ещё вернутся на повторение</p>':'')+'<p class="review-caption">Результаты учтены в истории обучения</p>'+(remaining?'<div class="extra-actions"><button onclick="startDaily()">Начать плановый урок →</button><button class="ghost" onclick="go(\'home\')">На читальный стол</button></div>':available().length?complete()+'<button class="ghost" onclick="go(\'home\')">Завершить обучение на сегодня</button>':'<button onclick="go(\'home\')">На читальный стол</button>');
-   return;
-  }
-  if(!remaining&&available().length){
-   root.querySelectorAll('.lesson-pack-offer,.library-milestone').forEach(x=>x.remove());
-   const direct=[...root.children].find(x=>x.classList.contains('page-actions'));
-   if(direct)direct.innerHTML='<button class="ghost" onclick="go(\'home\')">Завершить обучение на сегодня</button>';
-   if(direct)direct.insertAdjacentHTML('beforebegin',complete());else root.insertAdjacentHTML('beforeend',complete());
-  }
+  const title=d?.reviewKind==='errors'?'Работа над ошибками завершена!':d?.reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
+  const actions=remaining?'<button onclick="startDaily()">Начать следующую главу →</button>':(available().length?'<button onclick="go(\'extraReview\')">Освежить память →</button>':'')+'<button '+(available().length?'class="alt" ':'')+'onclick="openPacks()">Добавить новые слова</button>';
+  root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><p>Сегодня в твоей памяти стало немного больше английского</p>'+(d?'<p>'+d.attempts+' заданий · '+(d.done?.length||0)+' '+form(d.done?.length||0)+' закреплено</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
  };
  const oldStats=renderStats;
  renderStats=function(m){
