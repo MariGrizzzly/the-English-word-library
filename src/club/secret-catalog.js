@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const catalog=[];
-const cutoff=Date.parse('2026-12-13T14:00:00Z');
+const cutoff=Date.parse('2026-12-13T13:36:46Z');
 const add=(scope,id,title,desc,test,bad=false)=>catalog.push({scope,id:scope+'-'+id,title,desc,test,bad});
 const N=x=>Number(x)||0, sum=(a,k)=>a.reduce((s,x)=>s+N(x[k]),0), distinct=a=>new Set(a).size;
 const day=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
