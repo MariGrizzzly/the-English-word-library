@@ -28,22 +28,17 @@ function equivalentAnswer(a,b){
  return match(0,0);
 }
 function incidentalArticleMatch(a,b){
- const x=gradingTokens(a),y=gradingTokens(b),articles=new Set(['a','an','the']);
- if(!x.length||!y.length||!x.some(t=>!articles.has(t))||!y.some(t=>articles.has(t))||y.length<2)return false;
- const core=t=>t.filter(v=>!articles.has(v)).join(' ');
- if(core(x)!==core(y))return false;
- // Articles can be omitted or exchanged, not inserted at unrelated positions.
- let i=0,j=0;
- while(j<y.length){
- if(articles.has(y[j])){if(articles.has(x[i]))i++;j++;continue}
- if(x[i++]!==y[j++])return false;
- }
- return i===x.length;
+ const articles=new Set(['a','an','the']),x=gradingTokens(a),y=gradingTokens(b);
+ const core=t=>t.filter(v=>!articles.has(v));
+ if(!core(x).length||!core(y).length||x.length===core(x).length&&y.length===core(y).length)return false;
+ return equivalentAnswer(core(x).join(' '),core(y).join(' '));
+}
+function vocabularyRecallStage(){
+ return (page==='daily'&&['write','support'].includes(daily?.queue[0]?.stage))||(page==='train'&&session?.mode===3);
 }
 function gradeTextStrict(a,w){
  if(equivalentAnswer(a,w.en))return 'exact';
- const vocabularyRecall=(page==='daily'&&['write','support'].includes(daily?.queue[0]?.stage))||(page==='train'&&session?.mode===3);
- if(vocabularyRecall&&incidentalArticleMatch(a,w.en))return 'exact';
+ if(vocabularyRecallStage()&&incidentalArticleMatch(a,w.en))return 'exact';
  const key=answerKey(a),target=answerKey(w.en);
  if(key!==target&&target.length>=5&&key.length>=4&&key.split(' ').length===target.split(' ').length&&editDistance(key,target)===1&&!state.words.some(x=>x.id!==w.id&&answerKey(x.en)===key))return 'typo';
  return 'wrong';
