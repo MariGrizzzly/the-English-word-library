@@ -7,6 +7,7 @@ function savePracticeRound(){
  try{const {ws,right,bingo,...rest}=session;const key=practiceKey();if(session.i>=ws.length||(session.mode===9&&Date.now()-session.started>=60000)){localStorage.removeItem(key);return}
  localStorage.setItem(key,JSON.stringify({...rest,ids:ws.map(w=>w.id),rightIds:right?.map(w=>w.id),bingoIds:bingo?.map(w=>w.id)}))}catch{}
 }
+function hasSavedPractice(){try{const q=JSON.parse(localStorage.getItem(practiceKey())||'null');return !!(q?.ids?.length&&q.ids.every(id=>state.words.some(w=>w.id===id))&&!(q.mode===9&&Date.now()-q.started>=60000)&&q.i<q.ids.length)}catch{return false}}
 function restorePracticeRound(){
  try{const q=JSON.parse(localStorage.getItem(practiceKey())||'null'),map=new Map(state.words.map(w=>[w.id,w]));if(!q?.ids?.length||!q.ids.every(id=>map.has(id))||q.mode===9&&Date.now()-q.started>=60000)return false;
  const {ids,rightIds,bingoIds,...rest}=q;session={...rest,ws:ids.map(id=>map.get(id)),right:rightIds?.map(id=>map.get(id)),bingo:bingoIds?.map(id=>map.get(id))};
@@ -58,7 +59,7 @@ loadAccount=async function(user){
 const routeRenderBefore=render;
 render=function(){if(restoringRoute)return;routeRenderBefore();rememberRoute()};
 const routeGoBefore=go;
-go=function(p){savePracticeRound();if(p!=='daily')clearTimeout(advanceTimer);routeGoBefore(p);rememberRoute()};
+go=function(p){savePracticeRound();if(p!=='daily'){clearTimeout(advanceTimer);if(page==='daily'&&daily){persistDaily()}}routeGoBefore(p);rememberRoute()};
 const routeExerciseBefore=showExercise;
 showExercise=function(){
  routeExerciseBefore();
@@ -94,6 +95,6 @@ retryBingo=function(){routeRetryBefore();rememberRoute()};
 window.addEventListener('pagehide',rememberRoute);
 document.addEventListener('change',e=>{if(e.target?.id==='scope')rememberRoute()});
 window.libraryResumePractice=function(){if(restorePracticeRound()){page='train';render()}};
-const routeTrainBefore=renderTrain;renderTrain=function(m){routeTrainBefore(m);if(!session&&practiceKey()&&localStorage.getItem(practiceKey())){const b=document.createElement('button');b.textContent='Продолжить тренировку →';b.onclick=window.libraryResumePractice;m.prepend(b)}};
+const routeTrainBefore=renderTrain;renderTrain=function(m){routeTrainBefore(m);if(!session&&practiceKey()&&hasSavedPractice()){const b=document.createElement('button');b.textContent='Продолжить тренировку →';b.onclick=window.libraryResumePractice;m.prepend(b)}};
 const routeStartBefore=start;start=function(mode,scope){savePracticeRound();return routeStartBefore(mode,scope)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberRoute()});
