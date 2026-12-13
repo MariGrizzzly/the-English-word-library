@@ -152,6 +152,7 @@ checkDaily=function(){
  if(grade!=='exact'){const f=$('feedback');f.innerHTML='<div class="feedback typo">Введи английское слово: '+esc(w.en)+'. Можно пропустить и продолжить урок.</div>';input.select();input.focus();return}
  finishAdaptive(true);return;
  }
+ if(['write','support'].includes(t.stage)&&incidentalArticleMatch(value,w.en)&&!equivalentAnswer(value,w.en)){finishAdaptive(true,'Верно! Обрати внимание на артикль: '+w.en);return}
  if(grade==='typo'){t.typoNeutral=true;finishAdaptive(false,'Небольшая опечатка. Правильное написание: '+w.en+'. Исправим и повторим без подсказки.');return}
  finishAdaptive(grade==='exact');
 };
