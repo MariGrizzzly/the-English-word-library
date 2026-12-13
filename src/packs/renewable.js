@@ -16,6 +16,7 @@ async function refreshPacks(){const uid=cloudUser?.id,cid=club?.id;try{await flu
 const oldClosePack=closePack;closePack=function(){packRequest++;displayedPack=null;oldClosePack()};
 renderPacks=function(m){
  let h='<section class="page packs-page"><div class="eyebrow">THE NEW COLLECTION</div><h1 class="page-title">Наборы слов</h1><p>Каждая тема пополняется новыми словами. Добавляй столько подборок, сколько хочется.</p><div class="pack-grid">';
+ h+='<article class="pack-card"><div class="pack-symbol">✎</div><h2>Добавить свои слова</h2><p>Пополнить библиотеку словами из уроков, книг и заметок</p><small>Своя подборка</small><button class="alt" onclick="go(\'words\')">Добавить слова</button></article>';
  h+=readyPacks.map((p,i)=>'<article class="pack-card"><div class="pack-symbol">'+esc(p[3])+'</div><h2>'+esc(p[1])+'</h2><p>'+esc(p[2])+'</p><small>10 новых слов в подборке</small><button class="alt" onclick="previewPack('+i+')">Посмотреть слова</button></article>').join('');
  m.innerHTML=h+'</div><div id="packPreview"></div><button class="ghost" onclick="go(\'home\')">К читальному столу</button></section>';
  if(selectedPack>=0)previewPack(selectedPack,false)
