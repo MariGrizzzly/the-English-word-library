@@ -5,7 +5,7 @@ function installLibraryReviewScreens(){
  const form=n=>n%100>=11&&n%100<=14?'слов':n%10===1?'слово':n%10>=2&&n%10<=4?'слова':'слов';
  const planned=()=>{const p=learningPools();return p.fresh.length+p.review.length>0};
  const available=()=>R.profiles();
- const canExtra=()=>!activeDaily()&&!planned()&&available().length>0;
+ const canExtra=()=>!activeDaily()&&!planned()&&!window.libraryGrammarPending?.()&&available().length>0;
  const choose=(kind,n)=>K.selection(available(),kind,n);
  const actions=()=>'<div class="extra-actions"><button onclick="go(\'extraReview\')">Повторить ещё слова →</button><button class="alt" onclick="openPacks()">Открыть новую тему</button><button class="ghost" onclick="go(\'train\')">Выбрать игровую механику →</button></div>';
  const complete=()=>'<div class="extra-complete"><h2>На сегодня всё повторено!</h2><p>Но кто сказал, что пора закрывать книгу?</p>'+actions()+'</div>';
@@ -58,7 +58,7 @@ function installLibraryReviewScreens(){
  const oldStart=start;
  start=function(mode,scope){if(Number(mode)===10)return openErrors();return oldStart(mode,scope)};
  const oldDailyStart=startDaily;
- startDaily=function(){if(canExtra())return go('extraReview');return oldDailyStart()};
+ startDaily=function(){if(!activeDaily()&&!planned()&&window.libraryGrammarPending?.())return window.libraryGrammarResume();if(canExtra())return go('extraReview');return oldDailyStart()};
  const oldHome=renderHome;
  renderHome=function(m){
   oldHome(m);
@@ -80,7 +80,7 @@ function installLibraryReviewScreens(){
   }
   if(!pools.fresh.length&&!pools.review.length&&ps.length){
    m.querySelectorAll('.library-milestone').forEach(x=>x.remove());
-   right.innerHTML='<div class="ribbon"></div>'+complete()+'<div class="folio">02</div>';
+   right.innerHTML='<div class="ribbon"></div>'+complete()+'<div class="folio">02</div>'; const uid=cloudUser?.id;window.libraryGrammarLoad?.().then(ok=>{if(ok&&page==='home'&&cloudUser?.id===uid&&right.isConnected&&window.libraryGrammarPending?.()){right.innerHTML='<div class="ribbon"></div><h2>Грамматика на сегодня</h2><p>Закрепим правила в разных ситуациях</p><button onclick="libraryGrammarResume()">Продолжить урок →</button><div class="folio">02</div>'}});
   }
  };
  const oldEnd=showLessonEnd;
