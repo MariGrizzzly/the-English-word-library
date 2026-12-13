@@ -36,11 +36,20 @@ function incidentalArticleMatch(a,b){
 function vocabularyRecallStage(){
  return (page==='daily'&&['write','support'].includes(daily?.queue[0]?.stage))||(page==='train'&&session?.mode===3);
 }
+function likelyWordFormChange(a,b){
+ const x=String(a).split(' '),y=String(b).split(' ');
+ if(x.length!==y.length)return false;
+ return x.some((v,i)=>{
+  const z=y[i];if(v===z)return false;
+  const [short,long]=v.length<z.length?[v,z]:[z,v];
+  return /^(s|es|d|ed|ing|er|est|ly|y|n|en|tion|ment|ness)$/.test(long.slice(short.length))&&long.startsWith(short);
+ });
+}
 function gradeTextStrict(a,w){
  if(equivalentAnswer(a,w.en))return 'exact';
  if(vocabularyRecallStage()&&incidentalArticleMatch(a,w.en))return 'exact';
  const key=answerKey(a),target=answerKey(w.en);
- if(key!==target&&target.length>=5&&key.length>=4&&key.split(' ').length===target.split(' ').length&&editDistance(key,target)===1&&!state.words.some(x=>x.id!==w.id&&answerKey(x.en)===key))return 'typo';
+ if(key!==target&&!likelyWordFormChange(key,target)&&target.length>=5&&key.length>=4&&key.split(' ').length===target.split(' ').length&&editDistance(key,target)===1&&!state.words.some(x=>x.id!==w.id&&answerKey(x.en)===key))return 'typo';
  return 'wrong';
 }
 gradeText=gradeTextStrict;
