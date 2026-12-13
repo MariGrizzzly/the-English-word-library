@@ -106,7 +106,7 @@ flipAdaptiveCard=function(){
  const c=$('cardContext'),actions=$('introActions');lookupToken++;lookupDraft=null;
  if(back){c.innerHTML=t.example?taskContext(t,w,true):'<div id="lookupPanel" aria-live="polite"></div>';actions.replaceChildren();return}
  c.innerHTML=(t.example?'<div class="card-sentence-ru" id="cardSentenceRu">'+esc(t.sentenceRu||'Перевод предложения…')+'</div>':'')+(t.association?'<div class="card-association">'+esc(t.association)+'</div>':'')+'<div id="lookupPanel" aria-live="polite"></div>';
- actions.innerHTML='<div class="page-actions card-ratings"><button onclick="rateContextCard(2)">Знала</button><button class="alt" onclick="rateContextCard(1)">Частично</button><button class="ghost" onclick="rateContextCard(0)">Не помню</button></div>';
+ actions.innerHTML='<div class="page-actions card-ratings"><button onclick="rateContextCard(2)">Знала</button><button class="alt" onclick="rateContextCard(1)">Частично</button><button class="ghost" onclick="rateContextCard(0)">Впервые вижу!</button></div>';
  if(t.example&&!t.sentenceRu)prepareCardTranslation(t,w,t.example.replace('___',w.en));
 };
 function rateContextCard(rating){
