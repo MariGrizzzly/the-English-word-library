@@ -1,8 +1,22 @@
 /* Restore the current route and local practice round on browser reload. */
 let restoringRoute=false;
 function routeStorageKey(user=cloudUser?.id){return user?'wl-route-v2-'+user:''}
+function practiceKey(){return cloudUser?.id?'wl-practice-round-v1-'+cloudUser.id:''}
+function savePracticeRound(){
+ if(!cloudReady||!cloudUser||page!=='train'||!session)return;
+ try{const {ws,right,bingo,...rest}=session;const key=practiceKey();if(session.i>=ws.length||(session.mode===9&&Date.now()-session.started>=60000)){localStorage.removeItem(key);return}
+ localStorage.setItem(key,JSON.stringify({...rest,ids:ws.map(w=>w.id),rightIds:right?.map(w=>w.id),bingoIds:bingo?.map(w=>w.id)}))}catch{}
+}
+function restorePracticeRound(){
+ try{const q=JSON.parse(localStorage.getItem(practiceKey())||'null'),map=new Map(state.words.map(w=>[w.id,w]));if(!q?.ids?.length||!q.ids.every(id=>map.has(id))||q.mode===9&&Date.now()-q.started>=60000)return false;
+ const {ids,rightIds,bingoIds,...rest}=q;session={...rest,ws:ids.map(id=>map.get(id)),right:rightIds?.map(id=>map.get(id)),bingo:bingoIds?.map(id=>map.get(id))};
+ if(session.answered){if(session.mode!==8||session.marked?.includes(session.ws[session.i]?.id))session.i++;session.answered=false}
+ if(session.i>=session.ws.length){session=null;localStorage.removeItem(practiceKey());return false}return true
+ }catch{return false}
+}
 function rememberRoute(){
  if(restoringRoute||!cloudReady||!cloudUser)return;
+ savePracticeRound();
  try{
  const data={page,volume:currentVolume,scope:$('scope')?.value||session?.scope||'all'};
  if(page==='train'&&session){
@@ -43,7 +57,7 @@ loadAccount=async function(user){
 const routeRenderBefore=render;
 render=function(){if(restoringRoute)return;routeRenderBefore();rememberRoute()};
 const routeGoBefore=go;
-go=function(p){routeGoBefore(p);rememberRoute()};
+go=function(p){savePracticeRound();if(p!=='daily')clearTimeout(advanceTimer);routeGoBefore(p);rememberRoute()};
 const routeExerciseBefore=showExercise;
 showExercise=function(){
  routeExerciseBefore();
@@ -78,3 +92,7 @@ const routeRetryBefore=retryBingo;
 retryBingo=function(){routeRetryBefore();rememberRoute()};
 window.addEventListener('pagehide',rememberRoute);
 document.addEventListener('change',e=>{if(e.target?.id==='scope')rememberRoute()});
+window.libraryResumePractice=function(){if(restorePracticeRound()){page='train';render()}};
+const routeTrainBefore=renderTrain;renderTrain=function(m){routeTrainBefore(m);if(!session&&practiceKey()&&localStorage.getItem(practiceKey())){const b=document.createElement('button');b.textContent='Продолжить тренировку →';b.onclick=window.libraryResumePractice;m.prepend(b)}};
+const routeStartBefore=start;start=function(mode,scope){savePracticeRound();return routeStartBefore(mode,scope)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberRoute()});
