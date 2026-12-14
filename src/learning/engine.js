@@ -47,7 +47,7 @@ function installLibraryKnowledge(){
  record=function(w,ok){
   const now=Date.now(),mode=session.mode,rows=events(w),before=Number(w.level)||0,oldDue=Number(w.due)||0;
   const eligible=K.canPromote(w,rows,lessonLedger(),now);
-  const input=$('response'),alternative=ok&&mode===3&&input?.value.trim()&&!equivalentAnswer(input.value,w.en)&&!incidentalArticleMatch(input.value,w.en)&&knownTranslationAlternative(input.value,w.en);
+  const input=$('response'),alternative=ok&&!session.manualAccepted&&mode===3&&input?.value.trim()&&!equivalentAnswer(input.value,w.en)&&!incidentalArticleMatch(input.value,w.en)&&knownTranslationAlternative(input.value,w.en);
   if(alternative){
    addNeutral(w,'diagnostic-alternative',mode,'alternative');
    if(before===0){w.confidence=1;w.due=Math.min(oldDue||now,now)}
@@ -142,14 +142,24 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
  const submitted=new WeakSet();
  let pending=null,pendingLastLabel='';
  const oldCheck=checkDaily,oldAnswer=dailyAnswer,oldFinish=finishAdaptive,oldShow=showDaily;
+ function disputeLabel(){
+  let gender='neutral';
+  try{gender=JSON.parse(localStorage.getItem('wl-audio-v1-'+(cloudUser?.id||'guest'))||'{}').gender||'neutral'}catch{}
+  const labels=['Не придирайся!','Позвольте не согласиться','Засчитай, я же знаю!'];
+  if(gender==='female')labels.push('Вообще-то я права');
+  else if(gender==='male')labels.push('Вообще-то я прав');
+  let label=labels[Math.floor(Math.random()*labels.length)];
+  if(label===pendingLastLabel)label=labels[(labels.indexOf(label)+1)%labels.length];
+  pendingLastLabel=label;
+  return label;
+
+ }
+
  checkDaily=function(){
   const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
-  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&['write','support','cloze','dictation'].includes(t.stage)){
+  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','cloze','dictation'].includes(t.stage)){
    if(!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
    submitted.add(t);
-   if(['write','support'].includes(t.stage)&&gradeText(input.value,w)==='typo'){
-    return finishAdaptive(true,'Верно! Небольшая опечатка. Правильное написание: '+w.en);
-   }
   }
   return oldCheck.apply(this,arguments);
  };
@@ -164,14 +174,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   submitted.delete(t);
   const uid=cloudUser?.id,p={d,t};pending=p;d.locked=true;
   const message=feedback||('Правильный ответ: '+w.en+' — '+w.ru);
-  let gender='neutral';
-  try{gender=JSON.parse(localStorage.getItem('wl-audio-v1-'+(cloudUser?.id||'guest'))||'{}').gender||'neutral'}catch{}
-  const labels=['Не придирайся!','Позвольте не согласиться','Засчитай, я же знаю!'];
-  if(gender==='female')labels.push('Вообще-то я права');
-  else if(gender==='male')labels.push('Вообще-то я прав');
-  let label=labels[Math.floor(Math.random()*labels.length)];
-  if(label===pendingLastLabel)label=labels[(labels.indexOf(label)+1)%labels.length];
-  pendingLastLabel=label;
+  const label=disputeLabel();
   f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
   document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.closest('#feedback')&&!e.classList.contains('exit-daily'))e.disabled=true});
   const resolve=accepted=>{
@@ -179,7 +182,30 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
    pending=null;d.locked=false;
    if(accepted){delete t.typoNeutral;delete t.alternativeNeutral}
    oldFinish(accepted,accepted?'Верно! Ответ засчитан.':message);
-   clearTimeout(advanceTimer);showDaily();
+   if(!accepted){clearTimeout(advanceTimer);showDaily();}
+  };
+  const buttons=f.querySelectorAll('button');buttons[0].onclick=()=>resolve(false);buttons[1].onclick=()=>resolve(true);
+ };
+ const priorManualCheck=check;
+ let manualPending=null;
+ const priorExercise=showExercise;
+ showExercise=function(){manualPending=null;return priorExercise.apply(this,arguments)};
+ check=function(){
+  const current=session,input=$('response'),w=current?.ws[current.i],f=$('feedback');
+  if(page!=='train'||!w||!input||input.hidden||input.disabled||current.answered||!f||![3,7,9,11].includes(current.mode)||!input.value.trim()||!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return priorManualCheck.apply(this,arguments);
+  if(manualPending)return;
+  const grade=gradeText(input.value,w);
+  if(grade==='exact'||current.mode===3&&knownTranslationAlternative(input.value,w.en))return priorManualCheck.apply(this,arguments);
+  dismissKeyboard();
+  const uid=cloudUser?.id,index=current.i,p={current,index};manualPending=p;
+  const controls=[...document.querySelectorAll('.exercise-page button,.exercise-page input')].filter(e=>!e.closest('#feedback')&&!e.disabled&&!e.classList.contains('exit-daily')&&!/Закрыть|Выйти/.test(e.textContent));
+  controls.forEach(e=>e.disabled=true);
+  f.innerHTML='<div class="feedback '+(grade==='typo'?'typo':'error')+'">'+esc((grade==='typo'?'Небольшая опечатка. Правильное написание: ':'Правильный ответ: ')+w.en)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(disputeLabel())+'</button></div>';
+  const resolve=accepted=>{
+   if(manualPending!==p||page!=='train'||session!==current||current.i!==index||current.answered||cloudUser?.id!==uid)return;
+   manualPending=null;controls.forEach(e=>e.disabled=false);
+   if(accepted){current.manualAccepted=true;try{answer(true)}finally{delete current.manualAccepted}}
+   else if(grade==='typo'){priorManualCheck();}else{answer(false);}
   };
   const buttons=f.querySelectorAll('button');buttons[0].onclick=()=>resolve(false);buttons[1].onclick=()=>resolve(true);
  };
