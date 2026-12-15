@@ -9,3 +9,9 @@
 .grammar-example-focus{text-decoration:underline;text-decoration-color:#a88c49;text-decoration-thickness:2px;text-underline-offset:.22em}
 .grammar-example-focus strong{font-weight:700}
 .grammar-rule .grammar-explanation{font-size:19px;margin-top:14px}.grammar-rule .grammar-example{font-size:17px;margin-bottom:8px}
+
+/* Keep the shared grammar note hierarchy independent of global heading styles. */
+#main .grammar-book .grammar-topic{font:600 15px/1.4 Georgia,serif!important;margin:14px 0 12px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;opacity:.85}
+#main .grammar-book .grammar-explanation{font:600 clamp(20px,5vw,26px)/1.55 Georgia,serif!important;margin:0 0 18px!important}
+#main .grammar-book .grammar-explanation>span{background:linear-gradient(transparent 15%,#e0b74a66 15%,#e0b74a66 90%,transparent 90%)!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#main .grammar-book .grammar-example{font:400 clamp(17px,4vw,21px)/1.55 Georgia,serif!important;margin:12px 0 24px!important;border:0!important;padding:0!important}
