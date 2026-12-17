@@ -1,6 +1,6 @@
 /* The closing note is built from recorded evidence, never from AI arithmetic. */
 function libraryLessonFacts(d,words,history,ledger,day,goal,now=Date.now()){
- if(!d?.createdAt||!d.attempts||d.queue?.length)return [];
+ if(!d?.createdAt||(!d.attempts&&!d.grammarStats?.attempts)||d.queue?.length)return [];
  const start=Number(d.createdAt),ids=new Set((d.ids||[]).map(String)),fresh=new Set((d.newIds||[]).map(String)),done=new Set((d.done||[]).map(String));
  const byWord=new Map(),graded=h=>typeof h.ok==='boolean'&&h.rating!=='partial'&&!h.diagnostic;
  const wordForm=(n,one,few,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many;
@@ -19,32 +19,34 @@ function libraryLessonFacts(d,words,history,ledger,day,goal,now=Date.now()){
   for(const h of current){if(!graded(h)){uncertain++;continue}if(h.selfAssessed)uncertain++;if(h.ok)right++;else wrong++}
   const good=current.find(independent);
   if(!good)continue;
-  const label=String(w.en||'').trim().replace(/\s+/g,' ').slice(0,100);if(!label)continue;
+  const label=String(w.en||'').replace(/[—–−]|\s-\s/g,' ').trim().replace(/\s+/g,' ').slice(0,100);if(!label)continue;
   const first=current.find(graded),pastErrors=prior.filter(h=>graded(h)&&h.ok===false),errorDays=new Set(pastErrors.map(h=>day(Number(h.at)))).size;
   if(!fresh.has(id)&&done.has(id)&&first?.ok===true&&!current.some(h=>h.ok===false||h.diagnostic||h.selfAssessed||h.assisted!==false))cleanReviews++;
   if(pastErrors.length>=2){
    const spent=count(pastErrors.length,'ошибка','ошибки','ошибок'),days=count(errorDays,'день','дня','дней');
-   add('comeback',72+Math.min(18,pastErrors.length)+Math.min(7,errorDays),'На «'+label+'» раньше было '+spent+' за '+days+' занятий. В этой главе — верный ответ без подсказки!','Лексический вредитель притих.');
+   add('comeback',72+Math.min(18,pastErrors.length)+Math.min(7,errorDays),'Раньше «'+label+'» доставляло хлопоты: '+spent+' за '+days+' занятий. А сегодня получилось ответить без подсказки!','Вот это приятно.');
   }else if(pastErrors.length===1&&done.has(id)){
-   add('comeback',57,'На «'+label+'» раньше была ошибка, а в этой главе — верный ответ без подсказки.','Маленькая, но приятная победа.');
+   add('comeback',57,'Слово «'+label+'» уже однажды сбило с толку. Сегодня получилось ответить без подсказки.','Маленькая, но приятная победа.');
   }
   const last=prior.filter(graded).at(-1);
   if(last&&!fresh.has(id)&&done.has(id)&&Number(good.at)-Number(last.at)>=7*86400000&&first?.ok===true&&!current.some(h=>h.ok===false||h.diagnostic||h.selfAssessed||h.assisted!==false)){
    const gap=Math.floor((Number(good.at)-Number(last.at))/86400000);
-   add('memory',65+Math.min(15,gap),'«'+label+'» — верный ответ без подсказки после перерыва в '+count(gap,'день','дня','дней')+' с последнего проверенного ответа.','На полке ничего не запылилось.');
+   add('memory',65+Math.min(15,gap),'Последний проверенный ответ на «'+label+'» был '+count(gap,'день','дня','дней')+' назад. А сегодня получилось вспомнить слово без подсказки.','На полке ничего не запылилось.');
   }
  }
  const review=[...done].filter(id=>!fresh.has(id)).length;
- if(cleanReviews>=3)add('clean-review',70+Math.min(12,cleanReviews),'В этой главе '+count(cleanReviews,'знакомое слово','знакомых слова','знакомых слов')+' закреплено без ошибок и подсказок.','Старые знакомые держатся молодцом.');
- else if(review>=2)add('review',52+Math.min(10,review),'В этой главе закреплено '+count(review,'знакомое слово','знакомых слова','знакомых слов')+'.','На полке порядок.');
+ if(cleanReviews>=3)add('clean-review',70+Math.min(12,cleanReviews),'Сегодня получилось закрепить '+count(cleanReviews,'знакомое слово','знакомых слова','знакомых слов')+' без ошибок и подсказок.','Старые знакомые держатся молодцом.');
+ else if(review>=2)add('review',52+Math.min(10,review),'В этой главе удалось закрепить '+count(review,'знакомое слово','знакомых слова','знакомых слов')+'.','На полке порядок.');
  if(right>=4&&!wrong&&!uncertain&&!d.mistakes)add('accuracy',68+Math.min(10,right),'В этой главе все '+right+' проверенных ответов верны.','Сегодня у ошибок выходной.');
  if(wrong>=2&&done.size>0)add('persistence',46,'Несмотря на '+count(wrong,'ошибку','ошибки','ошибок')+', в этой главе закреплено '+count(done.size,'слово','слова','слов')+'.','Не сдаём полки без боя!');
  const today=day(now),entry=ledger?.[today]||{},todayIds=new Set([...(entry.fresh||[]),...(entry.review||[])].map(String)),total=todayIds.size;
  const earlier=[...todayIds].filter(id=>!done.has(id)).length;
  const pastTotals=Object.entries(ledger||{}).filter(([k])=>k<today).map(([,v])=>new Set([...(v.fresh||[]),...(v.review||[])].map(String)).size).filter(Boolean);
- if(total>=5&&pastTotals.length>=3&&total>Math.max(...pastTotals))add('day-record',92,'Сегодня уже закреплено '+count(total,'слово','слова','слов')+' — новый дневной максимум по истории уроков!','В библиотеке новый рекорд.');
- else if(earlier>0&&total>=goal&&goal>0)add('day-goal',79,'За сегодня закреплено '+count(total,'слово','слова','слов')+' — дневная цель выполнена.','Сегодня читальный зал работал не зря.');
- else if(earlier>0&&total>=4)add('day',62+Math.min(8,earlier),'Всего за сегодня закреплено '+count(total,'слово','слова','слов')+'.','Глава за главой — и полка растёт.');
+ if(total>=5&&pastTotals.length>=3&&total>Math.max(...pastTotals))add('day-record',92,'Сегодня удалось закрепить '+count(total,'слово','слова','слов')+'. Столько за день ещё не было!','В библиотеке новый рекорд.');
+ else if(earlier>0&&total>=goal&&goal>0)add('day-goal',79,'За сегодня удалось закрепить '+count(total,'слово','слова','слов')+'. Дневная цель выполнена!','Сегодня читальный зал работал не зря.');
+ else if(earlier>0&&total>=4)add('day',62+Math.min(8,earlier),'Всего за сегодня закреплено '+count(total,'слово','слова','слов')+'.','Полка понемногу растёт!');
+ if(d.grammarStats?.rules>0)add('grammar',55,'В грамматике получилось верно ответить по '+count(d.grammarStats.rules,'правилу','правилам','правилам')+'.','Предлоги потихоньку встают на свои места.');
+ else if(d.grammarStats?.attempts>0)add('grammar',36,'В этой главе пройдено '+count(d.grammarStats.attempts,'задание','задания','заданий')+' по грамматике.','Практика тоже часть прогресса.');
  if(done.size)add('chapter',35,'В этой главе закреплено '+count(done.size,'слово','слова','слов')+'.','Ещё одна глава в твоей истории.');
  else if(d.deferred?.length)add('retry',30,'На повторение вернётся '+count(d.deferred.length,'слово','слова','слов')+'.','Некоторые слова ещё строят из себя загадку.');
  if(!out.length)return [];
@@ -55,8 +57,8 @@ function libraryLessonFacts(d,words,history,ledger,day,goal,now=Date.now()){
 const libraryLessonNotes=new Map();
 function libraryLessonNote(root,d){
  const node=root?.querySelector('[data-lesson-note]');if(!node)return;
- const uid=cloudUser?.id;if(!uid||!d?.createdAt||!d.attempts||d.queue?.length)return;
- const key='wl-lesson-note-v1-'+uid+'-'+d.createdAt;
+ const uid=cloudUser?.id;if(!uid||!d?.createdAt||(!d.attempts&&!d.grammarStats?.attempts)||d.queue?.length)return;
+ const key='wl-lesson-note-v2-'+uid+'-'+d.createdAt;
  const display=()=>{const value=libraryLessonNotes.get(key);if(value&&cloudUser?.id===uid&&daily?.createdAt===d.createdAt&&node.isConnected)node.textContent=value.text};
  if(libraryLessonNotes.has(key)){display();return}
  try{const saved=sessionStorage.getItem(key);if(saved){libraryLessonNotes.set(key,{text:saved});display();return}}catch{}
@@ -74,7 +76,7 @@ function libraryLessonNote(root,d){
   if(!selected)return;
   const lead=typeof result.lead==='string'?result.lead.trim():'';
   // The model supplies only a brief Russian reaction, not the factual sentence.
-  const safeLead=lead.length>=5&&lead.length<=85&&/^[А-Яа-яЁё ,.!?—–:«»…-]+$/.test(lead)&&!/[\r\n]/.test(lead)?lead:selected.lead;
+  const safeLead=lead.length>=5&&lead.length<=85&&/^[А-Яа-яЁё ,.!?:«»…-]+$/.test(lead)&&!/[\r\n—–−]/.test(lead)&&!/(^|\s)-|-(\s|$)/.test(lead)?lead:selected.lead;
   entry.text=safeLead.replace(/[.!?…]+$/,'')+( /[!?…]$/.test(safeLead)?safeLead.slice(-1):'.')+' '+selected.fact;
   saveNote();
   const live=document.querySelector('[data-lesson-note]');
