@@ -140,7 +140,7 @@ finishAdaptive=function(ok,feedback=''){
  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
- else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
+ else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно':feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
 };
 const ladderOldCheck=checkDaily;
 checkDaily=function(){
