@@ -65,6 +65,7 @@ function installLibraryReviewScreens(){
   const ps=available(),error=m.querySelector('.error-volume span');
   if(error){const n=ps.filter(p=>p.active.length).length;error.textContent=n?n+' '+form(n)+(n%10===1&&n%100!==11?' требует внимания':' требуют внимания'):'Пока всё спокойно'}
   const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;
+  if(daily?.grammarStage==='pending')return;
   if(activeDaily()){
    const b=right.querySelector('button');
    if(b&&daily.reviewKind)b.textContent=daily.reviewKind==='errors'?'Продолжить работу над ошибками →':'Продолжить повторение →';
@@ -80,7 +81,7 @@ function installLibraryReviewScreens(){
   }
   if(!pools.fresh.length&&!pools.review.length&&ps.length){
    m.querySelectorAll('.library-milestone').forEach(x=>x.remove());
-   right.innerHTML='<div class="ribbon"></div>'+complete()+'<div class="folio">02</div>'; const uid=cloudUser?.id;window.libraryGrammarLoad?.().then(ok=>{if(ok&&page==='home'&&cloudUser?.id===uid&&right.isConnected&&window.libraryGrammarPending?.()){right.innerHTML='<div class="ribbon"></div><h2>Грамматика на сегодня</h2><p>Закрепим правила в разных ситуациях</p><button onclick="libraryGrammarResume()">Продолжить урок →</button><div class="folio">02</div>'}});
+   right.innerHTML='<div class="ribbon"></div>'+complete()+'<div class="folio">02</div>'; const uid=cloudUser?.id;window.libraryGrammarLoad?.().then(ok=>{if(ok&&page==='home'&&cloudUser?.id===uid&&right.isConnected&&daily?.grammarStage!=='pending'&&window.libraryGrammarPending?.()){right.innerHTML='<div class="ribbon"></div><h2>Грамматика на сегодня</h2><p>Закрепим правила в разных ситуациях</p><button onclick="libraryGrammarResume()">Продолжить урок →</button><div class="folio">02</div>'}});
   }
  };
  const oldEnd=showLessonEnd;
@@ -90,7 +91,11 @@ function installLibraryReviewScreens(){
   const d=daily,p=learningPools(),remaining=p.fresh.length+p.review.length;
   const title=d?.reviewKind==='errors'?'Работа над ошибками завершена!':d?.reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
   const actions=remaining?'<button onclick="startDaily()">Начать следующую главу →</button>':(available().length?'<button onclick="go(\'extraReview\')">Освежить память →</button>':'')+'<button '+(available().length?'class="alt" ':'')+'onclick="openPacks()">Добавить новые слова</button>';
-  root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><p data-lesson-note>Ещё одна глава в твоей истории.</p>'+(d?'<p>'+d.attempts+' заданий · '+(d.done?.length||0)+' '+form(d.done?.length||0)+' закреплено</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
+  root.classList.add('lesson-complete');
+  const grammar=d?.grammarStats,stats=[],taskForm=n=>n%100>=11&&n%100<=14?'заданий':n%10===1?'задание':n%10>=2&&n%10<=4?'задания':'заданий';
+  if(d?.attempts)stats.push(d.attempts+' '+taskForm(d.attempts)+' со словами', (d.done?.length||0)+' '+form(d.done?.length||0)+' закреплено');
+  if(grammar?.attempts)stats.push(grammar.attempts+' '+taskForm(grammar.attempts)+' по грамматике');
+  root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict"><p data-lesson-note>Ещё одна глава в твоей истории.</p></div>'+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
   libraryLessonNote(root,d);
  };
  const oldStats=renderStats;

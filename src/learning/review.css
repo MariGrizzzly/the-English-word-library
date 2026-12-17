@@ -33,3 +33,10 @@
 .error-skill-track i{height:100%;display:block;background:#94705d;border-radius:8px}
 .error-book-page .extra-actions button:first-child:not(.ghost){background:#694237;color:#fff4db;border-color:#694237}
 @media(max-width:420px){.review-page{padding:18px 14px!important}.error-book-art{width:62px;flex-basis:62px}.error-book-metrics{gap:9px}.error-skill-row{gap:7px}}
+
+/* The personal note is the main content, not another statistics line. */
+#main .lesson-complete .lesson-verdict{background:#eae5d1;border-left:4px solid #aa8b50;border-radius:3px 8px 8px 3px;padding:clamp(16px,3vw,25px) clamp(17px,3.8vw,30px);margin:clamp(18px,3vw,28px) 0 18px;box-shadow:0 2px 6px #59462e0d}
+#main .lesson-complete [data-lesson-note]{font:400 clamp(19px,2.7vw,25px)/1.52 Georgia,serif;color:#294438;margin:0;overflow-wrap:anywhere;letter-spacing:0}
+#main .lesson-complete .lesson-result-stats{color:#756b59;font-size:13px;line-height:1.55;margin:0 0 18px}
+#main .lesson-complete .extra-actions{margin-top:20px}
+@media(max-width:480px){#main .lesson-complete .lesson-verdict{margin:16px 0 14px;padding:14px 15px}#main .lesson-complete [data-lesson-note]{font-size:19px;line-height:1.5}#main .lesson-complete .lesson-result-stats{font-size:12px}}
