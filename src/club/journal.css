@@ -17,7 +17,7 @@
 .cj-exlibris.is-new .cj-exlibris-frame{box-shadow:0 0 0 2px #c3a15c,0 0 18px #c3a15c55}
 .cj-exlibris.is-new .cj-award-state button{display:block;margin:6px auto 0;font-size:12px}
 .cj-award-dialog{border:1px solid #aa8a52;padding:0;border-radius:12px;background:#f6eedc;color:#304735;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 16px 70px #17170e66}
-.cj-award-dialog::backdrop{background:#211c17a3;backdrop-filter:blur(3px)}
+.cj-award-overlay{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:#211c17b5;overflow:auto;overscroll-behavior:contain;isolation:isolate}.cj-award-overlay .cj-award-dialog{box-sizing:border-box;margin:0;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);max-width:100%;overscroll-behavior:contain}
 .cj-award-paper{padding:26px 20px 20px;text-align:center;position:relative}
 .cj-award-paper h2,.cj-award-paper h3{font-family:Georgia,serif;color:#304735}
 .cj-award-paper h2{font-size:26px;margin:12px 0}
@@ -29,7 +29,7 @@
 .cj-award-shelf i:nth-child(2){height:136px;background:#374b48}.cj-award-shelf i:nth-child(3){height:106px;background:#997744}.cj-award-shelf i:last-child{height:124px;background:#663e43}
 .cj-award-book{position:relative;width:106px;flex-shrink:0;height:154px;border:3px double #c2a15d;border-radius:4px;background:linear-gradient(100deg,#173b2e,#385b46 22%,#213f31);color:#e8d6a4;display:flex;flex-direction:column;justify-content:space-around;align-items:center;padding:8px;box-shadow:6px 7px 12px #362b2544;transform:translateY(-18px) rotate(-5deg);transition:transform .9s ease,width .9s ease,box-shadow .9s ease}
 .cj-award-book small{font-size:8px;letter-spacing:.08em}.cj-award-book b{font-size:30px}.cj-award-book strong{font:15px Georgia;text-align:center}
-.is-claimed .cj-award-book{transform:translateY(0) rotate(0);width:64px;box-shadow:0 0 20px #c4a34a88}.is-claimed .cj-award-book strong{font-size:11px}
+
 .cj-award-paper .cj-award-claim{width:100%;margin-top:8px}
 .cj-award-status{min-height:1.4em;font-size:13px;margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){.cj-award-book,.cj-chronicle-line{transition:none}}
@@ -38,19 +38,18 @@
 
 .cj-secret-good .cj-award-book,.cj-exlibris-frame.cj-secret-good{background:linear-gradient(110deg,#3b2948,#69506d,#392b46);color:#f3dfae;border-color:#c4a269}.cj-secret-bad .cj-award-book,.cj-exlibris-frame.cj-secret-bad{background:linear-gradient(110deg,#623d35,#89624b,#593d33);color:#f3dfae;border-color:#c4a269}.cj-secret-shelf .cj-exlibris-frame{min-height:145px;overflow-wrap:anywhere}.cj-secret-shelf .cj-exlibris b{font-size:12px}.cj-secret-dialog .cj-award-book strong{overflow-wrap:anywhere;max-width:100%}
 
-.cj-secret-dialog .cj-award-book strong{font-size:clamp(10px,2.7vw,15px);overflow-wrap:normal;word-break:normal;hyphens:auto;max-width:100%}.cj-secret-dialog .cj-award-book{width:128px}.cj-secret-dialog.is-claimed .cj-award-book{width:64px}.cj-secret-dialog.is-claimed .cj-award-book strong{font-size:9px;overflow-wrap:anywhere}.cj-secret-condition{font-size:14px;color:#75694f}
+.cj-secret-dialog .cj-award-book strong{font-size:clamp(10px,2.7vw,15px);overflow-wrap:normal;word-break:normal;hyphens:auto;max-width:100%}.cj-secret-dialog .cj-award-book{width:128px}.cj-secret-condition{font-size:14px;color:#75694f}
 
 .cj-secret-shelf .cj-secret-cover{display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;height:100%;margin:0;padding:12px 8px;cursor:pointer;border-radius:0;box-shadow:none;text-transform:none;white-space:normal;transition:transform .18s ease,filter .18s ease;line-height:1.2}.cj-secret-shelf .cj-secret-cover:hover{transform:translateY(-3px);filter:brightness(1.05)}.cj-secret-shelf .cj-secret-cover:focus-visible{outline:2px solid #927b51;outline-offset:3px}.cj-secret-shelf .cj-secret-cover strong{font-family:Georgia,serif;font-size:clamp(12px,1.3vw,16px);overflow-wrap:normal;word-break:normal;hyphens:auto;max-width:100%;text-align:center}.cj-secret-shelf .cj-secret-cover.cj-secret-good{background:linear-gradient(110deg,#3b2948,#69506d,#392b46);color:#f3dfae}.cj-secret-shelf .cj-secret-cover.cj-secret-bad{background:linear-gradient(110deg,#623d35,#89624b,#593d33);color:#f3dfae}.cj-secret-shelf .cj-exlibris{min-width:0}.cj-secret-shelf .cj-secret-cover strong:nth-of-type(2){font-size:clamp(11px,1.2vw,15px)}
 
-/* On touch screens keep the dialog and shelf geometry stable while the book settles.
-   Changing width inside a blurred native dialog can flash on mobile WebKit. */
-@media(max-width:720px),(pointer:coarse){
- .cj-award-dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
- .cj-award-dialog .cj-award-book{box-sizing:border-box;transform-origin:center bottom;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .9s ease;will-change:transform}
- .cj-award-dialog.is-claimed .cj-award-book{width:106px;transform:translateY(0) rotate(0) scaleX(.604);box-shadow:6px 7px 12px #362b2544}
- .cj-secret-dialog.is-claimed .cj-award-book{width:128px;transform:translateY(0) rotate(0) scaleX(.5)}
- .cj-award-dialog.is-claimed .cj-award-book strong{font-size:15px}
- .cj-secret-dialog.is-claimed .cj-award-book strong{font-size:clamp(10px,2.7vw,15px);overflow-wrap:normal}
- .cj-award-dialog .cj-award-claim{min-height:44px}
-}
-@media(prefers-reduced-motion:reduce){.cj-award-dialog .cj-award-book{transition:none!important}}
+/* One stationary modal and one fixed slot on every screen. Only the book moves. */
+.cj-award-overlay .cj-award-slot{position:relative;display:block;width:64px;height:154px;flex:0 0 64px}
+.cj-award-overlay .cj-award-book{position:absolute;bottom:0;left:50%;box-sizing:border-box;transform-origin:center bottom;transform:translate(-50%,-24px) rotate(-8deg);transition:transform .62s cubic-bezier(.22,.75,.23,1),box-shadow .62s ease;backface-visibility:hidden;-webkit-backface-visibility:hidden;z-index:1}
+.cj-award-overlay .is-claimed .cj-award-book{transform:translate(-50%,0) rotate(0) scaleX(.604);box-shadow:2px 3px 7px #362b2533}
+.cj-award-overlay .cj-secret-dialog.is-claimed .cj-award-book{transform:translate(-50%,0) rotate(0) scaleX(.5)}
+.cj-award-overlay .cj-award-claim{min-height:44px}
+.cj-award-overlay .is-claimed .cj-award-claim{visibility:hidden;pointer-events:none}
+.cj-award-overlay .cj-award-status{position:absolute;left:20px;right:20px;bottom:31px;min-height:0;margin:0;line-height:1.4;pointer-events:none;color:#75694f}
+.cj-award-overlay .cj-award-close{min-width:44px;min-height:44px;z-index:2}
+@media(max-width:720px),(pointer:coarse){.cj-award-overlay{background:#211c17b5}.cj-award-overlay .cj-award-paper{padding:26px 16px 20px}.cj-award-overlay .cj-award-scene{height:200px;padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.cj-award-overlay .cj-award-book{transition:none!important}}
