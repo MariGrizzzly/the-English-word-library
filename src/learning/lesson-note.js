@@ -54,32 +54,41 @@ function libraryLessonFacts(d,words,history,ledger,day,goal,now=Date.now()){
  const kinds=new Set();
  return out.sort((a,b)=>b.score-a.score).filter(x=>{if(kinds.has(x.kind))return false;kinds.add(x.kind);return true}).slice(0,5).map((x,i)=>({...x,id:i+1}));
 }
+/* Publish a single final note. The AI and fallback compete before anything is shown. */
 const libraryLessonNotes=new Map();
+const LESSON_NOTE_WAIT_MS=8000;
 function libraryLessonNote(root,d){
  const node=root?.querySelector('[data-lesson-note]');if(!node)return;
  const uid=cloudUser?.id;if(!uid||!d?.createdAt||(!d.attempts&&!d.grammarStats?.attempts)||d.queue?.length)return;
  const key='wl-lesson-note-v2-'+uid+'-'+d.createdAt;
- const display=()=>{const value=libraryLessonNotes.get(key);if(value&&cloudUser?.id===uid&&daily?.createdAt===d.createdAt&&node.isConnected)node.textContent=value.text};
- if(libraryLessonNotes.has(key)){display();return}
- try{const saved=sessionStorage.getItem(key);if(saved){libraryLessonNotes.set(key,{text:saved});display();return}}catch{}
+ const display=(target,value)=>{if(cloudUser?.id===uid&&daily?.createdAt===d.createdAt&&target.isConnected){target.textContent=value.text||'Подводим итоги урока…';target.setAttribute('aria-busy',String(!value.text))}};
+ const existing=libraryLessonNotes.get(key);
+ if(existing){display(node,existing);if(!existing.text)existing.nodes.add(node);return}
+ try{const saved=sessionStorage.getItem(key);if(saved){const entry={text:saved};libraryLessonNotes.set(key,entry);display(node,entry);return}}catch{}
  const facts=libraryLessonFacts(d,state.words,state.history,lessonLedger(),localDay,DAILY_GOAL);
  if(!facts.length)return;
- const best=facts[0],entry={text:best.lead+' '+best.fact};
- libraryLessonNotes.set(key,entry);display();
- const saveNote=()=>{try{sessionStorage.setItem(key,entry.text)}catch{}};
- saveNote();
- // No retry on redraw, and no wait before lesson controls become available.
- if(!club||typeof libraryAI!=='function')return;
- libraryAI('lesson-verdict',{facts:facts.map(({id,kind,fact})=>({id,kind,fact}))}).then(result=>{
-  if(cloudUser?.id!==uid)return;
+ const best=facts[0],fallback=best.lead+' '+best.fact;
+ const entry={text:null,nodes:new Set([node])};
+ libraryLessonNotes.set(key,entry);
+ let timer;
+ function finish(text){
+  if(entry.text!==null)return; // A late AI result must never replace a visible verdict.
+  clearTimeout(timer);
+  entry.text=text;
+  try{sessionStorage.setItem(key,text)}catch{}
+  for(const target of entry.nodes)display(target,entry);
+  entry.nodes.clear();
+ }
+ // Without AI, publish the local result immediately. Otherwise show only a waiting state.
+ if(!club||typeof libraryAI!=='function'){finish(fallback);return}
+ display(node,entry);
+ timer=setTimeout(()=>finish(fallback),LESSON_NOTE_WAIT_MS);
+ Promise.resolve().then(()=>libraryAI('lesson-verdict',{facts:facts.map(({id,kind,fact})=>({id,kind,fact}))})).then(result=>{
+  if(entry.text!==null)return;
   const selected=facts.find(x=>x.id===result?.id);
-  if(!selected)return;
+  if(!selected){finish(fallback);return}
   const lead=typeof result.lead==='string'?result.lead.trim():'';
-  // The model supplies only a brief Russian reaction, not the factual sentence.
   const safeLead=lead.length>=5&&lead.length<=85&&/^[А-Яа-яЁё ,.!?:«»…-]+$/.test(lead)&&!/[\r\n—–−]/.test(lead)&&!/(^|\s)-|-(\s|$)/.test(lead)?lead:selected.lead;
-  entry.text=safeLead.replace(/[.!?…]+$/,'')+( /[!?…]$/.test(safeLead)?safeLead.slice(-1):'.')+' '+selected.fact;
-  saveNote();
-  const live=document.querySelector('[data-lesson-note]');
-  if(live&&page==='daily'&&daily?.createdAt===d.createdAt)live.textContent=entry.text;
- }).catch(()=>{});
+  finish(safeLead.replace(/[.!?…]+$/,'')+(/[!?…]$/.test(safeLead)?safeLead.slice(-1):'.')+' '+selected.fact);
+ }).catch(()=>finish(fallback));
 }
