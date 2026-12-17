@@ -28,7 +28,7 @@ const catalogCheckBeforeAlternatives=check;
 check=function(){
  const current=session,w=current?.ws[current.i],input=$('response');
  if(current?.mode===3&&w&&input?.value.trim()&&!current.answered&&knownTranslationAlternative(input.value,w.en)){
- answer(true);clearTimeout(advanceTimer);$('feedback').innerHTML='<div class="feedback ok">✓ Верная конструкция / альтернативный перевод. Изучаемый вариант: '+esc(w.en)+'</div><button class="alt" onclick="next()">Продолжить</button>';return;
+ answer(true);clearTimeout(advanceTimer);$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div><button class="alt" onclick="next()">Продолжить</button>';return;
  }
  return catalogCheckBeforeAlternatives();
 };

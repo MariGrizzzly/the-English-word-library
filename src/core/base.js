@@ -299,7 +299,7 @@ function answer(ok){
   session.answered = true;
   const w = session.ws[session.i];
   record(w,ok);
-  $('feedback').innerHTML = `<div class="feedback">${ok?'✓ Верно':'Нужно повторить'} · <b>${esc(w.en)}</b> — ${esc(w.ru)}</div><button style="margin-top:12px" onclick="next()">Следующая страница →</button>`;
+  $('feedback').innerHTML = `<div class="feedback">${ok?'✓ Верно':`Нужно повторить · <b>${esc(w.en)}</b> — ${esc(w.ru)}`}</div><button style="margin-top:12px" onclick="next()">Следующая страница →</button>`;
 }
 function next(){ session.i++; session.answered=false; showExercise(); }
 function check(){ const w=session.ws[session.i], a=norm($('response').value); answer(a===norm(w.en)); }

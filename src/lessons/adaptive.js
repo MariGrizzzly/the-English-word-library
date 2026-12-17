@@ -169,7 +169,7 @@ function finishAdaptive(ok,feedback=''){
  }
  save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  if(ok===null||ok===true&&!feedback){$('feedback').innerHTML=ok===true?'<div class="feedback ok">✓ Верно</div>':'';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},ok===null?30:300)}
- else $('feedback').innerHTML='<div class="feedback '+(ok?'ok':'error')+'">'+esc(feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+ else $('feedback').innerHTML='<div class="feedback '+(ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно':feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
 }
 dailyAnswer=function(ok){const t=daily?.queue[0];finishAdaptive(ok,t?.explanation||'')};
 checkDaily=async function(){
