@@ -125,6 +125,10 @@ showDaily=function(){
  if(!daily||!daily.queue.length){showLessonEnd();return}
  const d=daily,t=d.queue[0],w=dailyWord();if(!w){d.queue.shift();showDaily();return}
  d.locked=false;adaptTask(t,w);persistDaily();let html='',stage=t.stage;
+ // Do not open an answer field until the translation cue is finalized.
+ if(['cloze','story','dialogue'].includes(stage)&&t.example&&!libraryClozeCueReady(t,w)){
+  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage])+'</small><small>'+Math.min(d.attempts+1,d.limit)+' / '+Math.min(d.attempts+d.queue.length,d.limit)+' заданий</small></div><div class="progress"><i style="width:'+100*d.attempts/Math.max(1,d.attempts+d.queue.length)+'%"></i></div><p role="status" aria-busy="true" class="prompt-sub">Готовим перевод предложения…</p></article></div>';return;
+ }
  if(stage==='intro'||stage==='reversecard'){
  html='<button class="study-card" id="introCard" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>';
  }else if(stage==='recognize'||stage==='similar'){
