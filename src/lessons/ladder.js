@@ -120,7 +120,7 @@ finishAdaptive=function(ok,feedback=''){
  if(t.stage==='intro'&&w.confidence==null)w.confidence=1;
  if(!neutral&&ok!==null){
  w.lastMechanic=t.stage;
- state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now(),skill:ladderSkill[t.stage]||'other',assisted,ladderVersion:4});
+ state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now(),skill:ladderSkill[t.stage]||'other',assisted,ladderVersion:4,lessonId:d.createdAt,selfAssessed:!!t.verdictDisputed});
  w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
  if(ok)rec.correct++;else{rec.errors++;d.mistakes++}
  }

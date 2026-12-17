@@ -90,7 +90,8 @@ function installLibraryReviewScreens(){
   const d=daily,p=learningPools(),remaining=p.fresh.length+p.review.length;
   const title=d?.reviewKind==='errors'?'Работа над ошибками завершена!':d?.reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
   const actions=remaining?'<button onclick="startDaily()">Начать следующую главу →</button>':(available().length?'<button onclick="go(\'extraReview\')">Освежить память →</button>':'')+'<button '+(available().length?'class="alt" ':'')+'onclick="openPacks()">Добавить новые слова</button>';
-  root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><p>Сегодня в твоей памяти стало немного больше английского</p>'+(d?'<p>'+d.attempts+' заданий · '+(d.done?.length||0)+' '+form(d.done?.length||0)+' закреплено</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
+  root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><p data-lesson-note>Ещё одна глава в твоей истории.</p>'+(d?'<p>'+d.attempts+' заданий · '+(d.done?.length||0)+' '+form(d.done?.length||0)+' закреплено</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
+  libraryLessonNote(root,d);
  };
  const oldStats=renderStats;
  renderStats=function(m){
