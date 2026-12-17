@@ -37,7 +37,7 @@ function installLibraryKnowledge(){
   return allowed[(allowed.indexOf(previous)+1)%allowed.length]||'write';
  };
  function addNeutral(w,mode,mechanic,diagnostic){
-  state.history.push({id:w.id,ok:null,mode,mechanic,at:Date.now(),rating:'partial',diagnostic,assisted:true});
+  state.history.push({id:w.id,ok:null,mode,mechanic,at:Date.now(),rating:'partial',diagnostic,assisted:true,...(page==='daily'&&daily?.createdAt?{lessonId:daily.createdAt}:{})});
  }
  const beforeTypo=typoNotice;
  typoNotice=function(w,input,callback){
@@ -180,7 +180,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   const resolve=accepted=>{
    if(pending!==p||page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
    pending=null;d.locked=false;
-   if(accepted){delete t.typoNeutral;delete t.alternativeNeutral}
+   if(accepted){t.verdictDisputed=true;delete t.typoNeutral;delete t.alternativeNeutral}
    oldFinish(accepted,accepted?'Верно! Ответ засчитан.':message);
    if(!accepted){clearTimeout(advanceTimer);showDaily();}
   };
