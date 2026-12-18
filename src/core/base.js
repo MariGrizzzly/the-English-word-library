@@ -256,7 +256,7 @@ function start(mode,scope){
   else if(scope && scope.startsWith('t')) ws = state.words.filter(w => (w.theme||'General Collection') === themes()[+scope.slice(1)]);
   else ws = state.words;
   if(mode===10) ws = ws.filter(w=>w.wrong);
-  if(mode===11) ws = ws.filter(w=>w.example && w.example.includes('___'));
+  if(mode===11) ws = ws.filter(w=>validLessonBlank(w.example,w.en));
   if(!ws.length){ alert('Нет подходящих слов для тренировки'); return; }
   page='train';
   session={mode,scope:scope||'all',ws:choosePracticeBatch(ws,mode),i:0,ok:0,answered:false,started:Date.now(),chosen:null};
@@ -336,7 +336,7 @@ function showExercise(){
     html = `<div class="prompt">${esc(w.en)}</div><div class="options">${opts.map(x=>`<button class="alt" onclick="answer(${x.id===w.id})">${esc(x.ru)}</button>`).join('')}</div>`;
   }else{
     const p = mode===5 ? shuffle([...w.en]).join(' ') : mode===6 ? [...w.en].map((c,i)=> i%3===1 && /[a-z]/i.test(c) ? '_' : c).join('') : mode===11 ? w.example : w.ru;
-    html = `${mode===7 ? '<div class="prompt">🎧</div><div style="text-align:center"><button onclick="speak()">Прослушать</button></div>' : `<div class="prompt">${esc(p)}</div>`}<p class="prompt-sub">${mode===5?'Собери слово из букв':mode===6?'Восстанови слово':mode===11?'Вставь слово в предложение':'Напиши по-английски'}</p><input id="response" autocomplete="off" placeholder="Твой ответ" onkeydown="if(event.key==='Enter')check()"><div style="text-align:center;margin-top:14px"><button onclick="check()">Проверить</button></div>`;
+    html = `${mode===7 ? '<div class="prompt">🎧</div><div style="text-align:center"><button onclick="speak()">Прослушать</button></div>' : `<div class="prompt">${esc(p)}</div>`}<p class="prompt-sub">${mode===5?'Собери слово из букв':mode===6?'Восстанови слово':mode===11?'В пропуске: '+esc(w.ru):'Напиши по-английски'}</p><input id="response" autocomplete="off" placeholder="Твой ответ" onkeydown="if(event.key==='Enter')check()"><div style="text-align:center;margin-top:14px"><button onclick="check()">Проверить</button></div>`;
   }
   m.innerHTML = `<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>${modes[mode]}</small><small>${s.i+1} / ${s.ws.length}</small></div><div class="progress"><i style="width:${100*s.i/s.ws.length}%"></i></div>${html}<div id="feedback"></div><p style="margin-top:18px"><button class="ghost" onclick="go('train')">Закрыть главу</button></p>${pageFoot(39)}</article></div>`;
   m.innerHTML += `<div class="foot">The English Word Library by MariNastya</div>`;

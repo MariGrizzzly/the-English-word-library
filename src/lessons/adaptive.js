@@ -2,14 +2,46 @@
 const LESSON_CAP=24, NEW_CAP=5;
 let exerciseBank=new Map(),bankOwner='',bankLoading=false,bankGeneration=false,bankMessage='';
 function bankKey(w){return answerKey(w.en)+'|'+norm(w.ru)+'|v2'}
-function bankData(w){const b=exerciseBank.get(w.id);if(b?.word_key!==bankKey(w))return null;const data={...b.data};delete data.contrast;if(data.similar&&!safeSimilar(data.similar,w.en))delete data.similar;return data}
-function cleanBank(raw){
+// A blank represents the entire dictionary entry, never just one of its words.
+function validLessonBlank(example,term){
+ if(typeof example!=='string'||typeof term!=='string')return false;
+ const parts=example.split('___');if(parts.length!==2||!parts.join('').trim())return false;
+ const tokens=value=>(value.toLowerCase().replace(/[’‘ʼ]/g,"'").match(/[a-z0-9]+(?:['-][a-z0-9]+)*/g)||[]);
+ const target=tokens(term),left=tokens(parts[0]),right=tokens(parts[1]);
+ if(!target.length)return false;
+ const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ const contains=(a,b)=>a.some((_,i)=>equal(a.slice(i,i+b.length),b));
+ // Disallow a revealed full answer and a repeated portion immediately around the blank.
+ if(contains(left,target)||contains(right,target))return false;
+ for(let n=1;n<target.length;n++){
+  if(equal(left.slice(-n),target.slice(0,n))||equal(right.slice(0,n),target.slice(-n)))return false;
+ }
+ return true;
+}
+function validatedBank(data,w){
+ const b={...data},valid=v=>validLessonBlank(v,w.en);
+ b.contexts=(Array.isArray(b.contexts)?b.contexts:[]).filter(valid);
+ for(const k of ['story','dialogue'])if(!valid(b[k]))delete b[k];
+ if(b.similar&&(!valid(b.similar.prompt)||!safeSimilar(b.similar,w.en)))delete b.similar;
+ return b;
+}
+function validateLessonTask(t,w){
+ const contextual=['context','cloze','story','dialogue','reading','similar','intro','reversecard','relearn'];
+ if(!contextual.includes(t.stage)||validLessonBlank(t.example,w.en))return;
+ delete t.example;delete t.prefetchedExample;delete t.clozeCue;delete t.sentenceRu;delete t.hintLevel;
+ if(t.stage!=='similar')t.example=lessonContext(w,t);
+ if(!t.example&&!['intro','reversecard','relearn'].includes(t.stage)){
+  t.stage='write';delete t.choices;delete t.explanation;
+ }
+}
+function bankData(w){const b=exerciseBank.get(w.id);if(b?.word_key!==bankKey(w))return null;const data=validatedBank(b.data,w);delete data.contrast;return data}
+function cleanBank(raw,w){
  const b={},txt=(v,n=420)=>typeof v==='string'&&v.trim()&&v.length<=n?v.trim():'',blank=v=>{const t=txt(v,600);return t&&t.split('___').length===2?t:''};
  b.contexts=Array.isArray(raw.contexts)?[...new Set(raw.contexts.map(blank).filter(Boolean))].slice(0,3):[];
  for(const k of ['story','dialogue'])b[k]=blank(raw[k]);
  for(const k of ['situation','association','paraphrase','translation'])b[k]=txt(raw[k]);
  const similar=raw.similar;if(similar&&blank(similar.prompt)&&txt(similar.other,80)&&txt(similar.explanation,400))b.similar={prompt:blank(similar.prompt),other:txt(similar.other,80),explanation:txt(similar.explanation,400)};
- return b;
+ return validatedBank(b,w);
 }
 async function loadExerciseBank(){
  if(!club||!cloudReady||bankLoading)return;
@@ -31,7 +63,7 @@ async function warmExerciseBank(ids){
  const result=await libraryAI('bank',{words:batch.map(w=>({id:w.id,en:w.en,ru:w.ru,theme:w.theme}))});
  if(cloudUser?.id!==uid||club?.id!==cid)return;
  const rows=(Array.isArray(result?.items)?result.items:[]).flatMap(item=>{
- const w=batch.find(x=>x.id===item.id);if(!w)return [];const data=cleanBank(item);if(!data.contexts.length)return [];
+ const w=batch.find(x=>x.id===item.id);if(!w)return [];const data=cleanBank(item,w);if(!data.contexts.length)return [];
  return [{club_id:cid,word_id:w.id,word_key:bankKey(w),data}];
  });
  if(rows.length){unwrap(await cloud.from('library_exercise_bank').upsert(rows,{onConflict:'club_id,word_id'}));rows.forEach(row=>exerciseBank.set(row.word_id,row))}
@@ -54,7 +86,7 @@ function planWords(words){
  return {ids:[...ns,...reviews].map(w=>w.id),queue,newIds:ns.map(w=>w.id)};
 }
 function availableStages(w,kind){
- const b=bankData(w),context=!!(b?.contexts?.length||w.example?.split('___').length===2);
+ const b=bankData(w),context=!!(b?.contexts?.length||validLessonBlank(w.example,w.en));
  const choices=state.words.filter(x=>x.id!==w.id&&norm(x.ru)!==norm(w.ru)).length>=2;
  if(kind==='intro')return ['intro'];
  if(kind==='recognition')return [...(choices?['recognize']:[]),...(context?['context']:[]),...(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en)?['similar']:[]),'reversecard'];
@@ -77,7 +109,7 @@ function selectStage(w,t){
  // Give fresh context questions an opportunity to appear without forcing every word through them.
  return shuffle(choices)[0];
 }
-function lessonContext(w,t){if(t.prefetchedExample?.stage===t.stage&&t.prefetchedExample.example?.split('___').length===2)return t.prefetchedExample.example;const b=bankData(w),options=[...(b?.contexts||[]),w.example].filter(v=>typeof v==='string'&&v.split('___').length===2);if(t.stage==='story'||t.stage==='reading')return b?.story||options[0]||'';if(t.stage==='dialogue')return b?.dialogue||options[0]||'';const alternatives=options.filter(v=>v!==w.lastContext);const pool=alternatives.length?alternatives:options,ready=pool.filter(x=>window.libraryCachedSentenceTranslation?.(x.replace('___',w.en)));return shuffle(ready.length?ready:pool)[0]||''}
+function lessonContext(w,t){if(t.prefetchedExample?.stage===t.stage&&validLessonBlank(t.prefetchedExample.example,w.en))return t.prefetchedExample.example;const b=bankData(w),options=[...(b?.contexts||[]),w.example].filter(v=>validLessonBlank(v,w.en));if(t.stage==='story'||t.stage==='reading')return b?.story||options[0]||'';if(t.stage==='dialogue')return b?.dialogue||options[0]||'';const alternatives=options.filter(v=>v!==w.lastContext);const pool=alternatives.length?alternatives:options,ready=pool.filter(x=>window.libraryCachedSentenceTranslation?.(x.replace('___',w.en)));return shuffle(ready.length?ready:pool)[0]||''}
 function adaptTask(t,w){
  if(t.stage)return;
  t.stage=selectStage(w,t);
@@ -124,7 +156,7 @@ showDaily=function(){
  clearTimeout(advanceTimer);lookupToken++;lookupDraft=null;if(page!=='daily')return;
  if(!daily||!daily.queue.length){showLessonEnd();return}
  const d=daily,t=d.queue[0],w=dailyWord();if(!w){d.queue.shift();showDaily();return}
- d.locked=false;adaptTask(t,w);persistDaily();let html='',stage=t.stage;
+ d.locked=false;adaptTask(t,w);validateLessonTask(t,w);persistDaily();let html='',stage=t.stage;
  // The question never waits for a network request. Freeze its available cue now.
  if(['cloze','story','dialogue'].includes(stage)&&t.example)libraryFreezeClozeCue(t,w);
  if(stage==='intro'||stage==='reversecard'){
