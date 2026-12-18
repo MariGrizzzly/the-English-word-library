@@ -39,7 +39,7 @@ showDaily=function(){
  }
  if(['cloze','story','dialogue'].includes(task.stage)){
  const form=$('dailyResponse')?.closest('form');
- if(form){form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><div class="hint-note" id="clozeRussianCue">'+esc(task.clozeCue?.text||('Значение слова: '+word.ru))+'</div><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Показать первые буквы</button><div id="dailyHintText" aria-live="polite"></div></div>');if(task.hintLevel)paintClozeMask(task,word);}
+ if(form){form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><div class="hint-note" id="clozeRussianCue">'+clozeCueMarkup(task,word)+'</div><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Показать первые буквы</button><div id="dailyHintText" aria-live="polite"></div></div>');if(task.hintLevel)paintClozeMask(task,word);}
  }
  if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
 };
@@ -75,6 +75,10 @@ finishAdaptive=function(ok,feedback=''){
 
 const sentenceTranslations=new Map();
 const knownSentenceTranslations={"Choose whatever you like.":"Выбирай всё, что тебе нравится.","I'll support you whatever you decide.":"Я поддержу тебя, что бы ты ни решила."};
+function knownSentenceTranslation(sentence){
+ if(sentence.trim().replace(/[.!?]$/,'').toLowerCase()==='she will grab a snack on the way')return 'Она быстро возьмёт что-нибудь перекусить по дороге';
+ return knownSentenceTranslations[sentence]||'';
+}
 const cardViewBeforeTranslation=showDaily;
 showDaily=function(){
  cardViewBeforeTranslation();
@@ -101,7 +105,7 @@ function translationCache(){
  }catch{}
 }
 function cachedSentenceTranslation(sentence){
- translationCache();return knownSentenceTranslations[sentence]||sentenceTranslations.get(sentence)||'';
+ translationCache();return knownSentenceTranslation(sentence)||sentenceTranslations.get(sentence)||'';
 }
 window.libraryCachedSentenceTranslation=cachedSentenceTranslation;
 function rememberSentenceTranslation(sentence,value){
@@ -109,12 +113,12 @@ function rememberSentenceTranslation(sentence,value){
  while(sentenceTranslations.size>TRANSLATION_CACHE_LIMIT)sentenceTranslations.delete(sentenceTranslations.keys().next().value);
  if(translationOwner)try{localStorage.setItem('wl-sentence-translations-v1-'+translationOwner,JSON.stringify([...sentenceTranslations]))}catch{}
 }
-function requestSentenceTranslation(sentence){
+function requestSentenceTranslation(sentence,w){
  const cached=cachedSentenceTranslation(sentence);if(cached)return Promise.resolve(cached);
  const uid=cloudUser?.id;if(!uid||!cloudReady||!club||typeof libraryAI!=='function'||navigator.onLine===false)return null;
  const key=uid+'|'+sentence;if(pendingTranslations.has(key))return pendingTranslations.get(key);
  if(Date.now()-(failedTranslations.get(key)||0)<60000||[...pendingTranslations.keys()].filter(k=>k.startsWith(uid+'|')).length>=TRANSLATION_CONCURRENCY)return null;
- const task=Promise.resolve().then(()=>{if(cloudUser?.id!==uid)throw Error('Аккаунт изменился');return libraryAI('grade',{question:'Служебное задание: переведи английское предложение на русский естественно и точно. Верни только русский перевод в поле example. Английское предложение: '+sentence,answer:'Переведи на русский'})}).then(result=>{
+ const task=Promise.resolve().then(()=>{if(cloudUser?.id!==uid)throw Error('Аккаунт изменился');return libraryAI('grade',{question:'Служебное задание: переведи английское предложение на русский точно для изучения слов. '+(w?.en&&w?.ru?'Изучаемое слово или выражение: '+w.en+' — '+w.ru+'. Обязательно передай его значение явно, отдельным узнаваемым словом или выражением, согласованным с контекстом. Не поглощай его общим пересказом или идиоматическим переводом; например grab a snack — быстро взять что-нибудь перекусить, а не просто перекусить. ':'')+'Сохрани остальные детали предложения. Верни только русский перевод в поле example. Английское предложение: '+sentence,answer:'Переведи на русский'})}).then(result=>{
   if(cloudUser?.id!==uid)return '';
   const value=result?.example;
   if(typeof value!=='string'||!/[а-яё]/i.test(value)||value.length>500)throw Error('Нет перевода');
@@ -124,11 +128,17 @@ function requestSentenceTranslation(sentence){
 }
 function libraryFreezeClozeCue(t,w){
  const sentence=t.example.replace('___',w.en);
- if(t.clozeCue?.sentence===sentence&&typeof t.clozeCue.text==='string'&&t.clozeCue.text)return;
- const full=String(t.sentenceRu||cachedSentenceTranslation(sentence)||'').trim().replace(/\.\s*$/,'');
- t.clozeCue={sentence,text:full||('Значение слова: '+w.ru)};persistDaily();
- // An uncached sentence is still useful for later practice; never modify this cue or redraw.
- if(!full)Promise.resolve().then(()=>requestSentenceTranslation(sentence));
+ if(t.clozeCue?.version===2&&t.clozeCue.sentence===sentence&&typeof t.clozeCue.text==='string')return;
+ const full=String(knownSentenceTranslation(sentence)||t.sentenceRu||cachedSentenceTranslation(sentence)||'').trim().replace(/\.\s*$/,'');
+ t.clozeCue={version:2,sentence,text:full};persistDaily();
+ // An uncached sentence is still useful: the exact dictionary meaning is always visible.
+ if(!full)Promise.resolve().then(()=>requestSentenceTranslation(sentence,w));
+}
+function clozeCueMarkup(t,w){
+ const full=t.clozeCue?.version===2?t.clozeCue.text:'';
+ const meaning=String(w.ru||'').trim();
+ return (full?esc(full)+'<div class="hint-note" style="margin-top:5px;font-size:.88em">':'')+
+ 'В пропуске: <strong>'+esc(meaning)+'</strong>'+(full?'</div>':'');
 }
 function prefetchLessonTranslations(){
  if(page!=='daily'||!daily?.queue?.length||!cloudReady||!cloudUser||!club)return;
@@ -140,14 +150,14 @@ function prefetchLessonTranslations(){
   if(!['intro','reversecard','cloze','story','dialogue'].includes(stage))continue;
   let example=t.example||(t.prefetchedExample?.stage===stage?t.prefetchedExample.example:'');
   if(!example){example=lessonContext(w,{...t,stage});if(example){t.prefetchedExample={stage,example};changed=true}}
-  if(example?.split('___').length===2)requestSentenceTranslation(example.replace('___',w.en));
+  if(example?.split('___').length===2)requestSentenceTranslation(example.replace('___',w.en),w);
  }
  if(changed)persistDaily();
 }
 const pendingCardTranslations=new WeakSet();
 async function prepareCardTranslation(t,w,sentence){
  if(t.sentenceRu||pendingCardTranslations.has(t))return;
- const request=requestSentenceTranslation(sentence);if(!request)return;
+ const request=requestSentenceTranslation(sentence,w);if(!request)return;
  pendingCardTranslations.add(t);const uid=cloudUser?.id;
  try{
   const result=await request;if(cloudUser?.id!==uid||!result)return;
