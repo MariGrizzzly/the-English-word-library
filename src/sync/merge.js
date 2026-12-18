@@ -25,7 +25,9 @@ function mergeProgress(local,remote){
  });words.push(...aw.values());
  const ad=local.daily,bd=remote.daily;
  const chosen=!ad?bd:!bd?ad:(ad.createdAt||0)>(bd.createdAt||0)?ad:(ad.createdAt||0)<(bd.createdAt||0)?bd:(ad.attempts||0)>(bd.attempts||0)?ad:(ad.attempts||0)<(bd.attempts||0)?bd:grammarStageRank(ad)>grammarStageRank(bd)?ad:bd;
- return {state:{...a,...b,words,history:all,lessonDays:ledger},daily:chosen||null};
+ const packPicker={...(b.packPicker||{})};
+ for(const [cid,v] of Object.entries(a.packPicker||{}))if(!packPicker[cid]||(v.updatedAt||0)>(packPicker[cid].updatedAt||0))packPicker[cid]=v;
+ return {state:{...a,...b,words,history:all,lessonDays:ledger,packPicker},daily:chosen||null};
 }
 function writeLocalSync(){if(!cloudUser)return;localStorage.setItem('wl-user-'+cloudUser.id,JSON.stringify(state));localStorage.setItem('wl-daily-'+cloudUser.id,JSON.stringify(daily))}
 function hasUnsyncedProgress(a,b){
