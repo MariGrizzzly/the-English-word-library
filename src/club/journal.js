@@ -143,5 +143,13 @@ const homeBeforeJournal=renderHome;
 renderHome=function(m){homeBeforeJournal(m);if(!cloudUser||!club)return;paintHomeClub(m.querySelector('.desk-club'));if(!error)refresh();};
 
 const priorSync=syncClubView;syncClubView=async function(){await priorSync();if(page==='club'||page==='home')refresh(true)};
-setInterval(()=>{if(!document.hidden&&page==='home'&&cloudUser&&club)refresh(true)},30000);
+// Refresh background club stats only while the home page is idle.
+// Navigation and club sync still request fresh data immediately.
+let lastHomeScroll=0;
+window.addEventListener('scroll',()=>{lastHomeScroll=Date.now()},{passive:true});
+setInterval(()=>{
+ if(document.hidden||page!=='home'||!cloudUser||!club)return;
+ if(Date.now()-lastHomeScroll<15000)return;
+ if(!data||Date.now()-fetched>=120000)refresh();
+},120000);
 })();
