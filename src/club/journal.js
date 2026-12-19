@@ -127,19 +127,9 @@ renderClub=function(m){
  section('Читательские формуляры',race+'<div class="cj-stage" style="--members:'+Math.max(1,ms.length)+'"><span>Стадия</span>'+ms.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>'+stageRows,'I · Ваши страницы')+
  section('Турнир читателей',competition(ms,today),'II · Кто сегодня зачитался?')+
  section('Активность клуба',chart(ms,today),'III · Каждый день новая страница')+
- section('Совместные главы',goals(ms,total),'IV · Клубные печати')+'<div class="cj-collection-deferred" data-club-collection="'+esc(club.id)+'"></div>'+
+ section('Совместные главы',goals(ms,total),'IV · Клубные печати')+(window.libraryOrdinaryShelf?.(club.id)||'')+(window.librarySecretShelf?.(club.id)||'')+
  section('Хроника клуба',chronicle(ms),'V · Записи на полях')+
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
- // Build the large achievement collection after the primary club view has painted.
- // A stale task cannot modify a later route or another club's content.
- const collectionHost=m.querySelector('.cj-collection-deferred');
- if(collectionHost){
-  const cid=club.id,uid=cloudUser.id;
-  requestAnimationFrame(()=>setTimeout(()=>{
-   if(page!=='club'||club?.id!==cid||cloudUser?.id!==uid||!collectionHost.isConnected)return;
-   collectionHost.innerHTML=(window.libraryOrdinaryShelf?.(cid)||'')+(window.librarySecretShelf?.(cid)||'');
-  },0));
- }
  if(Date.now()-fetched>120000&&!error)refresh();
 };
 
