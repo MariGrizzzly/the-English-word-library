@@ -1,7 +1,7 @@
 
 (function(){
 'use strict';
-let data=null, key='', busy=false, error='', period='week', fetched=0;
+let data=null, key='', busy=false, error='', period='week', chartPeriod='7', fetched=0;
 const colors=['#48765d','#793e62','#647b9a','#996e89','#796a45','#467e85'];
 const stages=[['new','Ещё не начаты','#ded5c0'],['learning','В процессе','#c4b38e'],['first','Первично закреплены','#9aa67a'],['repeat','На повторении','#66866c'],['mastered','Хорошо освоены','#294438']];
 const n=x=>Math.max(0,Number(x)||0), num=x=>n(x).toLocaleString('ru-RU'), col=i=>colors[i%colors.length];
@@ -20,16 +20,17 @@ function refresh(force=false){
  if(key!==k){key=k;data=null;error='';fetched=0;busy=false}
  if(busy||!force&&Date.now()-fetched<15000)return;
  busy=true;error='';
- cloud.rpc('library_club_dashboard').then(r=>{
+ Promise.all([cloud.rpc('library_club_dashboard'),cloud.rpc('library_club_activity')]).then(([r,activity])=>{
  if(key!==k||cloudUser?.id!==uid||club?.id!==cid)return;
  if(r.error)throw r.error;
  if(!Array.isArray(r.data?.members))throw Error('Не удалось получить статистику');
- data=r.data;fetched=Date.now();updateAwards();window.librarySecretClubData?.(data);
+ data=r.data;data.clubActivity=activity.error?[]:(Array.isArray(activity.data)?activity.data:[]);data.activityUnavailable=!!activity.error;fetched=Date.now();updateAwards();window.librarySecretClubData?.(data);
  }).catch(e=>{if(key===k)error=e.message||'Ошибка загрузки'}).finally(()=>{
  if(key!==k)return;busy=false;if(cloudUser?.id===uid&&club?.id===cid){if(page==='club')renderClub($('main'));else if(page==='home')paintHomeClub(document.querySelector('.desk-club'));}
  });
 }
 window.clubJournalRefresh=()=>refresh(true);
+window.clubActivityPeriod=p=>{if(['7','30','all'].includes(p)){chartPeriod=p;if(page==='club')renderClub($('main'))}};
 window.clubJournalPeriod=p=>{if(['day','week','all'].includes(p)){period=p;if(page==='club')renderClub($('main'))}};
 const doodle='<svg class="cj-doodle" viewBox="0 0 140 95" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M70 27Q45 13 14 25v48q31-10 56 5 25-15 56-5V25q-31-12-56 2Z M70 27v51 M20 32q25-7 43 4m-43 7q25-7 43 4m-43 7q25-7 43 4m14-22q18-11 43-4m-43 15q18-11 43-4m-43 15q18-11 43-4 M85 15l5-9 5 9 10 2-8 7 2 10-9-5-9 5 2-10-8-7Z M9 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>';
 function metrics(m,today){
@@ -64,11 +65,21 @@ function cover(ms,today){
  return '<section class="cj-cover"><div class="cj-cover-main"><div class="cj-kicker">Клуб · '+dateLabel(today)+'</div><h1>'+headline+'</h1><p>'+subtitle+'</p><button onclick="startDaily()">Начать мой урок</button></div><div class="cj-cover-award">'+doodle+'<div class="cj-kicker">Следующая награда</div>'+(next?'<h3>'+next[2]+'</h3><p>Осталось '+next[3]+' <strong>'+num(next[0]-next[1])+'</strong> '+wordForm(next[0]-next[1])+' вместе.</p>'+bar(next[1],next[0],'#793e62'):'<h3>Коллекция собрана!</h3>')+'</div></section>';
 }
 function chart(ms,today){
- const days=Array.from({length:14},(_,i)=>dateShift(today,i-13));
- const series=ms.map(m=>days.map(d=>sum(m.days.filter(x=>x.activity_date<=d),'started')));
- const max=Math.max(1,...series.flat()),X=i=>35+i*445/13,Y=v=>153-v*125/max;
- const lines=series.map((a,i)=>'<polyline points="'+a.map((v,j)=>X(j)+','+Y(v)).join(' ')+'" fill="none" stroke="'+col(i)+'" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>'+a.map((v,j)=>'<circle cx="'+X(j)+'" cy="'+Y(v)+'" r="2.8" fill="'+col(i)+'"><title>'+esc(ms[i].name)+': '+num(v)+' · '+dateLabel(days[j])+'</title></circle>').join('')).join('');
- return '<svg class="cj-chart" viewBox="0 0 510 185" role="img" aria-label="Динамика количества разных слов с ответами за последние 14 дней"><g stroke="#d8cbb1" stroke-dasharray="3 4">'+[0,.25,.5,.75,1].map(f=>'<line x1="35" y1="'+Y(f*max)+'" x2="480" y2="'+Y(f*max)+'"/>').join('')+'</g><g fill="#75694f" font-size="10">'+[0,.5,1].map(f=>'<text x="27" y="'+(Y(f*max)+3)+'" text-anchor="end">'+Math.round(f*max)+'</text>').join('')+[0,4,9,13].map(i=>'<text x="'+X(i)+'" y="174" text-anchor="middle">'+dateLabel(days[i])+'</text>').join('')+'</g>'+lines+'</svg><div class="cj-legend">'+ms.map((m,i)=>'<span><i class="cj-dot" style="background:'+col(i)+'"></i>'+memberName(m)+'</span>').join('')+'</div>';
+ const allDates=ms.flatMap(m=>m.days.map(d=>d.activity_date)).concat((data.clubActivity||[]).map(d=>d.date)).filter(Boolean);
+ const first=allDates.length?allDates.sort()[0]:today;
+ const count=chartPeriod==='all'?Math.max(1,Math.min(365,Math.round((new Date(today+'T12:00:00Z')-new Date(first+'T12:00:00Z'))/86400000)+1)):Number(chartPeriod);
+ const days=Array.from({length:count},(_,i)=>dateShift(today,i-count+1));
+ const activity=(m,d)=>{const x=m.days.find(x=>x.activity_date===d)||{},g=(data.clubActivity||[]).find(x=>x.id===m.id&&x.date===d)||{};return {words:n(x.attempts),grammar:n(g.grammar),lessons:n(g.lessons),active:n(x.attempts)+n(g.grammar)>0}};
+ const series=ms.map(m=>days.map(d=>{const x=activity(m,d);return x.words+x.grammar}));
+ const totals=ms.map((m,i)=>({tasks:series[i].reduce((a,b)=>a+b,0),lessons:days.reduce((a,d)=>a+activity(m,d).lessons,0),active:days.filter(d=>activity(m,d).active).length}));
+ const max=Math.max(1,...series.flat()),X=i=>35+i*445/Math.max(1,days.length-1),Y=v=>153-v*125/max;
+ const ticks=[...new Set([0,Math.floor((days.length-1)/3),Math.floor((days.length-1)*2/3),days.length-1])];
+ const lines=series.map((values,i)=>'<polyline points="'+values.map((v,j)=>X(j)+','+Y(v)).join(' ')+'" fill="none" stroke="'+col(i)+'" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>'+values.map((v,j)=>'<circle cx="'+X(j)+'" cy="'+Y(v)+'" r="3" fill="'+col(i)+'"><title>'+esc(ms[i].name)+' · '+dateLabel(days[j])+': '+num(v)+' заданий, '+num(activity(ms[i],days[j]).lessons)+' уроков</title></circle>').join('')).join('');
+ const svg='<svg class="cj-chart" viewBox="0 0 510 185" role="img" aria-label="Количество выполненных заданий по дням"><g stroke="#d8cbb1" stroke-dasharray="3 4">'+[0,.25,.5,.75,1].map(f=>'<line x1="35" y1="'+Y(f*max)+'" x2="480" y2="'+Y(f*max)+'"/>').join('')+'</g><g fill="#75694f" font-size="10">'+[0,.5,1].map(f=>'<text x="27" y="'+(Y(f*max)+3)+'" text-anchor="end">'+Math.round(f*max)+'</text>').join('')+ticks.map(i=>'<text x="'+X(i)+'" y="174" text-anchor="middle">'+dateLabel(days[i])+'</text>').join('')+'</g>'+lines+'</svg>';
+ const buttons='<div class="cj-tabs">'+[['7','7 дней'],['30','30 дней'],['all','Всё время']].map(([p,label])=>'<button class="'+(chartPeriod===p?'':'alt')+'" onclick="clubActivityPeriod(\''+p+'\')">'+label+'</button>').join('')+'</div>';
+ const summary='<div class="cj-activity-summary">'+ms.map((m,i)=>'<div class="cj-activity-member" style="--member:'+col(i)+'"><b>'+memberName(m)+'</b><strong>'+num(totals[i].tasks)+'</strong><span>заданий</span><p>'+num(totals[i].lessons)+' уроков · '+num(totals[i].active)+' активных дней</p></div>').join('')+'</div>';
+ const table='<details class="cj-extra"><summary>Активность по дням</summary><div class="cj-activity-days">'+days.slice().reverse().map(d=>'<div class="cj-activity-day"><b>'+dateLabel(d)+'</b>'+ms.map(m=>{const x=activity(m,d);return '<span>'+esc(m.name)+': '+num(x.words+x.grammar)+' заданий · '+num(x.lessons)+' уроков</span>'}).join('')+'</div>').join('')+'</div></details>';
+ return buttons+svg+'<div class="cj-legend">'+ms.map((m,i)=>'<span><i class="cj-dot" style="background:'+col(i)+'"></i>'+memberName(m)+'</span>').join('')+'</div>'+summary+table+'<p class="cj-note">Учитываются ответы на задания со словами и грамматикой. Повторные попытки считаются заданиями. Уроки — только с подтверждённым завершением; старая история уроков может быть неполной.'+(data.activityUnavailable?' Данные завершённых уроков временно недоступны.':'')+'</p>';
 }
 function goals(ms,total){
  const count=ms.reduce((s,m)=>s+started(m),0), mastered=ms.reduce((s,m)=>s+n(m.stages?.mastered),0);
@@ -103,7 +114,7 @@ renderClub=function(m){
  m.innerHTML='<div class="club-journal">'+cover(ms,today)+
  section('Читательские формуляры',race+'<div class="cj-stage" style="--members:'+Math.max(1,ms.length)+'"><span>Стадия</span>'+ms.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>'+stageRows,'I · Ваши страницы')+
  section('Турнир читателей',competition(ms,today),'II · Кто сегодня зачитался?')+
- section('История читателей',chart(ms,today),'III · Линии на полях')+
+ section('Активность клуба',chart(ms,today),'III · Каждый день новая страница')+
  section('Совместные главы',goals(ms,total),'IV · Клубные печати')+(window.libraryOrdinaryShelf?.(club.id)||'')+(window.librarySecretShelf?.(club.id)||'')+
  section('Хроника клуба',chronicle(ms),'V · Записи на полях')+
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
