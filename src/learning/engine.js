@@ -177,6 +177,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   const label=disputeLabel();
   f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
   document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.closest('#feedback')&&!e.classList.contains('exit-daily'))e.disabled=true});
+  hideCompletedAnswerControls();
   const resolve=accepted=>{
    if(pending!==p||page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
    pending=null;d.locked=false;
@@ -201,11 +202,12 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   const controls=[...document.querySelectorAll('.exercise-page button,.exercise-page input')].filter(e=>!e.closest('#feedback')&&!e.disabled&&!e.classList.contains('exit-daily')&&!/Закрыть|Выйти/.test(e.textContent));
   controls.forEach(e=>e.disabled=true);
   f.innerHTML='<div class="feedback '+(grade==='typo'?'typo':'error')+'">'+esc((grade==='typo'?'Небольшая опечатка. Правильное написание: ':'Правильный ответ: ')+w.en)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(disputeLabel())+'</button></div>';
+  hideCompletedAnswerControls();
   const resolve=accepted=>{
    if(manualPending!==p||page!=='train'||session!==current||current.i!==index||current.answered||cloudUser?.id!==uid)return;
    manualPending=null;controls.forEach(e=>e.disabled=false);
    if(accepted){current.manualAccepted=true;try{answer(true)}finally{delete current.manualAccepted}}
-   else if(grade==='typo'){priorManualCheck();}else{answer(false);}
+   else if(grade==='typo'){controls.forEach(e=>{if(e.tagName==='BUTTON'){e.hidden=false;e.style.display=''}});priorManualCheck();}else{answer(false);}
   };
   const buttons=f.querySelectorAll('button');buttons[0].onclick=()=>resolve(false);buttons[1].onclick=()=>resolve(true);
  };
