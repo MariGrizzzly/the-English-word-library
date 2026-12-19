@@ -14,7 +14,65 @@ function syncRow(row){const u=owner,scope=row.scope_id,id=row.award_id,earned=ro
 function reconcile(){for(const row of rows)if(!row.seen_at&&rowSeen(row))syncRow(row)}
 function cards(scope){reset();return rows.filter(x=>x.scope_id===scope&&byId(x.award_id)&&!x.award_id.startsWith('ordinary-')).map(x=>{const a=byId(x.award_id);return '<article class="cj-exlibris is-earned '+(rowSeen(x)?'':'is-new')+'"><button type="button" aria-label="'+esc(a.title)+'" onclick="librarySecretOpen(\''+a.id+'\')" class="cj-secret-cover cj-exlibris-frame '+(a.bad?'cj-secret-bad':'cj-secret-good')+'"><span>SECRET EDITION</span><strong>✦</strong><strong>'+esc(a.title)+'</strong><small>ENGLISH CLUB</small></button></article>'}).join('')}
 window.librarySecretShelf=function(scope){const html=cards(scope);return html?'<section class="cj-section cj-secret-shelf"><h2>Секретные издания</h2><div class="cj-album">'+html+'</div></section>':''};
-window.libraryOrdinaryShelf=function(scope){const type=scope===key()?'p':'c',ctx=window.libraryOrdinaryContexts?.[type];if(!ctx)return '';const entries=(window.libraryOrdinaryCatalog||[]).filter(a=>a.scope===type);return '<section class="cj-section cj-ordinary-shelf"><h2>Учебная коллекция</h2><div class="cj-album">'+entries.map(a=>{const earned=rows.find(x=>x.scope_id===scope&&x.award_id===a.id),value=Math.min(a.target,Math.max(0,Number(a.value(ctx))||0));return '<article class="cj-exlibris '+(earned?'is-earned':'is-locked')+(earned&&!rowSeen(earned)?' is-new':'')+'">'+(earned?'<button type="button" class="cj-exlibris-frame cj-secret-cover" onclick="librarySecretOpen(\''+a.id+'\')">':'<div class="cj-exlibris-frame">')+'<span>EX LIBRIS</span><strong>✦</strong><strong>'+esc(a.title)+'</strong><small>ENGLISH CLUB</small>'+(earned?'</button>':'</div>')+'<b>'+esc(a.condition)+'</b><span class="cj-award-state">'+(earned?'В коллекции':value+' / '+a.target)+'</span></article>'}).join('')+'</div></section>'};
+function ordinaryProgress(scope){
+ const type=scope===key()?'p':'c',ctx=window.libraryOrdinaryContexts?.[type];
+ if(!ctx)return [];
+ const relevant=rows.filter(x=>x.scope_id===scope&&x.award_id.startsWith('ordinary-'));
+ const earnedById=new Map(relevant.map(x=>[x.award_id,x]));
+ return (window.libraryOrdinaryCatalog||[]).filter(a=>a.scope===type).map(a=>{
+  const earned=earnedById.get(a.id);
+  const value=Math.min(a.target,Math.max(0,Number(a.value(ctx))||0));
+  return {a,earned,value,ratio:a.target?value/a.target:0};
+ });
+}
+function collectionRow(item){
+ const {a,earned,value,ratio}=item;
+ return '<div class="cj-collection-row '+(earned?'cj-collection-earned':'')+'">'+
+  '<div class="cj-collection-row-main"><strong>'+esc(a.title)+'</strong><small>'+esc(a.condition)+'</small></div>'+
+  '<div class="cj-collection-row-side">'+(earned?
+   '<button type="button" class="alt" onclick="librarySecretOpen(\''+a.id+'\')">Открыть</button>':
+   '<span>'+value+' / '+a.target+'</span><span class="cj-collection-meter"><i style="width:'+Math.min(100,ratio*100)+'%"></i></span>')+
+  '</div></div>';
+}
+window.libraryOrdinaryShelf=function(scope){
+ const entries=ordinaryProgress(scope);
+ if(!entries.length)return '';
+ const received=entries.filter(x=>x.earned),pending=entries.filter(x=>!x.earned);
+ const nearest=pending.slice().sort((a,b)=>b.ratio-a.ratio||a.a.target-b.a.target).slice(0,4);
+ const recent=received.slice(-3).reverse();
+ const ratio=100*received.length/entries.length;
+ const block=(title,items,empty)=>'<div class="cj-collection-group"><h3>'+title+'</h3>'+(items.length?items.map(collectionRow).join(''):'<p class="cj-note">'+empty+'</p>')+'</div>';
+ return '<section class="cj-section cj-ordinary-shelf" data-scope="'+esc(scope)+'">'+
+  '<div class="cj-collection-head"><div><div class="cj-kicker">ENGLISH CLUB · EX LIBRIS</div><h2>Учебная коллекция</h2><p class="cj-note">Награды не нужно пролистывать: здесь твои достижения и ближайшие цели.</p></div><div class="cj-collection-total"><strong>'+received.length+' <small>/ '+entries.length+'</small></strong><span>получено</span></div></div>'+
+  '<div class="cj-collection-progress"><i style="width:'+ratio+'%"></i></div>'+
+  block('Ближайшие награды',nearest,'Все доступные награды уже получены!')+
+  (recent.length?block('Недавно полученные',recent,''):'')+
+  '<button class="cj-collection-expand alt" type="button" aria-expanded="false" onclick="libraryCollectionToggle(this)">Посмотреть весь каталог ('+entries.length+')</button>'+
+  '<div class="cj-collection-list" hidden></div></section>';
+};
+window.libraryCollectionToggle=function(button){
+ const section=button.closest('.cj-ordinary-shelf'),host=section?.querySelector('.cj-collection-list');
+ if(!host)return;
+ const opened=button.getAttribute('aria-expanded')==='true';
+ button.setAttribute('aria-expanded',String(!opened));
+ button.textContent=opened?'Посмотреть весь каталог':'Свернуть каталог';
+ host.hidden=opened;
+ if(opened)return;
+ if(host.dataset.loaded==='1')return;
+ host.dataset.loaded='1';
+ host.dataset.offset='0';
+ host.innerHTML='<div class="cj-collection-group"><h3>Все награды</h3><div class="cj-collection-items"></div></div><button type="button" class="cj-collection-more ghost" onclick="libraryCollectionMore(this)">Показать ещё</button>';
+ window.libraryCollectionMore(host.querySelector('.cj-collection-more'));
+};
+window.libraryCollectionMore=function(button){
+ const host=button.closest('.cj-collection-list'),section=button.closest('.cj-ordinary-shelf');
+ if(!host||!section)return;
+ const entries=ordinaryProgress(section.dataset.scope),offset=Number(host.dataset.offset)||0,chunk=entries.slice(offset,offset+20);
+ host.querySelector('.cj-collection-items').insertAdjacentHTML('beforeend',chunk.map(collectionRow).join(''));
+ host.dataset.offset=String(offset+chunk.length);
+ if(offset+chunk.length>=entries.length)button.hidden=true;
+ else button.textContent='Показать ещё ('+(entries.length-offset-chunk.length)+')';
+};
 window.librarySecretOpen=function(id){reset();show(id)};
 function show(id){
  if(!eligible()||!P.canOpen(!!id))return;
