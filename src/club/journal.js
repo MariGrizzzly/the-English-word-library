@@ -135,10 +135,10 @@ renderClub=function(m){
  const collectionHost=m.querySelector('.cj-collection-deferred');
  if(collectionHost){
   const cid=club.id,uid=cloudUser.id;
-  setTimeout(()=>{
+  requestAnimationFrame(()=>setTimeout(()=>{
    if(page!=='club'||club?.id!==cid||cloudUser?.id!==uid||!collectionHost.isConnected)return;
    collectionHost.innerHTML=(window.libraryOrdinaryShelf?.(cid)||'')+(window.librarySecretShelf?.(cid)||'');
-  },0);
+  },0));
  }
  if(Date.now()-fetched>120000&&!error)refresh();
 };
