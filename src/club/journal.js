@@ -81,7 +81,7 @@ function chart(ms,today){
  const buttons='<div class="cj-tabs">'+[['7','7 дней'],['30','30 дней'],['all','Всё время']].map(([p,label])=>'<button class="'+(chartPeriod===p?'':'alt')+'" onclick="clubActivityPeriod(\''+p+'\')">'+label+'</button>').join('')+'</div>';
  const summary='<div class="cj-activity-heading">'+(selected?'За '+dateLabel(selected):'Итого за период')+'</div><div class="cj-activity-summary">'+ms.map((m,i)=>'<div class="cj-activity-member" style="--member:'+col(i)+'"><b>'+memberName(m)+'</b><strong>'+num(totals[i].tasks)+'</strong><span>заданий</span><p>'+num(totals[i].lessons)+' уроков · '+num(totals[i].active)+' активных дней</p></div>').join('')+'</div>';
 
- return buttons+svg+'<div class="cj-legend">'+ms.map((m,i)=>'<span><i class="cj-dot" style="background:'+col(i)+'"></i>'+memberName(m)+'</span>').join('')+'</div>'+summary+table+'<p class="cj-note">Учитываются ответы на задания со словами и грамматикой. Повторные попытки считаются заданиями. Уроки — только с подтверждённым завершением; старая история уроков может быть неполной.'+(data.activityUnavailable?' Данные завершённых уроков временно недоступны.':'')+'</p>';
+ return buttons+svg+'<div class="cj-legend">'+ms.map((m,i)=>'<span><i class="cj-dot" style="background:'+col(i)+'"></i>'+memberName(m)+'</span>').join('')+'</div>' +summary+'<p class="cj-note">Учитываются ответы на задания со словами и грамматикой. Повторные попытки считаются заданиями. Уроки — только с подтверждённым завершением; старая история уроков может быть неполной.'+(data.activityUnavailable?' Данные завершённых уроков временно недоступны.':'')+'</p>';
 }
 function goals(ms,total){
  const count=ms.reduce((s,m)=>s+started(m),0), mastered=ms.reduce((s,m)=>s+n(m.stages?.mastered),0);
