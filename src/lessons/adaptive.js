@@ -18,8 +18,26 @@ function validLessonBlank(example,term){
  }
  return true;
 }
+/* Conservative ambiguity guard for interchangeable movement/action verbs.
+   Ambiguous cloze prompts fall back to direct recall, never an arbitrary single-answer guess. */
+const CONTEXT_CONTRAST_GROUPS=[
+ ['bring','take','get','pick up','fetch','collect','grab','carry'],
+ ['make','do'],['say','tell','speak','talk'],['look','see','watch'],
+ ['put','place','leave','keep','hold'],['go','come','arrive','get']
+];
+function ambiguousLessonContext(example,term){
+ if(!validLessonBlank(example,term))return true;
+ const key=String(term).trim().toLowerCase().replace(/\\s+/g,' ');
+ const group=CONTEXT_CONTRAST_GROUPS.find(g=>g.includes(key));
+ if(!group)return false;
+ const sentence=example.replace('___',key).toLowerCase();
+ // Only use context clozes when the target is unambiguously specified.
+ // A deterministic local filter cannot certify natural-language uniqueness.
+ return true;
+}
+function safeLessonContext(example,term){return validLessonBlank(example,term)&&!ambiguousLessonContext(example,term)}
 function validatedBank(data,w){
- const b={...data},valid=v=>validLessonBlank(v,w.en);
+ const b={...data},valid=v=>safeLessonContext(v,w.en);
  b.contexts=(Array.isArray(b.contexts)?b.contexts:[]).filter(valid);
  for(const k of ['story','dialogue'])if(!valid(b[k]))delete b[k];
  if(b.similar&&(!valid(b.similar.prompt)||!safeSimilar(b.similar,w.en)))delete b.similar;
@@ -27,7 +45,7 @@ function validatedBank(data,w){
 }
 function validateLessonTask(t,w){
  const contextual=['context','cloze','story','dialogue','reading','similar','intro','reversecard','relearn'];
- if(!contextual.includes(t.stage)||validLessonBlank(t.example,w.en))return;
+ if(!contextual.includes(t.stage)||safeLessonContext(t.example,w.en))return;
  delete t.example;delete t.prefetchedExample;delete t.clozeCue;delete t.sentenceRu;delete t.hintLevel;
  if(t.stage!=='similar')t.example=lessonContext(w,t);
  if(!t.example&&!['intro','reversecard','relearn'].includes(t.stage)){
@@ -86,7 +104,7 @@ function planWords(words){
  return {ids:[...ns,...reviews].map(w=>w.id),queue,newIds:ns.map(w=>w.id)};
 }
 function availableStages(w,kind){
- const b=bankData(w),context=!!(b?.contexts?.length||validLessonBlank(w.example,w.en));
+ const b=bankData(w),context=!!(b?.contexts?.length||safeLessonContext(w.example,w.en));
  const choices=state.words.filter(x=>x.id!==w.id&&norm(x.ru)!==norm(w.ru)).length>=2;
  if(kind==='intro')return ['intro'];
  if(kind==='recognition')return [...(choices?['recognize']:[]),...(context?['context']:[]),...(b?.similar&&answerKey(b.similar.other)!==answerKey(w.en)?['similar']:[]),'reversecard'];
@@ -109,7 +127,7 @@ function selectStage(w,t){
  // Give fresh context questions an opportunity to appear without forcing every word through them.
  return shuffle(choices)[0];
 }
-function lessonContext(w,t){if(t.prefetchedExample?.stage===t.stage&&validLessonBlank(t.prefetchedExample.example,w.en))return t.prefetchedExample.example;const b=bankData(w),options=[...(b?.contexts||[]),w.example].filter(v=>validLessonBlank(v,w.en));if(t.stage==='story'||t.stage==='reading')return b?.story||options[0]||'';if(t.stage==='dialogue')return b?.dialogue||options[0]||'';const alternatives=options.filter(v=>v!==w.lastContext);const pool=alternatives.length?alternatives:options,ready=pool.filter(x=>window.libraryCachedSentenceTranslation?.(x.replace('___',w.en)));return shuffle(ready.length?ready:pool)[0]||''}
+function lessonContext(w,t){if(t.prefetchedExample?.stage===t.stage&&safeLessonContext(t.prefetchedExample.example,w.en))return t.prefetchedExample.example;const b=bankData(w),options=[...(b?.contexts||[]),w.example].filter(v=>safeLessonContext(v,w.en));if(t.stage==='story'||t.stage==='reading')return b?.story||options[0]||'';if(t.stage==='dialogue')return b?.dialogue||options[0]||'';const alternatives=options.filter(v=>v!==w.lastContext);const pool=alternatives.length?alternatives:options,ready=pool.filter(x=>window.libraryCachedSentenceTranslation?.(x.replace('___',w.en)));return shuffle(ready.length?ready:pool)[0]||''}
 function adaptTask(t,w){
  if(t.stage)return;
  t.stage=selectStage(w,t);
