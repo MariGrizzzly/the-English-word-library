@@ -29,7 +29,7 @@
  window.libraryCompleteIntegratedGrammar=function(round){
   if(!cloudUser||round.owner!==cloudUser.id||daily?.createdAt!==round.lessonId||daily.grammarStage!=='pending')return false;
   daily.grammarStats={attempts:round.lessonAttempts||0,correct:round.lessonCorrect||0,rules:(round.lessonRuleIds||[]).length};
-  daily.grammarStage='complete';persistDaily();
+  daily.grammarStage='complete';daily.completedAt=round.completedAt||round.lastAnswerAt||libraryCompletionTime(daily)||0;persistDaily();
   page='daily';renderNav();showLessonEnd();rememberRoute();return true;
  };
  function grammarOnly(){
