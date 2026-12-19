@@ -10,7 +10,7 @@
   Promise.resolve().then(()=>save(at)).then(()=>synced.add(k)).catch(e=>console.warn('Award acknowledgement pending',e)).finally(()=>inflight.delete(k));
  }
  function cooldown(){const u=cloudUser?.id;if(!u)return 0;let stored=0;try{stored=Number(localStorage.getItem('wl-award-popup-after-'+u))||0}catch{}return Math.max(stored,cooldowns.get(u)||0)}
- function postpone(u){if(!u)return;const at=Date.now()+180000;cooldowns.set(u,at);try{localStorage.setItem('wl-award-popup-after-'+u,String(at))}catch{}}
+ function postpone(u){if(!u)return;const at=Date.now()+10000;cooldowns.set(u,at);try{localStorage.setItem('wl-award-popup-after-'+u,String(at))}catch{}}
  function canOpen(manual=false){if(active&&!active.valid())active.close(true);return !active&&!document.querySelector('.cj-award-dialog')&&(manual||Date.now()>=cooldown())}
  function open({kind,html,className='',alreadySeen=false,manual=false,ack,onClose,valid}){
   if(!canOpen(manual))return false;
