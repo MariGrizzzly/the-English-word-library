@@ -18,7 +18,7 @@ function refresh(force=false){
  const uid=cloudUser?.id,cid=club?.id,k=uid+'|'+cid;
  if(!uid||!cid)return;
  if(key!==k){key=k;data=null;error='';fetched=0;busy=false}
- if(busy||!force&&Date.now()-fetched<15000)return;
+ if(busy||!force&&Date.now()-fetched<120000)return;
  busy=true;error='';
  Promise.all([cloud.rpc('library_club_dashboard'),cloud.rpc('library_club_activity')]).then(([r,activity])=>{
  if(key!==k||cloudUser?.id!==uid||club?.id!==cid)return;
@@ -70,7 +70,17 @@ function chart(ms,today){
  const first=allDates.length?allDates.sort()[0]:today;
  const count=chartPeriod==='all'?Math.max(1,Math.min(365,Math.round((new Date(today+'T12:00:00Z')-new Date(first+'T12:00:00Z'))/86400000)+1)):Number(chartPeriod);
  const days=Array.from({length:count},(_,i)=>dateShift(today,i-count+1));
- const activity=(m,d)=>{const x=m.days.find(x=>x.activity_date===d)||{},g=(data.clubActivity||[]).find(x=>x.id===m.id&&x.date===d)||{};return {words:n(x.attempts),grammar:n(g.grammar),lessons:n(g.lessons),active:n(x.attempts)+n(g.grammar)>0}};
+ const dailyIndex=new Map(ms.map(m=>[String(m.id),new Map(m.days.map(d=>[d.activity_date,d]))]));
+ const grammarIndex=new Map();
+ for(const row of data.clubActivity||[]){
+  const id=String(row.id);
+  if(!grammarIndex.has(id))grammarIndex.set(id,new Map());
+  grammarIndex.get(id).set(row.date,row);
+ }
+ const activity=(m,d)=>{
+  const id=String(m.id),x=dailyIndex.get(id)?.get(d)||{},g=grammarIndex.get(id)?.get(d)||{};
+  return {words:n(x.attempts),grammar:n(g.grammar),lessons:n(g.lessons),active:n(x.attempts)+n(g.grammar)>0};
+ };
  const series=ms.map(m=>days.map(d=>{const x=activity(m,d);return x.words+x.grammar}));
  const selected=days.includes(selectedActivityDate)?selectedActivityDate:'';
  const totals=ms.map((m,i)=>({tasks:selected?activity(m,selected).words+activity(m,selected).grammar:series[i].reduce((a,b)=>a+b,0),lessons:selected?activity(m,selected).lessons:days.reduce((a,d)=>a+activity(m,d).lessons,0),active:selected?Number(activity(m,selected).active):days.filter(d=>activity(m,d).active).length}));
@@ -120,7 +130,7 @@ renderClub=function(m){
  section('Совместные главы',goals(ms,total),'IV · Клубные печати')+(window.libraryOrdinaryShelf?.(club.id)||'')+(window.librarySecretShelf?.(club.id)||'')+
  section('Хроника клуба',chronicle(ms),'V · Записи на полях')+
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
- if(Date.now()-fetched>15000&&!error)refresh();
+ if(Date.now()-fetched>120000&&!error)refresh();
 };
 
 function paintHomeClub(box){
