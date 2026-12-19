@@ -135,10 +135,23 @@ function libraryFreezeClozeCue(t,w){
  if(!full)Promise.resolve().then(()=>requestSentenceTranslation(sentence,w));
 }
 function clozeCueMarkup(t,w){
- const full=t.clozeCue?.version===2?t.clozeCue.text:'';
+ const full=String(t.clozeCue?.version===2?t.clozeCue.text:'').trim();
  const meaning=String(w.ru||'').trim();
- return (full?esc(full)+'<div class="hint-note" style="margin-top:5px;font-size:.88em">':'')+
- 'В пропуске: <strong>'+esc(meaning)+'</strong>'+(full?'</div>':'');
+ if(!full)return '<strong>'+esc(meaning)+'</strong>';
+ // Highlight a recognizable dictionary sense in the Russian sentence, including common inflections.
+ const tokens=[...full.matchAll(/[а-яё]+/gi)];
+ const stems=x=>x.toLowerCase().replace(/ё/g,'е').replace(/(?:аться|яться|иться|уться|ать|ять|ить|еть|уть|ться|ется|ится|ешь|ишь|ете|ите|ала|али|ает|ают|яет|ят|ут|ют|ать|ять|ить|еть|ой|ый|ая|ое|ые|ом|ами|ями|ей|ов|ия|ий|а|я|и|ы|у|ю|е|о|ь)$/,'');
+ for(const sense of meaning.split(/[,;\/]+/)){
+  const words=sense.trim().match(/[а-яё]+/gi)||[];if(!words.length)continue;
+  const match=(a,b)=>{a=a.toLowerCase().replace(/ё/g,'е');b=b.toLowerCase().replace(/ё/g,'е');if(a===b)return true;const x=stems(a),y=stems(b);return x.length>=4&&y.length>=4&&(x===y||(Math.abs(x.length-y.length)<=2&&(x.startsWith(y)||y.startsWith(x))))};
+  for(let i=0;i+words.length<=tokens.length;i++){
+   if(!words.every((word,j)=>match(tokens[i+j][0],word)))continue;
+   const a=tokens[i].index,b=tokens[i+words.length-1].index+tokens[i+words.length-1][0].length;
+   return esc(full.slice(0,a))+'<strong>'+esc(full.slice(a,b))+'</strong>'+esc(full.slice(b));
+  }
+ }
+ // Do not lose the exact meaning if an idiomatic translation omitted it.
+ return esc(full)+' <span>(<strong>'+esc(meaning)+'</strong>)</span>';
 }
 function prefetchLessonTranslations(){
  if(page!=='daily'||!daily?.queue?.length||!cloudReady||!cloudUser||!club)return;
