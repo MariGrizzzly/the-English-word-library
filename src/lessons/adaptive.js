@@ -18,24 +18,9 @@ function validLessonBlank(example,term){
  }
  return true;
 }
-/* Conservative ambiguity guard for interchangeable movement/action verbs.
-   Ambiguous cloze prompts fall back to direct recall, never an arbitrary single-answer guess. */
-const CONTEXT_CONTRAST_GROUPS=[
- ['bring','take','get','pick up','fetch','collect','grab','carry'],
- ['make','do'],['say','tell','speak','talk'],['look','see','watch'],
- ['put','place','leave','keep','hold'],['go','come','arrive','get']
-];
-function ambiguousLessonContext(example,term){
- if(!validLessonBlank(example,term))return true;
- const key=String(term).trim().toLowerCase().replace(/\\s+/g,' ');
- const group=CONTEXT_CONTRAST_GROUPS.find(g=>g.includes(key));
- if(!group)return false;
- const sentence=example.replace('___',key).toLowerCase();
- // Only use context clozes when the target is unambiguously specified.
- // A deterministic local filter cannot certify natural-language uniqueness.
- return true;
-}
-function safeLessonContext(example,term){return validLessonBlank(example,term)&&!ambiguousLessonContext(example,term)}
+/* Validate structural integrity; semantic ambiguity is handled by contextual
+   generation and answer review, not by banning vocabulary groups. */
+function safeLessonContext(example,term){return validLessonBlank(example,term)}
 function validatedBank(data,w){
  const b={...data},valid=v=>safeLessonContext(v,w.en);
  b.contexts=(Array.isArray(b.contexts)?b.contexts:[]).filter(valid);
