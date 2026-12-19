@@ -74,3 +74,5 @@
 .cj-activity-day>span+span{border-left:1px solid #e5dac8;padding-left:12px}
 .cj-activity-summary~.cj-note{margin-top:14px;font-size:12px;line-height:1.6;color:#827966}
 @media(max-width:680px){.cj-activity-summary{gap:9px}.cj-activity-member{padding:14px 12px}.cj-activity-member>b{font-size:13px}.cj-activity-member>strong{font-size:29px}.cj-activity-member>p{font-size:12px}.cj-activity-day{grid-template-columns:70px minmax(0,1fr);gap:5px 12px}.cj-activity-day>b{grid-row:span 2}.cj-activity-day>span+span{border-left:0;padding-left:0}.cj-activity-days{padding:0 12px}}
+
+.cj-chart-point{cursor:pointer;stroke:#faf5e9;stroke-width:2;transition:r .15s ease}.cj-chart-point:hover,.cj-chart-point:focus{r:8;outline:none;stroke:#c49a5e;stroke-width:3}.cj-activity-heading{font:600 14px/1.5 Georgia,serif;color:#304735;margin:18px 0 -8px}
