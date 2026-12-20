@@ -110,7 +110,7 @@ function renderWords(m){
             <input id="theme" placeholder="Тема (необязательно, по умолчанию автоматически)">
             <button onclick="importWords()">Добавить</button>
           </div>
-          <textarea id="bulk" style="margin-top:12px" placeholder="word — перевод\nanother word — перевод"></textarea>
+          <textarea id="bulk" style="margin-top:12px" placeholder="word — перевод\nword — перевод | контекстная подсказка"></textarea>
           <div class="page-actions">
             <button class="alt" onclick="exportWords()">Экспорт CSV</button>
             
@@ -212,9 +212,10 @@ function editWord(id){
   const ru = prompt('Переводы через точку с запятой', w.ru); if(!ru?.trim()) return;
   const theme = prompt('Тема / книга', w.theme || ''); if(theme===null) return;
   const source = prompt('Источники через точку с запятой', w.sources.join('; ')); if(source===null) return;
-  const note = prompt('Короткая заметка', w.notes || ''); if(note===null) return;
+  const note = prompt('Короткая заметка', wordOrdinaryNotes(w.notes)); if(note===null) return;
+  const context = prompt('Контекстная подсказка (необязательно; несколько через |)', wordContextHints(w.notes).join(' | ')); if(context===null) return;
   const ex = prompt('Предложение с пропуском ___', w.example || ''); if(ex===null) return;
-  w.en = en.trim(); w.ru = ru.trim(); w.theme = theme.trim() || 'General Collection'; w.sources = source.split(';').map(x=>x.trim()).filter(Boolean); w.notes = note.trim(); w.example = ex.trim();
+  w.en = en.trim(); w.ru = ru.trim(); w.theme = theme.trim() || 'General Collection'; w.sources = source.split(';').map(x=>x.trim()).filter(Boolean); w.notes = wordNotesWithContext(note,context.split('|')); w.example = ex.trim();
   save(); render();
 }
 function importWords(){
