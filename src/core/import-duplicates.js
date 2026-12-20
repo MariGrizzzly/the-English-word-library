@@ -57,10 +57,11 @@ function importMerge(target,row,source,theme){
  target.sources=Array.isArray(target.sources)?target.sources.slice():[];
  if(!target.sources.includes(source))target.sources.push(source);
  if(!target.theme)target.theme=theme;
+ if(row.context)target.notes=wordNotesWithContext(target.notes,[...wordContextHints(target.notes),row.context]);
  return extra.length>0;
 }
 let duplicateImportDraft=null;
-function importCatalogSignature(){return JSON.stringify(state.words.map(w=>[w.id,w.en,w.ru,w.theme,w.sources]))}
+function importCatalogSignature(){return JSON.stringify(state.words.map(w=>[w.id,w.en,w.ru,w.theme,w.sources,w.notes]))}
 function beginDuplicateImport(){
  const source=$('source')?.value.trim(),manual=$('theme')?.value.trim()||'',raw=$('bulk')?.value||'',msg=$('msg');
  if(!msg)return;
@@ -68,9 +69,11 @@ function beginDuplicateImport(){
  const rows=[];let bad=0;
  for(const l of raw.split(/\n/)){
   if(!l.trim())continue;
-  const a=l.split(/\s+[—–-]\s+|\t|\s*;\s*(?=[А-Яа-яЁё])/);
+  const pipe=l.indexOf('|'),context=pipe<0?'':l.slice(pipe+1).trim();
+  const entry=pipe<0?l:l.slice(0,pipe);
+  const a=entry.split(/\s+[—–-]\s+|\t|\s*;\s*(?=[А-Яа-яЁё])/);
   if(a.length<2||!a[0].trim()||!a[1].trim()){bad++;continue}
-  rows.push({en:a.shift().trim(),ru:a.join('; ').trim()});
+  rows.push({en:a.shift().trim(),ru:a.join('; ').trim(),context});
  }
  if(!rows.length){msg.textContent='Нет слов для добавления. Нераспознанных строк: '+bad;return}
  duplicateImportDraft={source,manual,theme:manual||'Новые поступления',raw,rows,bad,at:0,added:0,duplicates:0,updated:0,skipped:0,signature:importCatalogSignature(),user:typeof cloudUser==='undefined'?null:cloudUser?.id,clubId:typeof club==='undefined'?null:club?.id,words:state.words.map(w=>({...w,sources:[...(w.sources||[])]})),newWords:[],changed:new Map(),pending:null,kept:new Set()};
@@ -82,7 +85,7 @@ function importDraftMerge(d,w,row){
  if(w.id!==undefined)d.changed.set(w.id,w);
 }
 function importDraftAdd(d,row){
- const w={en:row.en,ru:row.ru,theme:d.theme,sources:[d.source],notes:'',example:'',level:0,due:0,correct:0,wrong:0};
+ const w={en:row.en,ru:row.ru,theme:d.theme,sources:[d.source],notes:wordNotesWithContext('',[row.context]),example:'',level:0,due:0,correct:0,wrong:0};
  d.words.push(w);d.newWords.push(w);d.added++;
 }
 function advanceDuplicateImport(){
@@ -114,7 +117,7 @@ function cancelDuplicateImport(){duplicateImportDraft=null;$('duplicateImportRev
 function finishDuplicateImport(){
  const d=duplicateImportDraft;if(!d)return;
  if((typeof cloudUser==='undefined'?null:cloudUser?.id)!==d.user||(typeof club==='undefined'?null:club?.id)!==d.clubId||importCatalogSignature()!==d.signature||$('bulk')?.value!==d.raw||$('source')?.value.trim()!==d.source||($('theme')?.value.trim()||'')!==d.manual){cancelDuplicateImport();if($('msg'))$('msg').textContent='Словарь или список изменился. Нажми «Добавить» ещё раз для актуальной проверки.';return}
- for(const w of state.words){const v=d.changed.get(w.id);if(v){w.ru=v.ru;w.sources=v.sources;w.theme=v.theme}}
+ for(const w of state.words){const v=d.changed.get(w.id);if(v){w.ru=v.ru;w.sources=v.sources;w.theme=v.theme;w.notes=v.notes}}
  const ids=[];for(const w of d.newWords){w.id=makeWordId();state.words.push(w);ids.push(w.id)}
  duplicateImportDraft=null;$('duplicateImportReview')?.remove();save();render();
  if($('msg'))$('msg').textContent='Добавлено новых: '+d.added+' · Совпадений объединено: '+d.duplicates+' · Дополнены переводы: '+d.updated+' · Пропущено: '+d.skipped+' · Нераспознанных строк: '+d.bad+'.';
