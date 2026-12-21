@@ -88,7 +88,7 @@ showDaily=function(){
  b.tabIndex=0;b.style.cursor='pointer';b.setAttribute('aria-label','Перевернуть карточку');
  b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flipAdaptiveCard()}};
  b.onclick=e=>{if(!e.target.closest('button,input,textarea,label,a,.lookup-card'))flipAdaptiveCard()};
- if(t.example)prepareCardTranslation(t,w,t.example.replace('___',w.en));
+ if(t.example&&!(t.stage==='intro'&&typeof wordBookPair==='function'&&wordBookPair(w)))prepareCardTranslation(t,w,t.example.replace('___',w.en));
  prefetchLessonTranslations();
 };
 /* Sentence translations are prepared ahead, never used to block a question. */
@@ -161,6 +161,7 @@ function prefetchLessonTranslations(){
   const w=state.words.find(x=>x.id===t.id);if(!w)continue;
   const stage=t.stage||(d.version===LADDER_VERSION?(t.kind==='intro'?'intro':ladderReview(w)):'');
   if(!['intro','reversecard','cloze','story','dialogue'].includes(stage))continue;
+  if(stage==='intro'&&typeof wordBookPair==='function'&&wordBookPair(w))continue;
   let example=t.example||(t.prefetchedExample?.stage===stage?t.prefetchedExample.example:'');
   if(!example){example=lessonContext(w,{...t,stage});if(example){t.prefetchedExample={stage,example};changed=true}}
   if(example?.split('___').length===2)requestSentenceTranslation(example.replace('___',w.en),w);
@@ -169,7 +170,7 @@ function prefetchLessonTranslations(){
 }
 const pendingCardTranslations=new WeakSet();
 async function prepareCardTranslation(t,w,sentence){
- if(t.sentenceRu||pendingCardTranslations.has(t))return;
+ if(t.sentenceRu||pendingCardTranslations.has(t)||(t.stage==='intro'&&typeof wordBookPair==='function'&&wordBookPair(w)))return;
  const request=requestSentenceTranslation(sentence,w);if(!request)return;
  pendingCardTranslations.add(t);const uid=cloudUser?.id;
  try{
