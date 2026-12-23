@@ -4,8 +4,9 @@ loadClub=async function(){const previous=club,previousMembers=clubMembers,previo
 async function syncClubView(){
  if(!cloudUser||!cloudReady||clubLoading||accountBusy)return;
  clubLoading=true;clubLoadError='';
- if(page==='club')render();
- try{await flushCloud();await loadClub()}catch(e){clubLoadError=e.message}finally{clubLoading=false;if(page==='club'||page==='home')render()}
+ const previousClub=club?.id;
+ if(page==='club'&&!club)render();
+ try{await flushCloud();await loadClub()}catch(e){clubLoadError=e.message}finally{clubLoading=false;if(page==='home'||(page==='club'&&(!club||previousClub!==club.id)))render()}
 }
 const goBeforeClub=go;go=function(p){goBeforeClub(p);if(p==='club'&&cloudReady)syncClubView()};
 function renderAccount(m){

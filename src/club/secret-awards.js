@@ -6,7 +6,7 @@ const key=()=>cloudUser?.id||'';
 const byId=id=>window.librarySecretCatalog.catalog.find(a=>a.id===id)||window.libraryOrdinaryCatalog?.find(a=>a.id===id);
 const explanation=a=>a.condition||a.desc;
 const eligible=()=>!session&&(['home','club','stats','train'].includes(page)||page==='daily'&&!!document.querySelector('.lesson-complete'));
-function reset(){if(owner!==key()){owner=key();rows=[];last=0;data=null;busy=false;priorContexts=null;liveAwards.clear();rescan=false;P.discard('secret')}}
+function reset(){if(owner!==key()){window.libraryOrdinaryContexts=null;deferred=false;owner=key();rows=[];last=0;data=null;busy=false;priorContexts=null;liveAwards.clear();rescan=false;P.discard('secret')}}
 const rowKey=x=>JSON.stringify(['secret',owner,x.scope_id,x.award_id,x.earned_at]);
 const rowSeen=x=>x.seen_at||P.seen(rowKey(x));
 const inScope=x=>x.scope_id===owner||x.scope_id===club?.id;
@@ -95,12 +95,154 @@ function awardEvidenceAt(a,c){
  let lo=0,hi=times.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(a.test(at(times[mid])))hi=mid;else lo=mid+1}return times[lo];
 }
 function recentProof(c){return Math.max(0,...(Array.isArray(c.h)?c.h:[]).map(x=>timestamp(x.at)),...(c.events||[]).map(x=>timestamp(x.occurred_at)),...(c.completions||[]).map(x=>timestamp(x.completed_at)),...(c.days||[]).flatMap(g=>g.map(x=>timestamp(x.last_answer))))}
-function liveCandidate(a,c,prior){const now=Date.now(),proof=awardEvidenceAt(a,c);if(proof)return proof;if(/^[pc]-(?:clock|weekday|holiday)/.test(a.id)||a.journal)return 0;if(!prior||a.test(prior))return 0;const at=recentProof(c);return at>0&&at<=now&&now-at<=LIVE_MS?at:0}
-async function scan(force=false){reset();if(!owner||!cloudReady)return;if(busy){if(force)rescan=true;return}if(!force&&Date.now()-last<20000)return;const u=owner;busy=true;try{const res=await cloud.from('library_secret_achievements').select('scope_id,award_id,earned_at,seen_at,invalidated_at').eq('user_id',u);if(res.error)throw res.error;if(key()!==u)return;const all=res.data;rows=all.filter(x=>!x.invalidated_at);reconcile();const c=window.librarySecretCatalog;const done=await cloud.from('library_lesson_completions').select('user_id,completed_at').gte('completed_at',new Date(c.cutoff).toISOString());if(done.error)throw done.error;if(key()!==u)return;const completions=done.data;const events=[];for(let offset=0;;offset+=500){const q=await cloud.from('library_learning_events').select('user_id,event_id,kind,occurred_at,payload').gte('occurred_at',new Date(c.cutoff).toISOString()).order('occurred_at').order('event_id').range(offset,offset+499);if(q.error)throw q.error;if(key()!==u)return;events.push(...q.data);if(q.data.length<500)break}const memberIds=new Set(data?.members?.map(m=>m.id)||[]);const clubEvents=events.filter(x=>memberIds.has(x.user_id));const contexts={p:c.personal(state,completions.filter(x=>x.user_id===u),events.filter(x=>x.user_id===u)),c:data&&club?c.shared(data,completions,clubEvents):null};window.libraryOrdinaryContexts=contexts;window.libraryChronicleEvidence=day=>{if(key()!==u||!club||!contexts.c)return {};const today=clubEvents.filter(e=>new Date(e.occurred_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'})===day);const both=k=>new Set(today.filter(e=>e.kind===k).map(e=>e.user_id)).size===2;return {goals:both('goal'),high:both('double_goal'),mastered:today.some(e=>e.kind==='word_mastered'),errors:today.some(e=>e.kind==='error_resolved')}};const fresh=[],liveIds=new Set();for(const a of [...c.catalog,...(window.libraryOrdinaryCatalog||[]).map(a=>({...a,test:ctx=>a.value(ctx)>=a.target}))]){const scope=a.scope==='p'?u:club?.id;if(!scope||!contexts[a.scope]||rows.some(x=>x.scope_id===scope&&x.award_id===a.id))continue;try{if(a.test(contexts[a.scope])){const at=liveCandidate(a,contexts[a.scope],priorContexts?.[a.scope]);const proof=awardEvidenceAt(a,contexts[a.scope]);const earned=proof||at||Date.now();fresh.push({user_id:u,scope_id:scope,award_id:a.id,earned_at:new Date(earned).toISOString()});if(at&&Date.now()-at<=LIVE_MS)liveIds.add(scope+'|'+a.id)}}catch(e){console.warn('Secret rule',a.id,e)}}if(fresh.length){const invalid=fresh.filter(x=>all.some(y=>y.scope_id===x.scope_id&&y.award_id===x.award_id&&y.invalidated_at));const inserts=fresh.filter(x=>!invalid.includes(x));if(inserts.length){const saved=await cloud.from('library_secret_achievements').upsert(inserts,{onConflict:'user_id,scope_id,award_id',ignoreDuplicates:true}).select('scope_id,award_id,earned_at,seen_at');if(saved.error)throw saved.error;if(key()!==u)return;rows.push(...saved.data);for(const row of saved.data)if(liveIds.has(row.scope_id+'|'+row.award_id))liveAwards.add(rowKey(row))}for(const x of invalid){const saved=await cloud.from('library_secret_achievements').update({invalidated_at:null,seen_at:null,earned_at:x.earned_at}).eq('user_id',u).eq('scope_id',x.scope_id).eq('award_id',x.award_id).not('invalidated_at','is',null).select('scope_id,award_id,earned_at,seen_at');if(saved.error)throw saved.error;if(key()!==u)return;rows.push(...saved.data);for(const row of saved.data)if(liveIds.has(row.scope_id+'|'+row.award_id))liveAwards.add(rowKey(row))}}priorContexts=contexts;reconcile();last=Date.now();if(['club','stats'].includes(page))render();show()}catch(e){console.warn('Secret collection',e)}finally{if(owner===u){busy=false;if(rescan){rescan=false;setTimeout(()=>scan(true),0)}}}}
+function liveCandidate(a,c,prior,proof){const now=Date.now();if(proof)return proof;if(/^[pc]-(?:clock|weekday|holiday)/.test(a.id)||a.journal)return 0;if(!prior||a.test(prior))return 0;const at=recentProof(c);return at>0&&at<=now&&now-at<=LIVE_MS?at:0}
+// A refresh can start on the desk and return after the learner opens an exercise.
+let deferred=false;
+const moscowDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'});
+const canCalculate=()=>!document.hidden&&eligible()&&!document.activeElement?.matches?.('input,textarea,[contenteditable=true]');
+const shelfMarkup=new WeakMap();
+function paintShelves(){
+ reset();
+ const host=document.getElementById('awardShelves');
+ if(!host)return;
+ const scope=page==='club'?club?.id:owner;
+ if(!scope)return;
+ const html=libraryOrdinaryShelf(scope)+librarySecretShelf(scope);
+ if(shelfMarkup.get(host)===html)return;
+ const open=host.querySelector('[aria-expanded=true]');
+ const count=host.querySelectorAll('.cj-collection-items .cj-collection-row').length;
+ host.innerHTML=html;
+ shelfMarkup.set(host,html);
+ if(open){
+  const button=host.querySelector('.cj-collection-expand');
+  if(button)libraryCollectionToggle(button);
+  for(let offset=20;offset<count;offset+=20){
+   const more=host.querySelector('.cj-collection-more');
+   if(!more||more.hidden)break;
+   libraryCollectionMore(more);
+  }
+ }
+}
+window.libraryPaintShelves=paintShelves;
+async function scan(force=false){
+ reset();
+ if(!owner||!cloudReady)return;
+ if(busy){if(force)rescan=true;return}
+ if(!force&&!deferred&&Date.now()-last<20000)return;
+ if(!canCalculate()){deferred=true;return}
+ deferred=false;
+ const u=owner,cid=club?.id;
+ function pause(){
+  if(key()!==u)return true;
+  if(club?.id===cid&&canCalculate())return false;
+  deferred=true;
+  return true;
+ }
+ busy=true;
+ try{
+  const res=await cloud.from('library_secret_achievements').select('scope_id,award_id,earned_at,seen_at,invalidated_at').eq('user_id',u);
+  if(res.error)throw res.error;
+  if(pause())return;
+  const all=res.data;
+  rows=all.filter(x=>!x.invalidated_at);
+  reconcile();
+  const c=window.librarySecretCatalog;
+  const cutoff=new Date(c.cutoff).toISOString();
+  const done=await cloud.from('library_lesson_completions').select('user_id,completed_at').gte('completed_at',cutoff);
+  if(done.error)throw done.error;
+  if(pause())return;
+  const completions=done.data,events=[];
+  for(let offset=0;;offset+=500){
+   const q=await cloud.from('library_learning_events').select('user_id,event_id,kind,occurred_at,payload').gte('occurred_at',cutoff).order('occurred_at').order('event_id').range(offset,offset+499);
+   if(q.error)throw q.error;
+   if(pause())return;
+   events.push(...q.data);
+   if(q.data.length<500)break;
+  }
+  const memberIds=new Set(data?.members?.map(m=>m.id)||[]);
+  const clubEvents=events.filter(x=>memberIds.has(x.user_id));
+  const contexts={
+   p:c.personal(state,completions.filter(x=>x.user_id===u),events.filter(x=>x.user_id===u)),
+   c:data&&club?c.shared(data,completions,clubEvents):null
+  };
+  window.libraryOrdinaryContexts=contexts;
+  window.libraryChronicleEvidence=day=>{
+   if(key()!==u||!club||club.id!==cid||!contexts.c)return {};
+   const today=clubEvents.filter(e=>e.kind!=='answer'&&moscowDay.format(Date.parse(e.occurred_at))===day);
+   const both=k=>new Set(today.filter(e=>e.kind===k).map(e=>e.user_id)).size===2;
+   return {goals:both('goal'),high:both('double_goal'),mastered:today.some(e=>e.kind==='word_mastered'),errors:today.some(e=>e.kind==='error_resolved')};
+  };
+  const fresh=[],liveIds=new Set();
+  const rules=[...c.catalog,...(window.libraryOrdinaryCatalog||[]).map(a=>({...a,test:ctx=>a.value(ctx)>=a.target}))];
+  let sliceStart=performance.now();
+  for(const a of rules){
+   if(performance.now()-sliceStart>10){
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(pause())return;
+    sliceStart=performance.now();
+   }
+   const scope=a.scope==='p'?u:cid;
+   if(!scope||!contexts[a.scope]||rows.some(x=>x.scope_id===scope&&x.award_id===a.id))continue;
+   try{
+    if(!a.test(contexts[a.scope]))continue;
+    const proof=awardEvidenceAt(a,contexts[a.scope]);
+    const at=liveCandidate(a,contexts[a.scope],priorContexts?.[a.scope],proof);
+    const earned=proof||at||Date.now();
+    fresh.push({user_id:u,scope_id:scope,award_id:a.id,earned_at:new Date(earned).toISOString()});
+    if(at&&Date.now()-at<=LIVE_MS)liveIds.add(scope+'|'+a.id);
+   }catch(e){console.warn('Secret rule',a.id,e)}
+  }
+  if(fresh.length){
+   const invalid=fresh.filter(x=>all.some(y=>y.scope_id===x.scope_id&&y.award_id===x.award_id&&y.invalidated_at));
+   const inserts=fresh.filter(x=>!invalid.includes(x));
+   const columns='scope_id,award_id,earned_at,seen_at';
+   function accept(saved){
+    if(saved.error)throw saved.error;
+    if(key()!==u||club?.id!==cid)return false;
+    rows.push(...saved.data);
+    for(const row of saved.data){
+     if(liveIds.has(row.scope_id+'|'+row.award_id))liveAwards.add(rowKey(row));
+    }
+    return true;
+   }
+   if(inserts.length){
+    const saved=await cloud.from('library_secret_achievements')
+     .upsert(inserts,{onConflict:'user_id,scope_id,award_id',ignoreDuplicates:true}).select(columns);
+    if(!accept(saved))return;
+   }
+   for(const x of invalid){
+    const saved=await cloud.from('library_secret_achievements')
+     .update({invalidated_at:null,seen_at:null,earned_at:x.earned_at})
+     .eq('user_id',u).eq('scope_id',x.scope_id).eq('award_id',x.award_id)
+     .not('invalidated_at','is',null).select(columns);
+    if(!accept(saved))return;
+   }
+  }
+  priorContexts=contexts;
+  reconcile();
+  last=Date.now();
+  if(['club','stats'].includes(page))paintShelves();
+  show();
+ }catch(e){console.warn('Secret collection',e)}
+ finally{
+  if(owner===u){
+   busy=false;
+   if(rescan){rescan=false;setTimeout(()=>scan(true),0)}
+  }
+ }
+}
 const priorEnd=showLessonEnd;showLessonEnd=function(){const d=daily,u=key();if(u&&cloudReady&&d?.createdAt>=window.librarySecretCatalog.cutoff&&(d.attempts>0||d.grammarStats?.attempts>0)&&!d.queue.length){const lesson_id=String(d.createdAt),completed=libraryCompletionTime(d);if(completed)cloud.from('library_lesson_completions').upsert({user_id:u,lesson_id,completed_at:new Date(completed).toISOString()},{onConflict:'user_id,lesson_id',ignoreDuplicates:true}).then(r=>{if(r.error)console.warn('Lesson completion',r.error);else if(key()===u){scan(true)}})}return priorEnd.apply(this,arguments)};
 window.libraryScanNewAwards=()=>scan(true);
-window.librarySecretClubData=function(d){reset();data=d;scan()};
-const prev=renderStats;renderStats=function(m){prev(m);if(owner===key()&&owner)m.insertAdjacentHTML('beforeend',libraryOrdinaryShelf(owner)+librarySecretShelf(owner));scan()};
+window.librarySecretClubData=function(d){
+ reset();
+ const firstDashboard=!data;
+ data=d;
+ scan(firstDashboard);
+};
+document.addEventListener('focusout',()=>{
+ if(deferred)setTimeout(()=>{if(deferred&&canCalculate())scan()},0);
+});
+const prev=renderStats;renderStats=function(m){prev(m);m.insertAdjacentHTML('beforeend','<div id="awardShelves" style="display:contents"></div>');if(owner===key()&&owner)paintShelves();scan()};
 setInterval(()=>{if(!document.hidden&&eligible()){scan();show()}},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eligible())scan()});
 })();
