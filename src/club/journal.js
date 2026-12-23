@@ -19,14 +19,18 @@ function refresh(force=false){
  if(!uid||!cid)return;
  if(key!==k){key=k;data=null;error='';fetched=0;busy=false}
  if(busy||!force&&Date.now()-fetched<120000)return;
+ let repaint=!!error||!data;
  busy=true;error='';
  Promise.all([cloud.rpc('library_club_dashboard'),cloud.rpc('library_club_activity')]).then(([r,activity])=>{
  if(key!==k||cloudUser?.id!==uid||club?.id!==cid)return;
  if(r.error)throw r.error;
  if(!Array.isArray(r.data?.members))throw Error('Не удалось получить статистику');
- data=r.data;data.clubActivity=activity.error?[]:(Array.isArray(activity.data)?activity.data:[]);data.activityUnavailable=!!activity.error;fetched=Date.now();updateAwards();window.librarySecretClubData?.(data);
- }).catch(e=>{if(key===k)error=e.message||'Ошибка загрузки'}).finally(()=>{
- if(key!==k)return;busy=false;if(cloudUser?.id===uid&&club?.id===cid){if(page==='club')renderClub($('main'));else if(page==='home')paintHomeClub(document.querySelector('.desk-club'));}
+ const previous=data;
+ data=r.data;data.clubActivity=activity.error?[]:(Array.isArray(activity.data)?activity.data:[]);data.activityUnavailable=!!activity.error;fetched=Date.now();
+ repaint=repaint||JSON.stringify(previous)!==JSON.stringify(data);
+ updateAwards();window.librarySecretClubData?.(data);
+ }).catch(e=>{repaint=true;if(key===k)error=e.message||'Ошибка загрузки'}).finally(()=>{
+ if(key!==k)return;busy=false;if(repaint&&cloudUser?.id===uid&&club?.id===cid){if(page==='club')renderClub($('main'));else if(page==='home')paintHomeClub(document.querySelector('.desk-club'));}
  });
 }
 window.clubJournalRefresh=()=>refresh(true);
@@ -127,9 +131,10 @@ renderClub=function(m){
  section('Читательские формуляры',race+'<div class="cj-stage" style="--members:'+Math.max(1,ms.length)+'"><span>Стадия</span>'+ms.map(p=>'<span>'+esc(p.name)+'</span>').join('')+'</div>'+stageRows,'I · Ваши страницы')+
  section('Турнир читателей',competition(ms,today),'II · Кто сегодня зачитался?')+
  section('Активность клуба',chart(ms,today),'III · Каждый день новая страница')+
- section('Совместные главы',goals(ms,total),'IV · Клубные печати')+(window.libraryOrdinaryShelf?.(club.id)||'')+(window.librarySecretShelf?.(club.id)||'')+
+ section('Совместные главы',goals(ms,total),'IV · Клубные печати')+'<div id="awardShelves" style="display:contents"></div>'+
  section('Хроника клуба',chronicle(ms),'V · Записи на полях')+
  '<section class="cj-section"><div class="cj-header"><div><h2>Общий словарь</h2><p>'+num(total)+' слов · каждый учит в своём темпе</p></div><div class="cj-actions"><button onclick="go(\'words\')">Открыть словарь</button><button class="alt" onclick="startDaily()">Начать мой урок</button></div></div><details class="cj-invite"><summary>Приглашение в клуб</summary><input id="inviteLink" readonly value="'+esc(inviteLink())+'"><button class="alt" onclick="copyInvite()">Копировать ссылку</button></details><div class="cj-footer"><p id="cloudStatus" role="status" class="cj-note">'+esc(error||'Статистика клуба загружена')+'</p><button class="ghost" onclick="clubJournalRefresh()">Обновить</button></div></section></div>';
+ window.libraryPaintShelves?.();
  if(Date.now()-fetched>120000&&!error)refresh();
 };
 
@@ -152,7 +157,7 @@ function paintHomeClub(box){
 const homeBeforeJournal=renderHome;
 renderHome=function(m){homeBeforeJournal(m);if(!cloudUser||!club)return;paintHomeClub(m.querySelector('.desk-club'));if(!error)refresh();};
 
-const priorSync=syncClubView;syncClubView=async function(){await priorSync();if(page==='club'||page==='home')refresh(true)};
+const priorSync=syncClubView;syncClubView=async function(){if(clubLoading)return;const started=Date.now();await priorSync();if((page==='club'||page==='home')&&fetched<started)refresh(true)};
 // Refresh background club stats only while the home page is idle.
 // Navigation and club sync still request fresh data immediately.
 let lastHomeScroll=0;

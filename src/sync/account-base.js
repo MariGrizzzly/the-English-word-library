@@ -9,7 +9,28 @@ function unwrap(r){if(r.error)throw r.error;return r.data}
 function statusCloud(t){cloudStatus=t;const e=$('cloudStatus');if(e)e.textContent=t}
 function scheduleCloudSave(){if(!cloudUser||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud(),350)}
 function flushCloud(){clearTimeout(cloudTimer);if(!cloudUser||!cloudReady)return cloudBusy;const user=cloudUser.id,snapshot=JSON.parse(JSON.stringify({state,daily})),cid=club?.id;const rows=cid?snapshot.state.words.map(wordRow):[];cloudBusy=cloudBusy.catch(()=>{}).then(async()=>{if(cloudUser?.id!==user)return;try{const changed=rows.filter(w=>wordBaseline.get(w.word_id)!==JSON.stringify(w));if(changed.length){unwrap(await cloud.from('library_words').upsert(changed));changed.forEach(w=>wordBaseline.set(w.word_id,JSON.stringify(w)))}unwrap(await cloud.from('library_state').upsert({user_id:user,data:snapshot,updated_at:new Date().toISOString()}));if(cid)unwrap(await cloud.from('library_members').update({mastered:snapshot.state.words.filter(w=>w.level>=4).length,total:snapshot.state.words.length,updated_at:new Date().toISOString()}).eq('user_id',user));statusCloud('Сохранено в облаке')}catch(e){statusCloud('Не удалось синхронизировать: '+e.message);console.error(e);throw e}});return cloudBusy}
-async function loadClub(){club=null;clubMembers=[];wordBaseline=new Map();const member=unwrap(await cloud.from('library_members').select('*').eq('user_id',cloudUser.id).maybeSingle());if(!member)return;club=unwrap(await cloud.from('library_clubs').select('*').eq('id',member.club_id).single());const rows=unwrap(await cloud.from('library_words').select('*').eq('club_id',club.id).order('word_id'));const old=new Map(state.words.map(w=>[w.id,w]));if(rows.length){const localOnly=state.words.filter(w=>!rows.some(r=>r.word_id===w.id));state.words=rows.map(r=>({...old.get(r.word_id),id:r.word_id,en:r.en,ru:r.ru,theme:r.theme,sources:r.sources,notes:r.notes,example:r.example,level:old.get(r.word_id)?.level||0,due:old.get(r.word_id)?.due||0,correct:old.get(r.word_id)?.correct||0,wrong:old.get(r.word_id)?.wrong||0}));if(localOnly.length&&club.owner_id===cloudUser.id)state.words.push(...localOnly);rows.forEach(r=>wordBaseline.set(r.word_id,JSON.stringify(wordRow(state.words.find(w=>w.id===r.word_id)))))}clubMembers=unwrap(await cloud.from('library_members').select('user_id,display_name,mastered,total').eq('club_id',club.id))}
+async function loadClub(){
+ const uid=cloudUser.id;
+ const member=unwrap(await cloud.from('library_members').select('*').eq('user_id',uid).maybeSingle());
+ if(uid!==cloudUser?.id)return;
+ if(!member){club=null;clubMembers=[];wordBaseline=new Map();return}
+ // Keep the current club visible until the complete replacement is ready.
+ const nextClub=unwrap(await cloud.from('library_clubs').select('*').eq('id',member.club_id).single());
+ const rows=unwrap(await cloud.from('library_words').select('*').eq('club_id',nextClub.id).order('word_id'));
+ const members=unwrap(await cloud.from('library_members').select('user_id,display_name,mastered,total').eq('club_id',nextClub.id));
+ if(uid!==cloudUser?.id)return;
+ club=nextClub;clubMembers=members;wordBaseline=new Map();
+ if(!rows.length)return;
+ const old=new Map(state.words.map(w=>[w.id,w]));
+ const words=rows.map(r=>{
+  const w=old.get(r.word_id);
+  old.delete(r.word_id);
+  const next={...w,id:r.word_id,en:r.en,ru:r.ru,theme:r.theme,sources:r.sources,notes:r.notes,example:r.example,level:w?.level||0,due:w?.due||0,correct:w?.correct||0,wrong:w?.wrong||0};
+  wordBaseline.set(r.word_id,JSON.stringify(wordRow(next)));
+  return next;
+ });
+ state.words=club.owner_id===uid?words.concat([...old.values()]):words;
+}
 async function loadAccount(user){cloudReady=false;cloudUser=user;session=null;page='home';state=seedState();daily=null;const cached=localStorage.getItem('wl-user-'+user.id);if(cached){try{state=JSON.parse(cached);daily=JSON.parse(localStorage.getItem('wl-daily-'+user.id)||'null')}catch{}}const remote=unwrap(await cloud.from('library_state').select('data').eq('user_id',user.id).maybeSingle());if(remote?.data?.state){state=remote.data.state;daily=remote.data.daily||null}await loadClub();cloudReady=true;statusCloud('Подключено');render();scheduleCloudSave();if(inviteParam&&!club)go('club')}
 async function authAction(signup){if(!cloud||accountBusy)return;const email=$('authEmail')?.value.trim(),password=$('authPassword')?.value;if(!email||!password){statusCloud('Введи email и пароль');return}if(signup&&password.length<8){statusCloud('Пароль должен содержать минимум 8 символов');return}accountBusy=true;try{const result=signup?await cloud.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname+(inviteParam?'?invite='+encodeURIComponent(inviteParam):'')}}):await cloud.auth.signInWithPassword({email,password});const data=unwrap(result);if(data.session)await loadAccount(data.user);else statusCloud('Подтверди email по ссылке из письма, затем войди.')}catch(e){statusCloud(e.message)}finally{accountBusy=false}}
 async function enterClub(join){

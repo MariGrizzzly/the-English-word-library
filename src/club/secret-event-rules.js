@@ -1,9 +1,17 @@
 (function(){
 const C=window.librarySecretCatalog, by=id=>C.catalog.find(a=>a.id===id);
-const any=(a,p)=>a.some(p), n=x=>Number(x)||0, time=x=>Date.parse(x.occurred_at), date=x=>new Date(time(x)).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}), minute=x=>{const s=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(time(x))).split(':');return +s[0]*60 + +s[1]};
+const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'});
+const clockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const any=(a,p)=>a.some(p), n=x=>Number(x)||0, time=x=>Date.parse(x.occurred_at);
+const dates=new WeakMap(), grouped=new WeakMap();
+function date(x){
+ if(!dates.has(x))dates.set(x,dayFormat.format(time(x)));
+ return dates.get(x);
+}
+const minute=x=>{const s=clockFormat.format(time(x)).split(':');return +s[0]*60 + +s[1]};
 const ev=(c,k)=> (c.events||[]).filter(x=>x.kind===k), completed=c=>(c.events||[]).filter(x=>['daily_complete','grammar_complete','practice_complete','listening_complete'].includes(x.kind));
 const pairs=(c,p)=>{const a=completed(c);return a.some((x,i)=>a.slice(i+1).some(y=>x.user_id!==y.user_id&&date(x)===date(y)&&p(x,y)))};
-const groups=a=>{const m=new Map();for(const x of a){const k=date(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return [...m.values()]};
+const groups=a=>{if(grouped.has(a))return grouped.get(a);const m=new Map();for(const x of a){const k=date(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}const result=[...m.values()];grouped.set(a,result);return result};
 const both=(c,p)=>any(groups(c.events||[]),g=>{const m=new Map();for(const x of g){if(!m.has(x.user_id))m.set(x.user_id,[]);m.get(x.user_id).push(x)}return m.size===2&&p(...m.values())});
 const replace=(id,title,condition,desc,test)=>{const a=by(id);if(!a)throw Error(id);Object.assign(a,{title,condition,desc,test,journal:true})};
 const personal=[
