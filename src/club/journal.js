@@ -141,7 +141,7 @@ renderClub=function(m){
 function paintHomeClub(box){
  if(!box)return;
  const valid=key===cloudUser?.id+'|'+club?.id&&data;
- const shell=(body)=>'<h2 class="home-club-kicker">✦ &nbsp; ENGLISH CLUB</h2>'+body+'<button onclick="go(\'club\')">Открыть клуб →</button>';
+ const shell=(body)=>'<h2 class="home-club-kicker"><span class="home-club-emblem" aria-hidden="true">✦</span> &nbsp; ENGLISH CLUB</h2>'+body+'<button onclick="go(\'club\')">Открыть клуб →</button>';
  if(!valid){box.innerHTML=shell('<p class="home-club-caption">'+(error?'Не удалось загрузить хронику.':'Открываем страницы клуба…')+'</p>');return}
  const today=data.today, from=weekStart(today);
  const ms=data.members.map(m=>({name:esc(m.name||'Читатель'),week:sum(m.days.filter(d=>d.activity_date>=from&&d.activity_date<=today),'started'),active:m.days.some(d=>d.activity_date===today&&(n(d.attempts)>0||n(d.completed)>0))})).sort((a,b)=>b.week-a.week);
@@ -150,7 +150,7 @@ function paintHomeClub(box){
  const detail=gap?'На '+num(gap)+' '+wordForm(gap)+' больше начато с понедельника':ms.length>1&&ms[0].week?'У обеих по '+num(ms[0].week)+' '+wordForm(ms[0].week)+' за неделю':'';
  const active=ms.filter(m=>m.active),rest=ms.filter(m=>!m.active);
  const daily=!ms.length?'История ещё не началась.':active.length===ms.length&&ms.length>1?'Обе сегодня в деле!':active.length&&rest.length?active.map(m=>m.name).join(', ')+' уже в деле, а '+rest.map(m=>m.name).join(', ')+' ещё не открывала книгу':active.length?'Сегодня урок уже начат!':'Книги ждут: кто сегодня начнёт первой?';
- const art=(crown)=>'<svg viewBox="0 0 60 56" width="52" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M30 23Q18 16 5 21v27q13-5 25 1 12-6 25-1V21q-13-5-25 2Zm0 0v26M10 27l14 3m-14 4 14 3m12-7 14-3m-14 10 14-3"/>'+(crown?'<path fill="#d9b76e" d="m18 5 7 5 5-7 5 7 7-5-3 12H21Z"/>':'<path d="m30 4 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>')+'</svg>';
+ const art=(crown)=>'<svg class="home-club-art" viewBox="0 0 60 56" width="52" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M30 23Q18 16 5 21v27q13-5 25 1 12-6 25-1V21q-13-5-25 2Zm0 0v26M10 27l14 3m-14 4 14 3m12-7 14-3m-14 10 14-3"/>'+(crown?'<path fill="#d9b76e" d="m18 5 7 5 5-7 5 7 7-5-3 12H21Z"/>':'<path d="m30 4 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>')+'</svg>';
  box.innerHTML=shell('<div style="display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #bca987;color:#304735"><div><div class="home-club-kicker">БИТВА НЕДЕЛИ</div><strong style="display:block;font:600 19px Georgia;margin:5px 0">'+headline+'</strong><p class="home-club-caption" style="margin:0">'+detail+'</p></div>'+art(gap>0)+'</div><div style="display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0"><span aria-hidden="true" style="font-size:24px;color:#846a43">✎</span><div><p class="cj-chronicle-line" style="margin:5px 0;font-size:14px;color:#304735">'+daily+'</p></div></div>');
  window.libraryClubChronicle?.(box.querySelector('.cj-chronicle-line'),chronicleContext(today,from,ms,gap,daily));
 }
