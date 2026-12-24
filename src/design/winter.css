@@ -1,25 +1,105 @@
+/* Seasonal presentation only. Removing body.winter restores the classic design. */
 #winter-snow { display:none }
-body.winter:not(.library-locked) #main:has(> :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker))::before {
-  content:""; display:block; height:88px; margin:0 auto 10px;
+
+/* The header is already sticky on desktop and relative on mobile. Keep the
+   decoration inside a dedicated strip, clear of navigation and the title. */
+body.winter:not(.library-locked) > header { padding-top:31px }
+body.winter:not(.library-locked) > header::before,
+body.winter:not(.library-locked) > header::after {
+  content:""; position:absolute; top:0; width:min(34%,310px); height:32px;
+  background:url("winter-garland.svg?v=1") left top / 100% 100% no-repeat;
+  pointer-events:none;
+}
+body.winter:not(.library-locked) > header::before { left:0 }
+body.winter:not(.library-locked) > header::after { right:0; transform:scaleX(-1) }
+body.winter .brand-mark { font-size:0; flex-shrink:0; position:relative }
+body.winter .brand-mark::after {
+  content:""; position:absolute; inset:0; margin:auto; width:62%; height:62%;
+  background:url("winter-flake.svg?v=1") center / contain no-repeat;
+}
+
+/* Home: seasonal versions of existing ornament, streak and club emblems. */
+body.winter .desk-scene .desk-star {
+  font-size:0; display:inline-flex; width:20px; height:20px;
+  align-self:center; flex-shrink:0;
+  background:url("winter-flake.svg?v=1") center / contain no-repeat;
+}
+body.winter .desk-lesson .left-leaf .ornament {
+  font-size:0; min-height:28px;
+  background:url("winter-ornament.svg?v=1") center / 100px auto no-repeat;
+}
+body.winter .desk-lesson .ribbon {
+  background:linear-gradient(90deg,#74362e,#a34e42 46%,#74362e);
+  border-inline:1px solid #caa46d;
+}
+body.winter .desk-lesson .left-leaf .eyebrow,
+body.winter .desk-incoming h2 {
+  padding-right:48px;
+  background:url("winter-sprig.svg?v=1") right center / 43px auto no-repeat;
+}
+body.winter .desk-club h2.home-club-kicker {
+  padding-right:46px;
+  background:url("winter-sprig.svg?v=1") right center / 41px auto no-repeat;
+}
+body.winter .home-club-emblem {
+  display:inline-block; vertical-align:-2px; width:14px; height:14px;
+  font-size:0; background:url("winter-flake.svg?v=1") center / contain no-repeat;
+}
+body.winter .home-club-art,
+body.winter .cj-cover-award .cj-doodle {
+  background:url("winter-book.svg?v=1") center / contain no-repeat;
+}
+body.winter .home-club-art > *,
+body.winter .cj-cover-award .cj-doodle > * { visibility:hidden }
+body.winter .cj-cover-main::after {
+  border-color:#d5c59652;
+  background:url("winter-sprig.svg?v=1") right top / 65px auto no-repeat;
+}
+body.winter .cj-cover-main .cj-kicker { padding-right:42px }
+body.winter .cj-section > .cj-header {
+  padding-bottom:15px; border-bottom:1px solid #c6a97b;
+  background:url("winter-ornament.svg?v=1") center bottom / 64px 14px no-repeat;
+}
+
+/* Keep the approved illustration over lesson cards, with completion accent. */
+body.winter:not(.library-locked) #main:has(> :is(.exercise-shell,.lesson-picker))::before {
+  content:""; display:block; height:38px; margin:0 auto 5px;
   background:url("winter.svg?v=1") center / contain no-repeat;
 }
-body.winter #main:has(> :is(.exercise-shell,.lesson-picker))::before { height:38px; margin-bottom:5px }
+body.winter .lesson-complete .eyebrow {
+  padding-top:45px;
+  background:url("winter-bell.svg?v=1") center top / 56px 40px no-repeat;
+}
+
+/* Compositor-friendly motion. No event listeners, timers or layout reads. */
 @media (prefers-reduced-motion:no-preference) {
   body.winter:not(.library-locked):has(#main > :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker)):not(:has(input:focus,textarea:focus,[contenteditable=true]:focus)) #winter-snow {
     display:block; position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5;
   }
   #winter-snow span {
-    position:absolute; top:-24px; color:#fffaf0; opacity:.5;
+    position:absolute; top:-24px; color:#fffaf0;
     animation:winter-fall linear infinite;
   }
-  body:has(#main > :is(.exercise-shell,.lesson-picker)) #winter-snow span:not(:first-child):not(:nth-child(6)) { display:none }
+  body:has(#main > :is(.exercise-shell,.lesson-picker)) #winter-snow span:nth-child(n+7) { display:none }
 }
 @keyframes winter-fall {
   0% { transform:translate3d(-50%,0,0) }
   50% { transform:translate3d(var(--drift),53vh,0) }
   100% { transform:translate3d(-65%,calc(100vh + 36px),0) }
 }
-@media (max-width:640px) {
-  #winter-snow span:nth-child(n+9) { display:none }
-  body.winter #main:has(> :is(.desk-scene,.club-journal))::before { height:67px }
+@media(max-width:720px) {
+  body.winter:not(.library-locked) > header { padding-top:23px }
+  body.winter:not(.library-locked) > header::before,
+  body.winter:not(.library-locked) > header::after { width:min(42%,180px); height:23px }
+  body.winter .desk-scene .desk-star { width:17px; height:17px }
+  body.winter .desk-scene .desk-stat:first-child strong { padding-left:20px }
+  body.winter .desk-lesson .left-leaf .lesson-title {
+    padding-right:36px; background:url("winter-sprig.svg?v=1") right center / 32px auto no-repeat;
+  }
+  body.winter .cj-cover-main::after { background-size:44px auto }
+  body.winter .cj-cover-main .cj-kicker { padding-right:25px }
+  body.winter .lesson-complete .eyebrow { padding-top:36px; background-size:45px 32px }
+}
+@media(max-width:640px) {
+  #winter-snow span:nth-child(n+17) { display:none }
 }
