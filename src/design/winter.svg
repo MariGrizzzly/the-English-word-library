@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 100">
+ <defs>
+  <g id="fir" stroke-linejoin="round">
+   <path fill="#60462d" d="M-3 85L0 8 3 85Z"/>
+   <path fill="#25483c" stroke="#ac9968" stroke-width=".8" d="M0 5Q-4 20-12 26L-6 25Q-12 37-19 42L-10 40Q-16 51-25 57L-14 55Q-22 70-32 75L-18 74-20 78-6 75 0 79 11 75 22 78 19 74 31 76Q21 68 15 55L24 58Q15 48 10 39L18 43Q9 32 6 24L12 27Z"/>
+   <path fill="none" stroke="#739084" stroke-width="2" d="M0 16L-6 28M1 22L8 32M0 28L-14 43M0 33L13 45M-2 42L-17 58M1 43L19 60M-1 55L-23 74M1 57L20 74M0 64L-7 76"/>
+   <path fill="#f3ebd5" d="M0 4L-11 24-5 21-4 24 0 16 6 23 5 19 10 24ZM-4 25Q-10 35-19 41L-10 39-12 42-4 36-6 36ZM5 28L17 42 10 39 12 43 4 35 7 36ZM-8 42Q-17 51-26 57L-15 55-17 58-5 50-12 52ZM9 42L25 58 16 56 18 59 5 49 14 53ZM-12 57L-32 75-21 73-25 76-10 71-15 71-5 62-16 68ZM11 57L32 75 20 73 23 76 9 70 14 71 4 60 17 69Z"/>
+   <path stroke="#e2bb70" stroke-width="1.2" fill="none" d="M-9 30Q1 37 10 30M-16 46Q0 56 15 46M-21 64Q1 76 19 62"/>
+   <g fill="#f1bf56" stroke="#fff3bc"><circle cy="33" r="2"/><circle cx="-10" cy="49" r="2"/><circle cx="7" cy="50" r="2"/><circle cx="-14" cy="67" r="2"/><circle cx="3" cy="70" r="2"/><circle cx="16" cy="65" r="2"/></g>
+   <g fill="#b84a38"><circle cx="-4" cy="43" r="2.6"/><circle cx="10" cy="57" r="3"/><circle cx="-6" cy="62" r="3"/></g>
+  </g>
+  <path id="star" fill="#f9da8d" d="M0-8L1-1 6 0 1 1 0 8-1 1-6 0-1-1Z"/>
+  <g id="side">
+   <path fill="none" stroke="#c49f65" d="M10 72Q55 78 125 64M51 79L136 76"/>
+   <use xlink:href="#fir" transform="translate(119 40) scale(.5)"/>
+   <use xlink:href="#fir" transform="translate(155 22) scale(.76)"/>
+   <use xlink:href="#star" transform="translate(89 48)"/>
+   <use xlink:href="#star" transform="translate(171 23) scale(.6)"/>
+   <use xlink:href="#star" transform="translate(53 63) scale(.45)"/>
+  </g>
+ </defs>
+ <use xlink:href="#side"/><use xlink:href="#side" transform="translate(400 0) scale(-1 1)"/>
+ <use xlink:href="#fir" transform="translate(200 5)"/>
+ <path fill="#f8d684" d="M200 0L203 7 211 7 205 12 207 20 200 15 193 20 195 12 189 7 197 7Z"/>
+ <path fill="#f5ecd7" d="M64 85Q111 79 149 83Q191 91 217 85Q257 78 335 85L273 86Q235 91 190 90L209 93 118 90 148 87Z"/>
+</svg>
