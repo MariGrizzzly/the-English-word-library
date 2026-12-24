@@ -1,11 +1,4 @@
-#winter-toggle, #winter-snow { display:none }
-body:not(.library-locked):has(#main > .desk-scene) #winter-toggle {
-  display:block; margin:10px auto 0; padding:6px 15px;
-  background:#30291f; border:1px solid #bc9962; border-radius:20px;
-  color:#f7ebd1; font:15px Georgia,serif; min-height:36px; cursor:pointer;
-}
-#winter-toggle::after { content:" · выкл" }
-#winter-toggle[aria-pressed=true]::after { content:" · вкл"; color:#ffda8b }
+#winter-snow { display:none }
 body.winter:not(.library-locked) #main:has(> :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker))::before {
   content:""; display:block; height:88px; margin:0 auto 10px;
   background:url("winter.svg?v=1") center / contain no-repeat;
@@ -23,7 +16,7 @@ body.winter #main:has(> :is(.exercise-shell,.lesson-picker))::before { height:38
 }
 @keyframes winter-fall {
   0% { transform:translate3d(-50%,0,0) }
-  50% { transform:translate3d(-20%,53vh,0) }
+  50% { transform:translate3d(var(--drift),53vh,0) }
   100% { transform:translate3d(-65%,calc(100vh + 36px),0) }
 }
 @media (max-width:640px) {
