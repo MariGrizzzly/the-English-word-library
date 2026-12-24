@@ -1,0 +1,25 @@
+#winter-snow { display:none }
+body.winter:not(.library-locked) #main:has(> :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker))::before {
+  content:""; display:block; height:88px; margin:0 auto 10px;
+  background:url("winter.svg?v=1") center / contain no-repeat;
+}
+body.winter #main:has(> :is(.exercise-shell,.lesson-picker))::before { height:38px; margin-bottom:5px }
+@media (prefers-reduced-motion:no-preference) {
+  body.winter:not(.library-locked):has(#main > :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker)):not(:has(input:focus,textarea:focus,[contenteditable=true]:focus)) #winter-snow {
+    display:block; position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5;
+  }
+  #winter-snow span {
+    position:absolute; top:-24px; color:#fffaf0; opacity:.5;
+    animation:winter-fall linear infinite;
+  }
+  body:has(#main > :is(.exercise-shell,.lesson-picker)) #winter-snow span:not(:first-child):not(:nth-child(6)) { display:none }
+}
+@keyframes winter-fall {
+  0% { transform:translate3d(-50%,0,0) }
+  50% { transform:translate3d(var(--drift),53vh,0) }
+  100% { transform:translate3d(-65%,calc(100vh + 36px),0) }
+}
+@media (max-width:640px) {
+  #winter-snow span:nth-child(n+9) { display:none }
+  body.winter #main:has(> :is(.desk-scene,.club-journal))::before { height:67px }
+}

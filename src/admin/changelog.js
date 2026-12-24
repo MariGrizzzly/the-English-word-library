@@ -1,5 +1,6 @@
 /* Approved historical register. Append new entries only after owner approval. */
 const libraryChangeLog = [
+{at:"2026-12-24T06:19:02Z",sha:"e834ea97c2a01c050a57736d35f936d062315ecc",text:"Добавлено временное зимнее оформление главной, уроков и клуба: иллюстрации ёлочек и лёгкий снег. Книжные обложки сохранены.",original:"Winter theme"},
 {
   "at": "2026-12-24T06:08:36Z",
   "sha": "b46d9d367c176df6250ae03337aa6652eb0f4144",
