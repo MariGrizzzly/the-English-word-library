@@ -5,7 +5,18 @@ function installLibraryKnowledge(){
  function events(w){
   const h=state.history||[];
   if(cached!==h||cachedLength!==h.length||cachedTail!==h[h.length-1]){
-   cached=h;cachedLength=h.length;cachedTail=h[h.length-1];indexed=K.index(h);
+   // The ordinary answer path appends. Rebuild on replacement, truncation or changed tail.
+   if(cached===h && h.length>cachedLength && h[cachedLength-1]===cachedTail){
+    for(let i=cachedLength;i<h.length;i++){
+     const event=h[i];
+     if(!event||!Number.isFinite(Number(event.at)))continue;
+     const key=String(event.id),bucket=indexed.get(key)||[];
+     bucket.push(event);
+     if(bucket.length>1&&Number(bucket[bucket.length-2].at)>Number(event.at))bucket.sort((a,b)=>a.at-b.at);
+     indexed.set(key,bucket);
+    }
+   }else indexed=K.index(h);
+   cached=h;cachedLength=h.length;cachedTail=h[h.length-1];
   }
   return indexed.get(String(w.id))||[];
  }
@@ -24,18 +35,6 @@ function installLibraryKnowledge(){
   const now=Date.now(),base=priorPools(words),ps=profiles(words,now);
   return {fresh:base.fresh,review:K.reviews(ps,now,REVIEW_CAP).map(p=>p.word)};
  };
- const beforeReview=ladderReview;
- ladderReview=function(w){
-  const p=profile(w),stages=options(w),target=K.target(p,stages);
-  if(target)return target;
-  if((Number(w.level)||0)<2)return beforeReview(w);
-  // For established words, rotate even across exercises done in the catalog.
-  const allowed=stages.filter(s=>s!=='recognize');
-  const last=p.events.slice().reverse().find(h=>K.graded(h));
-  const stageMap={3:'write',7:'dictation',11:'cloze','listening-meaning':'listenMeaning','listening-context':'listenMeaning'};
-  const previous=stageMap[last?.mode]||(typeof last?.mode==='string'&&last.mode.startsWith('guided-')?last.mode.slice(7):w.lastMechanic);
-  return allowed[(allowed.indexOf(previous)+1)%allowed.length]||'write';
- };
  function addNeutral(w,mode,mechanic,diagnostic){
   state.history.push({id:w.id,ok:null,mode,mechanic,at:Date.now(),rating:'partial',diagnostic,assisted:true,...(page==='daily'&&daily?.createdAt?{lessonId:daily.createdAt}:{})});
  }
@@ -46,7 +45,7 @@ function installLibraryKnowledge(){
  };
  record=function(w,ok){
   const now=Date.now(),mode=session.mode,rows=events(w),before=Number(w.level)||0,oldDue=Number(w.due)||0;
-  const eligible=K.canPromote(w,rows,lessonLedger(),now);
+  const eligible=mode===3&&!session.manualAccepted&&before<3&&K.canPromote(w,rows,lessonLedger(),now);
   const input=$('response'),alternative=ok&&!session.manualAccepted&&mode===3&&input?.value.trim()&&!equivalentAnswer(input.value,w.en)&&!incidentalArticleMatch(input.value,w.en)&&knownTranslationAlternative(input.value,w.en);
   if(alternative){
    addNeutral(w,'diagnostic-alternative',mode,'alternative');
@@ -57,9 +56,14 @@ function installLibraryKnowledge(){
   const blockedFailure=!ok&&(K.alreadyDemoted(rows,w.id,now)||(before>0&&oldDue>now));
   const p=practiceProgress(w,ok,mode,now,!eligible,hadError||blockedFailure);
   if(ok&&p.due>oldDue&&rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now)))p.due=Math.min(p.due,now+K.DAY);
+  if(before>=4 && mode!==3)p.level=before;
   w.level=p.level;w.due=p.due;if(p.confidence!=null)w.confidence=p.confidence;
   w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
   state.history.push({id:w.id,ok,mode,at:now,skill:p.evidence,assisted:p.evidence!=='independent',promoted:ok&&p.evidence==='independent'&&eligible&&!hadError&&p.due>now,demoted:p.level<before,practiceRules:3});
+  if(!ok&&mode===3){
+   if(before>=4)w.level=before;
+   mastery.lapse(w,state.history[state.history.length-1]);
+  }
   session.ok+=Number(ok);save();
  };
  const priorComplete=ladderComplete;
@@ -74,18 +78,37 @@ function installLibraryKnowledge(){
  }
  ladderComplete=function(d,w,rec,success){
   const now=Date.now(),rows=events(w),before=Number(w.level)||0,oldDue=Number(w.due)||0;
-  if(success&&d.reviewKind!=='extra'&&K.canPromote(w,rows,lessonLedger(),now)&&!(before>0&&(rec.errors||rec.assisted||rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now))))){
-   if(rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now)))rec.assisted=true;
-   priorComplete(d,w,rec,true);mark(w,d,'promoted',h=>K.graded(h)&&h.ok===true);return;
+  const proof=mastery.evidence(rows);
+  const clean=rows.some(h=>h.lessonId===d.createdAt&&h.cleanRecall);
+  const fresh=d.newIds.includes(w.id);
+  const advance=before!==3||(proof.ready&&rec.lastStage==='write');
+  const failedToday=rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now));
+  if(rows.some(h=>h.lessonId===d.createdAt&&h.lapse)){
+   w.due=now+K.DAY;
+   if(!d.deferred.includes(w.id))d.deferred.push(w.id);
+   return;
+  }
+  const qualified=clean||fresh||(before>=4&&rec.used[0]==='situation');
+  const scheduled=d.reviewKind!=='extra' && K.canPromote(w,rows,lessonLedger(),now);
+  if(success && advance && qualified && scheduled && !rec.errors && !failedToday){
+   priorComplete(d,w,rec,true);
+   if(fresh&&rec.initialRating===2&&!rec.assisted){
+    w.level=2;
+    w.due=now+K.DAY;
+   }
+   mark(w,d,'promoted',h=>h.mode==='guided-write'&&h.ok===true);return;
   }
   if(success){
    // A correct early answer contributes evidence, but does not extend the interval.
-   if(rec.errors||rec.assisted){w.due=oldDue>now?Math.min(oldDue,now+K.DAY):now+K.DAY;if(rec.errors&&before>0&&oldDue<=now&&!K.alreadyDemoted(rows,w.id,now)){w.level=before-1;mark(w,d,'demoted',h=>K.failure(h)&&!h.diagnostic)}}
+   if(rec.errors||rec.assisted){w.due=oldDue>now?Math.min(oldDue,now+K.DAY):now+K.DAY;if(rec.errors&&before>0&&before<4&&oldDue<=now&&!K.alreadyDemoted(rows,w.id,now)){w.level=before-1;mark(w,d,'demoted',h=>K.failure(h)&&!h.diagnostic)}}
    if(d.reviewKind!=='extra'&&oldDue<=now)w.due=now+K.DAY;
+   if(before===3 && scheduled && clean && !rec.errors && !proof.gap && proof.days>=2 && proof.heard && proof.sentence){
+    w.due=now+7*K.DAY;
+   }
    w.confidence=2;countDone(d,w);return;
   }
   if(rec.errors){
-   if(oldDue<=now&&!K.alreadyDemoted(rows,w.id,now)&&before>0){
+   if(before<4&&oldDue<=now&&!K.alreadyDemoted(rows,w.id,now)&&before>0){
     w.level=before-1;mark(w,d,'demoted',h=>K.failure(h)&&!h.diagnostic);
    }
    w.confidence=1;
@@ -96,16 +119,22 @@ function installLibraryKnowledge(){
   }
   if(!d.deferred.includes(w.id))d.deferred.push(w.id);
  };
- // Repeat a failed context or auditory skill once in the same chapter, after other exercises.
  const priorNext=ladderNext;
  let finishing=null;
  ladderNext=function(stage,ok,assisted,initialRating){
-  const next=priorNext(stage,ok,assisted,initialRating),x=finishing;
-  if(x&&stage==='write'&&ok===true&&!assisted&&next===null&&x.rec.retrySkill&&!x.rec.skillRetried){
-   const wanted=x.rec.retrySkill,available=options(x.w);
-   if(available.includes(wanted)){x.rec.skillRetried=true;return wanted}
+  const x=finishing;
+  if(!x)return priorNext(stage,ok,assisted,initialRating);
+  const {w,rec,t}=x;
+  if(stage==='write'&&ok&&!assisted&&!t.verdictDisputed&&!rec.errors&&rec.used.filter(s=>s==='write').length===1){
+   if(rec.used.some(s=>['situation','correction','relearn'].includes(s)))return null;
+   const allowed=options(w);
+   const target=K.target(profile(w),allowed);
+   if(['cloze','dictation','listenMeaning'].includes(target)&&!rec.used.includes(target))return target;
+   return mastery.follow(w,rec,events(w),allowed);
   }
-  return next;
+  if(stage==='relearn')return rec.used.includes('recognize')?'support':'recognize';
+  if(stage==='write'&&rec.used.filter(s=>s==='write').length>=2)return null;
+  return priorNext(stage,ok,assisted,initialRating);
  };
  const beforeFinish=finishAdaptive;
  finishAdaptive=function(ok,feedback=''){
@@ -114,11 +143,7 @@ function installLibraryKnowledge(){
   const rec=lessonRecord(w);
   if(t.typoNeutral)addNeutral(w,'diagnostic-typo','guided-'+t.stage,'spelling');
   else if(t.alternativeNeutral)addNeutral(w,'diagnostic-alternative','guided-'+t.stage,'alternative');
-  else if(ok===false&&['cloze','listenMeaning','dictation'].includes(t.stage)){
-   // Dictation errors can be spelling or hearing: verify hearing and writing separately.
-   rec.retrySkill=t.stage==='dictation'?'listenMeaning':t.stage;
-  }
-  const old=finishing;finishing={w,rec};
+  const old=finishing;finishing={w,rec,t};
   try{return beforeFinish(ok,feedback)}finally{finishing=old}
  };
  const beforeShow=showDaily;
@@ -128,7 +153,14 @@ function installLibraryKnowledge(){
    const t=daily.queue[0],w=dailyWord();
    if(w&&daily.version===LADDER_VERSION){
     if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
-    if(['listenMeaning','dictation'].includes(t.stage)&&!options(w).includes(t.stage)){t.stage=t.stage==='listenMeaning'?'recognize':'write';delete t.hintLevel;if(t.stage==='write')delete t.choices}
+    if(['listenMeaning','dictation'].includes(t.stage)&&!options(w).includes(t.stage)){
+     if(daily.records?.[w.id]?.written){
+      daily.locked=false;
+      finishAdaptive(null,'Аудирование отложено.');
+      return showDaily();
+     }
+     t.stage='write';delete t.hintLevel;delete t.choices;
+    }
    }
   }
   return beforeShow();

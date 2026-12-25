@@ -11,7 +11,7 @@ function installLibraryReviewScreens(){
  const complete=()=>'<div class="extra-complete"><h2>На сегодня всё повторено!</h2><p>Но кто сказал, что пора закрывать книгу?</p>'+actions()+'</div>';
  function startReview(kind,n){
   if(!cloudReady||!cloudUser)return;
-  if(activeDaily())return startDaily();
+  if(activeDaily()||daily?.grammarStage==='pending')return startDaily();
   if(kind!=='errors'&&!canExtra()){if(planned())return startDaily();render();return}
   const picked=choose(kind,n),ids=picked.map(p=>p.word.id);
   if(!ids.length){render();return}

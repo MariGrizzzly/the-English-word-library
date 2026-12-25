@@ -1,17 +1,12 @@
 /* Adaptive ladder v4: explicit prerequisites, delayed retries, neutral correction. */
 const LADDER_VERSION=4;
-const ladderSkill={recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening',listenMeaning:'listening'};
+const ladderSkill={compose:'context',situation:'context',recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening',listenMeaning:'listening'};
 function ladderQueue(d,id,stage,kind='ladder',extra={}){
  const task={id,kind,stage,...extra};
  d.queue.splice(Math.min(d.queue.length,3+Math.floor(Math.random()*3)),0,task);
 }
-function ladderStage(w){return Number(w.level)>=2?'application':Number(w.level)>=1?'write':'recognize'}
 function ladderReview(w){
- if(ladderStage(w)!=='application')return ladderStage(w);
- const options=['write'];
- if(w.example?.split('___').length===2||bankData(w)?.contexts?.some(x=>typeof x==='string'&&x.split('___').length===2))options.push('cloze');
- if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined')options.push('dictation','listenMeaning');
- const i=options.indexOf(w.lastMechanic);return options[(i+1)%options.length];
+ return mastery.first(w,libraryKnowledgeRuntime.events(w));
 }
 function ladderPlan(words,n,reviewLimit=REVIEW_CAP){
  const pools=learningPools(words),fresh=pools.fresh.slice(0,requestedCount(n,pools.fresh.length)),reviews=pools.review.slice(0,reviewLimit),queue=[];
@@ -51,6 +46,7 @@ const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
  if(daily?.version!==LADDER_VERSION)return ladderOldAdapt(t,w);
  if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
+ if(t.stage==='situation')t.prompt=t.prompt||mastery.situation(w);
  if(t.stage==='intro'||t.stage==='cloze'||t.stage==='relearn'){
  if(!t.example)t.example=lessonContext(w,t);
  if(t.stage==='intro'||t.stage==='relearn')t.association=bankData(w)?.association||'';
@@ -60,7 +56,7 @@ adaptTask=function(t,w){
  const meanings=v=>String(v||'').split(/[;,/]/).map(norm).filter(Boolean);
  const seen=new Set(meanings(w.ru));
  const choices=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const keys=meanings(x.ru);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));
- if(choices.length<3){t.stage='support';return}
+ if(choices.length<3){t.stage=t.stage==='listenMeaning'?'dictation':'support';return}
  t.choices=shuffle([...choices,{text:w.ru,ok:true}]);
  }
 };
@@ -99,13 +95,12 @@ function ladderComplete(d,w,rec,success){
  }
 }
 function ladderNext(stage,ok,assisted,initialRating){
- if(stage==='intro')return initialRating===2?'support':'recognize';
+ if(stage==='intro')return initialRating===2?'write':initialRating===1?'support':'recognize';
  if(stage==='correction')return 'write';
  if(stage==='relearn')return 'recognize';
  if(stage==='listenMeaning')return ok?'write':'relearn';
  if(!ok)return 'relearn';
- if(stage==='recognize')return initialRating===0&&window.speechSynthesis?'listenMeaning':'write';
- if(stage==='support')return 'write';
+ if(stage==='recognize'||stage==='support')return 'write';
  if(assisted)return 'write';
  return null;
 }
@@ -114,13 +109,23 @@ finishAdaptive=function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
  if(!w||d.locked||page!=='daily')return;
  d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
- const neutral=t.stage==='relearn'||t.stage==='intro'||t.stage==='correction'||t.typoNeutral||t.alternativeNeutral;
+ const optional=t.stage==='situation';
+ const neutral=optional||t.stage==='relearn'||t.stage==='intro'||t.stage==='correction'||t.typoNeutral||t.alternativeNeutral;
  const assisted=!!t.hintLevel||t.stage==='support';
  if(t.example)w.lastContext=t.example;
  if(t.stage==='intro'&&w.confidence==null)w.confidence=1;
+ if(optional){
+  state.history.push({id:w.id,ok:null,rating:'partial',mode:'guided-situation',at:Date.now(),lessonId:d.createdAt,appropriate:ok,checkedSentence:!!t.checkedSentence});
+ }
  if(!neutral&&ok!==null){
  w.lastMechanic=t.stage;
  state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now(),skill:ladderSkill[t.stage]||'other',assisted,ladderVersion:4,lessonId:d.createdAt,selfAssessed:!!t.verdictDisputed});
+ const event=state.history[state.history.length-1];
+ if(t.checkedSentence)event.checkedSentence=true;
+ if(t.stage==='write'&&!assisted&&!event.selfAssessed){
+  if(ok && rec.used.length===1)event.cleanRecall=true;
+  if(!ok)mastery.lapse(w,event);
+ }
  w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
  if(ok)rec.correct++;else{rec.errors++;d.mistakes++}
  }
@@ -130,23 +135,30 @@ finishAdaptive=function(ok,feedback=''){
  if(t.stage==='correction')next=ok===true?'write':null;
  if(t.stage==='correction'&&ok===true)rec.assisted=true;
  if(t.stage==='intro'&&rec.initialRating===2)rec.assisted=false;
- const independent=ok===true&&!assisted&&!neutral&&['write','cloze','dictation'].includes(t.stage);
+ const independent=ok===true&&!assisted&&!neutral&&!t.verdictDisputed&&t.stage==='write';
+ if(independent)rec.written=true;
  if(ok===null&&!['intro','relearn'].includes(t.stage))next=null;
+ if(optional)next='write';
+
+ const followUp=mastery.audio(t.stage)||t.stage==='cloze';
+ if(t.stage==='compose'||(followUp&&rec.written&&!t.typoNeutral))next=null;
+ if(t.stage==='write'&&rec.used.filter(s=>s==='write').length>=2&&!ok)rec.written=false;
+ rec.lastStage=t.stage;
  if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
- if(next==='correction')ladderQueue(d,w.id,'correction');
- else ladderQueue(d,w.id,next);
- }else if(!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,independent&&!next);
+ ladderQueue(d,w.id,next);
+ }else if(!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,!!rec.written&&!next);
  save();persistDaily();
  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
- else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно':feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
+ else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно · '+feedback:feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
 };
 const ladderOldCheck=checkDaily;
 checkDaily=function(){
  const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
  if(d?.version!==LADDER_VERSION)return ladderOldCheck();
  if(!w||d.locked||!input?.value.trim())return;
+ if(['compose','situation'].includes(t.stage))return checkLessonSentence(d,t,w,input);
  const value=input.value.trim(),grade=gradeText(value,w);
  if(t.stage==='correction'){
  if(grade!=='exact'){const f=$('feedback');f.innerHTML='<div class="feedback typo">Введи английское слово: '+esc(w.en)+'. Можно пропустить и продолжить урок.</div>';input.select();input.focus();return}
@@ -159,7 +171,8 @@ checkDaily=function(){
 const ladderOldAnswer=dailyAnswer;
 dailyAnswer=function(ok){
  if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
- const t=daily.queue[0];if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
+ const t=daily.queue[0];if(t?.stage==='situation'){finishAdaptive(null,'Потренируемся в другой раз.');return}
+ if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
  finishAdaptive(ok);
 };
 const ladderOldEstimate=updateLessonEstimate;
