@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="src/design/mobile-overrides.css?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><link rel="stylesheet" href="src/club/journal.css?v=15">
+<link rel="stylesheet" href="src/club/journal.css?v=15">
 <link rel="stylesheet" href="src/grammar/grammar.css?v=4">
 <style>@media (hover: none), (pointer: coarse) { .exercise-page .options button:hover { filter: none; transform: none; } }</style>
 <style>
@@ -33,8 +33,8 @@
 <style>.error-book-metrics{grid-template-columns:1fr!important}.exercise-page .feedback .library-audio,.exercise-page .context-sentence .library-audio,.exercise-page .study-term .library-audio{display:inline-flex!important;vertical-align:middle;margin-left:8px;min-width:32px;width:auto!important;padding:5px!important}.exercise-page .feedback .library-audio{margin-block:0}</style>
 <style>.daily-hint{margin:8px 0 12px!important;display:flex;flex-direction:column;align-items:center;gap:6px}.daily-hint .hint-note{font-size:clamp(14px,3.8vw,18px);line-height:1.4;margin:0!important}.daily-hint .hint-trigger{font-size:13px!important;border:0!important;box-shadow:none!important;background:transparent!important;text-decoration:underline;text-underline-offset:3px;padding:7px!important;color:inherit}.daily-hint #dailyHintText:empty{display:none}</style>
 <style>header .brand,header .brand:focus,header .brand:focus-visible,header .brand:active{outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}</style>
-<link rel="stylesheet" href="src/design/winter.css?v=3">
-<script defer src="src/design/winter.js?v=3"></script>
+<link rel="stylesheet" href="src/design/winter.css?v=4">
+
 </head>
 <body class="library-locked">
 <header>
@@ -48,24 +48,26 @@
     <nav id="nav"></nav>
   </div>
 </header>
-<main id="main"><section class="page account-page entrance-page"><h1>The English Word Library by MariNastya</h1><p role="status">Проверяем вход…</p></section></main>
+<main id="main"><section class="page account-page entrance-page entrance-loading"><h1>The English Word Library by MariNastya</h1><p role="status">Проверяем вход…</p></section></main>
+<script src="src/design/winter.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="src/core/base.js?v=7"></script>
 <script src="src/sync/account-base.js?v=3"></script>
-<script src="src/auth/session.js?v=2"></script>
+<script src="src/auth/session.js?v=3"></script>
 <script src="src/club/setup.js?v=3"></script>
 <script src="src/ai/context.js?v=1"></script>
 <script src="src/lessons/adaptive.js?v=10"></script>
 <script src="src/lessons/daily.js?v=1"></script>
 <script src="src/packs/collections.js?v=3"></script>
-<script src="src/design/desk.js?v=1"></script>
+<script src="src/design/desk.js?v=2"></script>
 <script src="src/packs/renewable.js?v=3"></script>
 <script src="src/lessons/context-cards.js?v=10"></script>
 <script src="src/admin/changelog.js?v=11"></script>
 <script src="src/admin/dashboard.js?v=4"></script>
 <script src="src/progress/stages.js?v=1"></script>
-<script src="src/auth/access.js?v=2"></script>
+<script src="src/auth/access.js?v=3"></script>
 <script src="src/training/grading.js?v=4"></script>
-<script src="src/sync/merge.js?v=3"></script>
+<script src="src/sync/merge.js?v=4"></script>
 <script src="src/lessons/ladder.js?v=9"></script>
 <script src="src/sync/journal.js?v=1"></script>
 <script src="src/training/alternatives.js?v=6"></script>
@@ -82,7 +84,7 @@
 <script src="src/learning/knowledge.js?v=2"></script>
 <script src="src/learning/engine.js?v=9"></script>
 <script src="src/learning/lesson-note.js?v=4"></script>
-<script src="src/learning/review.js?v=6"></script>
+<script src="src/learning/review.js?v=7"></script>
 <script src="src/core/import-duplicates.js?v=2"></script>
 <script src="src/sync/checkpoints.js?v=1"></script>
 <script src="src/club/secret-catalog.js?v=5"></script>
@@ -90,7 +92,7 @@
 <script src="src/club/ordinary-catalog.js?v=3"></script>
 <script src="src/club/secret-awards.js?v=12"></script>
 <script src="src/learning/events.js?v=4"></script>
-<script src="src/learning/lesson-flow.js?v=2"></script>
+<script src="src/learning/lesson-flow.js?v=3"></script>
 <script src="src/core/word-context.js?v=3"></script>
 <script src="src/core/start.js?v=1"></script>
 </body>

@@ -15,13 +15,14 @@ function mount(source = script) {
       return {tag, style:{setProperty(key, value){this[key] = value}}, children:[],
         append(child){this.children.push(child)}, setAttribute(key,value){this[key] = value}};
     },
+    addEventListener(){},
     getElementById(id) {
       assert.equal(id,'main');
-      return {before(...children){nodes.push(...children)}};
+      return {before(...children){nodes.push(...children)},querySelector(){return null}};
     }
   };
   // No cloud, timers, browser storage, requestAnimationFrame or real DOM.
-  vm.runInNewContext(source,{document});
+  vm.runInNewContext(source,{document,window:{}});
   return {nodes,classes};
 }
 
@@ -61,4 +62,66 @@ test('CSS protects lessons and reduced motion; only lesson screens receive the t
   for (const [,asset] of css.matchAll(/url\("([^"?]+)(?:\?[^"]*)?"\)/g)) {
     assert.ok(fs.existsSync(path.join(root,'src/design',asset)),asset);
   }
+});
+
+test('loader snow is bounded, responds to pointer, and releases every frame and listener on exit',()=>{
+ const active=new Map(), listeners=new Map(), canvases=[];
+ let id=0, renderArcs=0, removed=false;
+ const context={setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},arc(){renderArcs++}};
+ const main={before(node){if(node.tag==='canvas')canvases.push(node)},querySelector(){return {}}};
+ const document={body:{classList:{add(){}}},addEventListener(){},getElementById(){return main},createElement(tag){
+  return {tag,style:{setProperty(){}},setAttribute(){},append(){},getContext(){return context},remove(){removed=true}};
+ }};
+ const window={innerWidth:390,innerHeight:844,devicePixelRatio:3,matchMedia(){return {matches:false}},
+  addEventListener(name,fn){listeners.set(name,fn)},removeEventListener(name,fn){assert.equal(listeners.get(name),fn);listeners.delete(name)}};
+ vm.runInNewContext(script,{document,window,performance:{now:()=>33},
+  requestAnimationFrame(fn){active.set(++id,fn);return id},cancelAnimationFrame(n){active.delete(n)}});
+ assert.equal(canvases.length,1);assert.equal(canvases[0].width,585);assert.equal(active.size,1);
+ window.libraryWinter.loading(true);assert.equal(canvases.length,1);
+ listeners.get('pointermove')({clientX:40,clientY:100});
+ const [frame,fn]=active.entries().next().value;active.delete(frame);fn(33);
+ assert.equal(renderArcs,36);assert.equal(active.size,1);
+ window.libraryWinter.loading(false);
+ assert.equal(active.size,0);assert.equal(listeners.size,0);assert.equal(removed,true);
+});
+test('loader respects reduced motion, and runs before external auth dependency',()=>{
+ const main={before(){},querySelector(){return {}}};
+ const document={body:{classList:{add(){}}},getElementById(){return main},createElement(tag){assert.notEqual(tag,'canvas');return {style:{setProperty(){}},append(){},setAttribute(){}}},addEventListener(){}};
+ const window={matchMedia(){return {matches:true}}};
+ vm.runInNewContext(script,{document,window});
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ assert.ok(html.indexOf('class="page account-page entrance-page entrance-loading"')<html.indexOf('src/design/winter.js'));
+ assert.ok(html.indexOf('src/design/winter.js')<html.indexOf('@supabase/supabase-js'));
+ assert.match(fs.readFileSync(path.join(root,'src/auth/access.js'),'utf8'),/libraryWinter\?\.loading\(checkingEntrance\)/);
+ assert.match(fs.readFileSync(path.join(root,'src/auth/session.js'),'utf8'),/libraryWinter\?\.loading\(false\)/);
+});
+
+test('tree lights only today, resets next day and updates without rebuilding the heading',()=>{
+ const today=Date.parse('2026-12-25T09:00:00Z');
+ let now=today, heading,caption,tree, treeCreated=0;
+ function element(tag){
+  const n={tag,style:{setProperty(){}},children:[],classList:{toggle(name,v){n[name]=v}},
+   setAttribute(){},append(...nodes){n.children.push(...nodes)},after(node){n.nextElementSibling=node;caption=node},
+   querySelector(){return tree}};
+  if(tag==='span'){tree=n;treeCreated++}
+  return n;
+ }
+ const title={before(node){heading=node}};
+ const main={before(){},querySelector(sel){return sel==='.winter-lesson-heading'?heading:null}};
+ const home={querySelector(sel){return sel==='.winter-lesson-heading'?heading:title}};
+ let visible;
+ const document={hidden:false,body:{classList:{add(){}}},getElementById(){return main},
+  createElement:element,addEventListener(name,fn){visible=fn}};
+ const window={};
+ const ctx={document,window,cloudUser:{id:'a'},cloudReady:true,state:{lastDailyCompletedAt:today},
+  daily:null,libraryFinishedChapterTime:()=>0,localDay:(t=now)=>new Date(t).toISOString().slice(0,10)};
+ vm.runInNewContext(script,ctx);
+ const base=treeCreated;
+ window.libraryWinter.decorateHome(home);
+ assert.equal(tree['is-lit'],true);assert.equal(caption.textContent,'Ты сегодня зажгла огни на ёлке!');
+ window.libraryWinter.decorateHome(home);assert.equal(treeCreated,base+1);
+ now+=86400000;visible();
+ assert.equal(tree['is-lit'],false);assert.equal(caption.textContent,'Пройди урок и зажги ёлку');
+ ctx.state={lastDailyCompletedAt:now};visible();assert.equal(tree['is-lit'],true);
+ ctx.state={};ctx.cloudUser={id:'b'};visible();assert.equal(tree['is-lit'],false);
 });

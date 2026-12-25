@@ -9,6 +9,7 @@ renderHome=function(m){
  head.innerHTML='<time class="desk-date" datetime="'+localDay()+'">'+esc(date)+'</time><button class="desk-progress-strip" onclick="go(\'stats\')" aria-label="Открыть мой прогресс"><span class="desk-stat"><span class="desk-star" aria-hidden="true">✦</span><strong>'+days+'</strong><span>'+dayLabel+' подряд</span></span><span class="desk-stat desk-stat-goal"><strong>'+today.total+' / '+DAILY_GOAL+'</strong><span>дневная цель</span><span class="desk-goal-track"><i style="width:'+Math.min(100,today.total/DAILY_GOAL*100)+'%"></i></span></span><span class="desk-stat"><strong>'+mastered().length+'</strong><span>слов освоено</span></span><span class="desk-progress-arrow" aria-hidden="true">↗</span></button>';
  }
  m.querySelector('.desk-slip')?.remove();
+ window.libraryWinter?.decorateHome(m);
  const game=m.querySelector('.desk-games span');if(game)game.textContent='Самостоятельная практика';
 };
 
