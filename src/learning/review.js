@@ -16,6 +16,8 @@ function installLibraryReviewScreens(){
   const picked=choose(kind,n),ids=picked.map(p=>p.word.id);
   if(!ids.length){render();return}
   clearTimeout(advanceTimer);session=null;
+  // Preserve a previously completed chapter before an extra review replaces daily.
+  libraryRecordFinishedChapter(daily);
   const plan={ids,newIds:[],queue:ids.map(id=>({id,kind:'review'}))};
   daily={...plan,version:LADDER_VERSION,reviewKind:kind==='errors'?'errors':'extra',reviewCollection:kind,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:ladderBudget(plan),createdAt:Date.now(),selected:true};
   persistDaily();page='daily';renderNav();showDaily();rememberRoute();
@@ -108,3 +110,4 @@ function installLibraryReviewScreens(){
  };
 }
 installLibraryReviewScreens();
+

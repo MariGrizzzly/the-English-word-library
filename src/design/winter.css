@@ -6,12 +6,18 @@
 body.winter:not(.library-locked) > header { padding-top:31px }
 body.winter:not(.library-locked) > header::before,
 body.winter:not(.library-locked) > header::after {
-  content:""; position:absolute; top:0; width:min(34%,310px); height:32px;
-  background:url("winter-garland.svg?v=1") left top / 100% 100% no-repeat;
-  pointer-events:none;
+  content:""; position:absolute; top:0; left:0; width:100%; height:31px;
+  pointer-events:none; background-position:left top;
+  background-size:207px 31px; background-repeat:repeat-x;
 }
-body.winter:not(.library-locked) > header::before { left:0 }
-body.winter:not(.library-locked) > header::after { right:0; transform:scaleX(-1) }
+body.winter:not(.library-locked) > header::before { background-image:url("winter-garland.svg?v=2") }
+body.winter:not(.library-locked) > header::after { background-image:url("winter-garland-glow.svg?v=1"); opacity:.8 }
+@media (prefers-reduced-motion:no-preference) {
+  body.winter:not(.library-locked):not(:has(input:focus,textarea:focus,[contenteditable=true]:focus)) > header::after {
+    animation:winter-twinkle 2.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes winter-twinkle { from { opacity:.15 } to { opacity:1 } }
 body.winter .brand-mark { font-size:0; flex-shrink:0; position:relative }
 body.winter .brand-mark::after {
   content:""; position:absolute; inset:0; margin:auto; width:62%; height:62%;
@@ -29,17 +35,38 @@ body.winter .desk-lesson .left-leaf .ornament {
   background:url("winter-ornament.svg?v=1") center / 100px auto no-repeat;
 }
 body.winter .desk-lesson .ribbon {
-  background:linear-gradient(90deg,#74362e,#a34e42 46%,#74362e);
-  border-inline:1px solid #caa46d;
+  width:24px; height:68px; border:0; clip-path:none;
+  background:url("winter-bookmark.svg?v=1") center top / contain no-repeat;
 }
-body.winter .desk-lesson .left-leaf .eyebrow,
-body.winter .desk-incoming h2 {
-  padding-right:48px;
-  background:url("winter-sprig.svg?v=1") right center / 43px auto no-repeat;
+body.winter .desk-incoming::before {
+  width:34px; height:43px; top:-14px; right:14px; border:0; border-radius:0;
+  box-shadow:none; pointer-events:none; transform:none;
+  background:url("winter-paperclip.svg?v=1") center / contain no-repeat;
 }
+body.winter .desk-incoming h2,
 body.winter .desk-club h2.home-club-kicker {
-  padding-right:46px;
-  background:url("winter-sprig.svg?v=1") right center / 41px auto no-repeat;
+  padding-right:52px;
+  background:url("winter-sprig.svg?v=2") right center / 48px auto no-repeat;
+}
+body.winter .winter-lesson-heading {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(55px,6.6vw,90px);
+  align-items:center; gap:7px;
+}
+body.winter .desk-lesson .winter-lesson-heading .lesson-title {
+  margin:0; font-size:clamp(23px,2.4vw,36px);
+}
+body.winter .winter-daily-tree {
+  display:block; aspect-ratio:100/124;
+  background:url("winter-tree-off.svg?v=1") center / contain no-repeat;
+}
+body.winter .winter-daily-tree.is-lit { background-image:url("winter-tree-on.svg?v=1") }
+body.winter .desk-lesson .left-leaf .winter-tree-caption {
+  display:block; font:italic 14px/1.35 Georgia,serif; color:#51634b; margin:7px 0;
+}
+body.winter .desk-scene::after {
+  content:""; position:absolute; left:0; right:0; bottom:-1px; height:13px;
+  background:url("winter-snowbank.svg?v=1") left bottom / 130px 13px repeat-x;
+  pointer-events:none; border-radius:0 0 4px 4px;
 }
 body.winter .home-club-emblem {
   display:inline-block; vertical-align:-2px; width:14px; height:14px;
@@ -53,7 +80,7 @@ body.winter .home-club-art > *,
 body.winter .cj-cover-award .cj-doodle > * { visibility:hidden }
 body.winter .cj-cover-main::after {
   border-color:#d5c59652;
-  background:url("winter-sprig.svg?v=1") right top / 65px auto no-repeat;
+  background:url("winter-sprig.svg?v=2") right top / 65px auto no-repeat;
 }
 body.winter .cj-cover-main .cj-kicker { padding-right:42px }
 body.winter .cj-section > .cj-header {
@@ -90,16 +117,48 @@ body.winter .lesson-complete .eyebrow {
 @media(max-width:720px) {
   body.winter:not(.library-locked) > header { padding-top:23px }
   body.winter:not(.library-locked) > header::before,
-  body.winter:not(.library-locked) > header::after { width:min(42%,180px); height:23px }
+  body.winter:not(.library-locked) > header::after { height:23px; background-size:153px 23px }
   body.winter .desk-scene .desk-star { width:17px; height:17px }
   body.winter .desk-scene .desk-stat:first-child strong { padding-left:20px }
-  body.winter .desk-lesson .left-leaf .lesson-title {
-    padding-right:36px; background:url("winter-sprig.svg?v=1") right center / 32px auto no-repeat;
-  }
+  body.winter .winter-lesson-heading { grid-template-columns:minmax(0,1fr) 59px }
+  body.winter .desk-lesson .winter-lesson-heading .lesson-title { font-size:25px }
+  body.winter .desk-lesson .ribbon { width:20px; height:45px }
+  body.winter .desk-scene::after { height:9px; background-size:90px 9px }
   body.winter .cj-cover-main::after { background-size:44px auto }
   body.winter .cj-cover-main .cj-kicker { padding-right:25px }
   body.winter .lesson-complete .eyebrow { padding-top:36px; background-size:45px 32px }
 }
 @media(max-width:640px) {
   #winter-snow span:nth-child(n+17) { display:none }
+}
+
+
+/* Loading only: no busy main-thread effect on authenticated screens. */
+#winter-loading-snow { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0 }
+body.winter.library-locked:has(#main > .entrance-loading) {
+  background:radial-gradient(ellipse at 20% 12%,#344b76 0%,transparent 55%),linear-gradient(155deg,#101d39 15%,#202e54 70%,#322f54);
+  touch-action:pinch-zoom;
+}
+body.winter.library-locked #main:has(> .entrance-loading) { position:relative; z-index:1; pointer-events:none }
+body.winter .entrance-page.entrance-loading {
+  position:relative; pointer-events:auto; text-align:center; isolation:isolate;
+  border:1px solid #e7d7b6; border-radius:12px; border-left:1px solid #e7d7b6;
+  padding:50px 37px 43px!important;
+  background:#fcf5e7!important; box-shadow:0 5px 0 #d9c6a9,0 15px 50px #06102570;
+}
+body.winter .entrance-loading::before {
+  content:""; position:absolute; left:-2px; right:-2px; top:-13px; height:22px;
+  background:url("winter-snowbank.svg?v=1") left bottom / 180px 22px repeat-x;
+  pointer-events:none; border-radius:14px 14px 4px 4px;
+}
+body.winter .entrance-loading::after {
+  content:""; position:absolute; inset:-4px; z-index:-1;
+  background:url("winter-loader-lights.svg?v=1") center / 100% 100% no-repeat;
+  pointer-events:none;
+}
+body.winter .entrance-loading h1 { font-size:clamp(25px,5vw,36px); line-height:1.16; margin:0 0 18px; color:#314b42 }
+body.winter .entrance-loading p { color:#665d50; margin:9px 0; font-size:14px }
+body.winter .entrance-loading #cloudStatus:empty { display:none }
+@media(max-width:420px) {
+  body.winter .entrance-page.entrance-loading { padding:44px 25px 38px!important }
 }

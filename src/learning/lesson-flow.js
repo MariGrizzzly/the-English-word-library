@@ -1,4 +1,20 @@
 /* One ordinary chapter: vocabulary -> due grammar -> one completion. */
+// Only the fully finished ordinary chapter lights the seasonal daily tree.
+function libraryChapterFinished(d){
+ return !!(Number.isFinite(d?.createdAt)&&d.createdAt>0&&!d.reviewKind&&Array.isArray(d.queue)&&!d.queue.length&&['complete','none'].includes(d.grammarStage)&&(d.attempts>0||d.grammarStats?.attempts>0));
+}
+function libraryFinishedChapterTime(d){
+ return libraryChapterFinished(d)&&Number.isFinite(d.completedAt)&&d.completedAt>=d.createdAt?d.completedAt:0;
+}
+function libraryRecordFinishedChapter(d){
+ if(!cloudUser||!cloudReady||!libraryChapterFinished(d))return;
+ try{
+  const at=libraryFinishedChapterTime(d)||libraryCompletionTime(d);
+  if(Number.isFinite(at)&&at>=d.createdAt&&at>(Number(state.lastDailyCompletedAt)||0)){
+   state.lastDailyCompletedAt=at;save();
+  }
+ }catch(e){console.warn('Daily completion marker',e)}
+}
 (function(){
  const end=showLessonEnd,previousStart=startDaily,previousResume=window.libraryGrammarResume;
  const eligible=d=>!!(d?.createdAt&&!d.reviewKind&&Array.isArray(d.queue)&&!d.queue.length&&(d.attempts>0||d.grammarOnly));
@@ -9,12 +25,12 @@
  }
  function finishWithoutGrammar(d){
   if(page!=='daily'||daily?.createdAt!==d.createdAt)return;
-  daily.grammarStage='none';persistDaily();end();
+  daily.grammarStage='none';persistDaily();libraryRecordFinishedChapter(daily);end();
  }
  window.librarySkipUnavailableGrammar=()=>{if(eligible(daily))finishWithoutGrammar(daily)};
  showLessonEnd=function(){
   const d=daily,uid=cloudUser?.id;
-  if(!eligible(d)||!uid||['complete','none'].includes(d.grammarStage))return end.apply(this,arguments);
+  if(!eligible(d)||!uid||['complete','none'].includes(d.grammarStage)){libraryRecordFinishedChapter(d);return end.apply(this,arguments)}
   if(pending())return window.libraryGrammarIntegrated(d.createdAt);
   if(checking===uid+'|'+d.createdAt)return;
   const key=uid+'|'+d.createdAt;checking=key;
@@ -38,6 +54,7 @@
  }
  startDaily=function(){
   if(!cloudReady||!cloudUser)return previousStart.apply(this,arguments);
+  libraryRecordFinishedChapter(daily);
   if(pending())return window.libraryGrammarIntegrated(daily.createdAt);
   const p=learningPools();
   if(activeDaily()||p.fresh.length||p.review.length)return previousStart.apply(this,arguments);

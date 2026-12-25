@@ -11,7 +11,7 @@ async function saveLibraryPassword(recovery){if(!cloud||accountBusy)return;const
 function newPasswordForm(recovery){return '<form onsubmit="event.preventDefault();saveLibraryPassword('+recovery+')"><label for="newLibraryPassword">Новый пароль</label>'+passwordField('newLibraryPassword','new-password')+'<label for="repeatLibraryPassword">Повтори пароль</label>'+passwordField('repeatLibraryPassword','new-password')+'<div class="page-actions"><button type="submit">Сохранить пароль</button></div></form>'}
 function entrance(){
  document.body.classList.add('library-locked');$('nav').replaceChildren();
- let h='<section class="page account-page entrance-page"><h1>The English Word Library by MariNastya</h1>';
+ let h='<section class="page account-page entrance-page'+(checkingEntrance?' entrance-loading':'')+'"><h1>The English Word Library by MariNastya</h1>';
  if(checkingEntrance)h+='<p role="status">Проверяем вход…</p>';
  else if(recoveryPending)h+='<h2>Восстановление пароля</h2>'+newPasswordForm(true);
  else {
@@ -23,6 +23,7 @@ function entrance(){
  h+='</form>'+(inviteParam?'<p>После входа можно принять приглашение в общий клуб.</p>':'');
  }
  $('main').innerHTML=h+'<p id="cloudStatus" role="status">'+esc(cloudStatus)+'</p></section>';
+ window.libraryWinter?.loading(checkingEntrance);
  if(accessMode==='code'&&$('authEmail'))$('authEmail').readOnly=true;
  $('entranceForm')?.addEventListener('submit',e=>{e.preventDefault();if(accessMode==='password')authAction(false);else if(accessMode==='code')verifyLibraryCode();else emailAccess(accessMode)});
 }
@@ -30,4 +31,5 @@ const accessRender=render;render=function(){if(recoveryPending){entrance();retur
 const accessAccount=renderAccount;renderAccount=function(m){accessAccount(m);const exit=m.querySelector('.account-exit');if(exit)exit.insertAdjacentHTML('beforebegin','<details><summary>Изменить пароль</summary>'+newPasswordForm(false)+'</details>')};
 async function initCloud(){checkingEntrance=true;entrance();try{if(!cloud)throw Error('Сервис аккаунтов недоступен');const data=unwrap(await cloud.auth.getSession());checkingEntrance=false;if(recoveryPending&&data.session){entrance();return}recoveryPending=false;if(data.session)await loadAccount(data.session.user);else entrance()}catch(e){checkingEntrance=false;recoveryPending=false;statusCloud('Ошибка подключения: '+e.message);entrance()}}
 if(cloud)cloud.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;checkingEntrance=false;clearTimeout(cloudTimer);entrance()}if(event==='SIGNED_OUT'){cloudReady=false;cloudUser=null;club=null;clubMembers=[];session=null;daily=null;clearTimeout(cloudTimer);clearTimeout(advanceTimer);stopMarathon();checkingEntrance=false;recoveryPending=false;accessMode='password';entrance()}});
+
 

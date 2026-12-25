@@ -3,6 +3,7 @@ let syncedSignature='',syncPending=false,personalRefreshBusy=false;
 const syncSnapshot=()=>JSON.parse(JSON.stringify({state,daily}));
 const syncSignature=x=>JSON.stringify(x);
 const grammarStageRank=d=>({pending:1,none:2,complete:3}[d?.grammarStage]||0);
+const dailyCompletionStamp=s=>Number.isFinite(s?.lastDailyCompletedAt)&&s.lastDailyCompletedAt>0?s.lastDailyCompletedAt:0;
 function mergeProgress(local,remote){
  if(!remote?.state)return local;if(!local?.state)return remote;
  const a=local.state,b=remote.state,history=new Map(),key=h=>[h.id,h.at,h.mode,h.ok].join('|');
@@ -27,11 +28,13 @@ function mergeProgress(local,remote){
  const chosen=!ad?bd:!bd?ad:(ad.createdAt||0)>(bd.createdAt||0)?ad:(ad.createdAt||0)<(bd.createdAt||0)?bd:(ad.attempts||0)>(bd.attempts||0)?ad:(ad.attempts||0)<(bd.attempts||0)?bd:grammarStageRank(ad)>grammarStageRank(bd)?ad:bd;
  const packPicker={...(b.packPicker||{})};
  for(const [cid,v] of Object.entries(a.packPicker||{}))if(!packPicker[cid]||(v.updatedAt||0)>(packPicker[cid].updatedAt||0))packPicker[cid]=v;
- return {state:{...a,...b,words,history:all,lessonDays:ledger,packPicker},daily:chosen||null};
+ const lastDailyCompletedAt=Math.max(dailyCompletionStamp(a),dailyCompletionStamp(b));
+ return {state:{...a,...b,words,history:all,lessonDays:ledger,packPicker,...(lastDailyCompletedAt?{lastDailyCompletedAt}:{})},daily:chosen||null};
 }
 function writeLocalSync(){if(!cloudUser)return;localStorage.setItem('wl-user-'+cloudUser.id,JSON.stringify(state));localStorage.setItem('wl-daily-'+cloudUser.id,JSON.stringify(daily))}
 function hasUnsyncedProgress(a,b){
  if(!b?.state)return true;
+ if(dailyCompletionStamp(a.state)>dailyCompletionStamp(b.state))return true;
  if(a.daily?.createdAt&&a.daily.createdAt===b.daily?.createdAt&&grammarStageRank(a.daily)>grammarStageRank(b.daily))return true;
  const key=h=>[h.id,h.at,h.mode,h.ok].join('|'),remote=new Set((b.state.history||[]).map(key));
  if((a.state.history||[]).some(h=>!remote.has(key(h))))return true;
