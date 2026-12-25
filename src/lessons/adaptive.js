@@ -144,7 +144,7 @@ startDaily=function(){
  daily.queue=daily.queue.filter(t=>state.words.some(w=>w.id===t.id));
  page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
 };
-const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Слово по ситуации',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
+const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
 function taskContext(t,w,showWord){
  const p=t.example.split('___');contextSentence=p.join(showWord?w.en:'[пропуск]');
@@ -169,9 +169,9 @@ showDaily=function(){
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&t.example){
  html= (['context','reading'].includes(stage)?'<p class="prompt-sub">Прочитай и напиши перевод выделенного слова</p>':'')+taskContext(t,w,['context','reading'].includes(stage))+lessonInput(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){
- html='<div class="prompt">'+esc(t.prompt)+'</div>'+lessonInput();
+ html='<div class="prompt">'+esc(t.prompt)+'</div>'+lessonInput('Ответь по-английски своим предложением');
  }else if(['paraphrase','translation','compose'].includes(stage)){
- const prompt=stage==='compose'?'Составь своё предложение со словом '+w.en:stage==='paraphrase'?'Перефразируй, используя '+w.en+': '+t.prompt:t.prompt;
+ const prompt=stage==='compose'?'Составь своё предложение со словом '+w.en+' («'+w.ru+'»)':stage==='paraphrase'?'Перефразируй, используя '+w.en+': '+t.prompt:t.prompt;
  html='<div class="prompt">'+esc(prompt)+'</div>'+lessonInput('Напиши предложение по-английски');
  }else if(stage==='dictation'){
  html='<p class="prompt-sub">Послушай и напиши слово</p><button class="alt" onclick="playDailyWord()">🔊 Прослушать</button>'+lessonInput();
