@@ -43,10 +43,14 @@ function fixture(root='.') {
  const run=source=>vm.runInContext(source,ctx);
  run('Math.random=()=>0.42');
  const files=[...fs.readFileSync(root+'/index.html','utf8').matchAll(/src="(src\/[^?"]+\.js)\?/g)].map(m=>m[1]);
- for(const file of files)vm.runInContext(fs.readFileSync(root+'/'+file,'utf8'),ctx,{filename:file});
+ let publicEntries={};
+ for(const file of files){
+  vm.runInContext(fs.readFileSync(root+'/'+file,'utf8'),ctx,{filename:file});
+  if(file==='src/core/flows.js')publicEntries=Object.fromEntries('go render renderHome renderNav renderStats startDaily showDaily checkDaily dailyAnswer finishAdaptive showLessonEnd'.split(' ').map(name=>[name,ctx[name]]));
+ }
  function signIn(){
   run("cloudUser={id:'test',email:'test@example.invalid'};cloudReady=true;checkingEntrance=false;recoveryPending=false;club=null;clubMembers=[];state=seedState();daily=null;page='home';");
  }
- return {ctx,run,main,nav,document,ids,store,routeStore,requests,warnings,timers,signIn,files};
+ return {ctx,run,main,nav,document,ids,store,routeStore,requests,warnings,timers,signIn,files,publicEntries};
 }
 module.exports={fixture};

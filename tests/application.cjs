@@ -22,6 +22,8 @@ test('flow registry runs explicit order, binds this, returns promises and reject
 });
 test('all scripts load in index order; login, home, progress, club, catalog, and admin guard',async()=>{
  const f=fixture();await idle();
+ assert.equal(Object.keys(f.publicEntries).length,11);
+ for(const [name,fn] of Object.entries(f.publicEntries)){assert.equal(typeof fn,'function',name);assert.equal(f.ctx[name],fn,'Public flow overwritten: '+name)}
  assert.match(f.main.innerHTML,/Войди или создай аккаунт/);
  f.run("go('words')");assert.match(f.main.innerHTML,/Войди или создай аккаунт/);
  assert.equal(f.run('page'),'home');
