@@ -43,8 +43,14 @@ function correction(en,ru,message){
  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(message)+'</p><div class="prompt">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
+// The view owns the positive verdict; callers and AI sometimes include it in the detail.
+function correctFeedback(feedback){
+ const text=String(feedback||'').trim().replace(/^[✓✔]\s*/u,'');
+ const detail=text.replace(/^верно(?:[.!:,·]+\s*|$)/iu,'').trim();
+ return '✓ Верно'+(detail?' · '+detail:'');
+}
 function ladderFeedback(ok,feedback,en,ru,typoNeutral){
- return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно · '+feedback:feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+ return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?correctFeedback(feedback):feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
 }
 
 function audio({recovery,example,en,choices,attempts,remaining}){

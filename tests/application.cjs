@@ -58,6 +58,7 @@ test('wrong answer is recorded only after the learner resolves the dispute; stal
   buttons[Number(accept)].onclick();buttons[Number(accept)].onclick();
   assert.equal(f.run('state.history.length'),1);assert.equal(f.run('daily.attempts'),1);
   assert.equal(f.run('state.history[0].ok'),accept);assert.equal(f.run('state.words[0].level')<4,!accept);
+  if(accept){const html=f.ids.get('feedback').innerHTML;assert.match(html,/✓ Верно · Ответ засчитан\./);assert.equal((html.match(/Верно/gi)||[]).length,1)}
  }
  const f=fixture();await idle();f.signIn();seedReview(f);
  f.run("libraryAI=async()=>({correct:false})");f.ids.get('dailyResponse').value='wrong answer';await f.run('checkDaily()');
