@@ -53,8 +53,8 @@ function gradeTextStrict(a,w){
  return 'wrong';
 }
 gradeText=gradeTextStrict;
-const answerBeforeSentenceFeedback=dailyAnswer;
-dailyAnswer=async function(ok){
+
+libraryFlow.around("training/grading:sentence-feedback",(answerBeforeSentenceFeedback)=>async function(ok){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();
  if(ok!==false||!w||!['translation','paraphrase','compose'].includes(t.stage))return answerBeforeSentenceFeedback(ok);
  if(d.locked)return;
@@ -71,5 +71,5 @@ dailyAnswer=async function(ok){
  if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;
  d.locked=false;
  finishAdaptive(false,example?'Вариант ответа: '+example:'Не удалось получить пример целого предложения. Слово: '+w.en+' — '+w.ru);
-};
+});
 

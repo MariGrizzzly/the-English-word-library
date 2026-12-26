@@ -16,7 +16,8 @@ function libraryRecordFinishedChapter(d){
  }catch(e){console.warn('Daily completion marker',e)}
 }
 (function(){
- const end=showLessonEnd,previousStart=startDaily,previousResume=window.libraryGrammarResume;
+ const previousResume=window.libraryGrammarResume;
+ let end;
  const eligible=d=>!!(d?.createdAt&&!d.reviewKind&&Array.isArray(d.queue)&&!d.queue.length&&(d.attempts>0||d.grammarOnly));
  const pending=()=>eligible(daily)&&daily.grammarStage==='pending';
  let checking=null;
@@ -28,7 +29,7 @@ function libraryRecordFinishedChapter(d){
   daily.grammarStage='none';persistDaily();libraryRecordFinishedChapter(daily);end();
  }
  window.librarySkipUnavailableGrammar=()=>{if(eligible(daily))finishWithoutGrammar(daily)};
- showLessonEnd=function(){
+ libraryFlow.around("learning/lesson-flow:grammar-integration",next=>{end=next;return function(){
   const d=daily,uid=cloudUser?.id;
   if(!eligible(d)||!uid||['complete','none'].includes(d.grammarStage)){libraryRecordFinishedChapter(d);return end.apply(this,arguments)}
   if(pending())return window.libraryGrammarIntegrated(d.createdAt);
@@ -41,7 +42,7 @@ function libraryRecordFinishedChapter(d){
    if(!window.libraryGrammarPending())return finishWithoutGrammar(d);
    daily.grammarStage='pending';persistDaily();window.libraryGrammarIntegrated(d.createdAt);
   }).finally(()=>{if(checking===key)checking=null});
- };
+ }});
  window.libraryCompleteIntegratedGrammar=function(round){
   if(!cloudUser||round.owner!==cloudUser.id||daily?.createdAt!==round.lessonId||daily.grammarStage!=='pending')return false;
   daily.grammarStats={attempts:round.lessonAttempts||0,correct:round.lessonCorrect||0,rules:(round.lessonRuleIds||[]).length};
@@ -52,7 +53,7 @@ function libraryRecordFinishedChapter(d){
   daily={version:LADDER_VERSION,ids:[],newIds:[],queue:[],done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:0,createdAt:Date.now(),selected:true,grammarOnly:true,grammarStage:'pending'};
   persistDaily();window.libraryGrammarIntegrated(daily.createdAt);
  }
- startDaily=function(){
+ libraryFlow.around("learning/lesson-flow:chapter-start",(previousStart)=>function(){
   if(!cloudReady||!cloudUser)return previousStart.apply(this,arguments);
   libraryRecordFinishedChapter(daily);
   if(pending())return window.libraryGrammarIntegrated(daily.createdAt);
@@ -65,12 +66,12 @@ function libraryRecordFinishedChapter(d){
    if(ok&&window.libraryGrammarPending())return grammarOnly();
    previousStart();
   });
- };
+ });
  window.libraryGrammarResume=function(){if(pending())return window.libraryGrammarIntegrated(daily.createdAt);if(page==='home')return startDaily();return previousResume()};
- const home=renderHome;
- renderHome=function(m){
+
+ libraryFlow.around("learning/lesson-flow:pending-grammar-home",(home)=>function(m){
   home(m);if(!pending())return;
   const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;
   right.innerHTML='<div class="ribbon"></div><h2>Продолжим урок?</h2><p>Остались задания по грамматике.</p><button onclick="startDaily()">Продолжить урок →</button><div class="folio">02</div>';
- };
+ });
 })();

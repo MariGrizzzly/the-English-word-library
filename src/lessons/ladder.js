@@ -25,7 +25,7 @@ beginSelectedLesson=function(n){
  daily={...plan,version:LADDER_VERSION,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:ladderBudget(plan),createdAt:Date.now(),selected:true};
  persistDaily();page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
 };
-startDaily=function(){
+libraryFlow.base("lessons/ladder:ladder-start",function(){
  clearTimeout(advanceTimer);session=null;
  if(activeDaily()){
  if(daily.version!==LADDER_VERSION){
@@ -41,7 +41,7 @@ startDaily=function(){
  const today=localDay(),entry=lessonLedger()[today],hasDailyToday=!!(daily?.createdAt&&localDay(daily.createdAt)===today)||!!(entry?.fresh?.length||entry?.review?.length);
  if(!hasDailyToday){beginSelectedLesson(Math.min(10,pools.fresh.length));return}
  if(pools.fresh.length)showLessonPicker();else beginSelectedLesson(0);
-};
+});
 const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
  if(daily?.version!==LADDER_VERSION)return ladderOldAdapt(t,w);
@@ -60,8 +60,8 @@ adaptTask=function(t,w){
  t.choices=shuffle([...choices,{text:w.ru,ok:true}]);
  }
 };
-const ladderOldView=showDaily;
-showDaily=function(){
+
+libraryFlow.around("lessons/ladder:ladder-view",(ladderOldView)=>function(){
  if(page==='daily'&&daily?.version===LADDER_VERSION&&daily.queue.length){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
@@ -74,7 +74,7 @@ showDaily=function(){
  const t=daily.queue[0];
  if(t.stage==='intro'&&$('introActions')){/* original context card and rating controls stay intact */}
  }
-};
+});
 const ladderOldRate=rateContextCard;
 rateContextCard=function(rating){
  if(daily?.version!==LADDER_VERSION)return ladderOldRate(rating);
@@ -104,8 +104,8 @@ function ladderNext(stage,ok,assisted,initialRating){
  if(assisted)return 'write';
  return null;
 }
-const ladderOldFinish=finishAdaptive;
-finishAdaptive=function(ok,feedback=''){
+
+libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
  if(!w||d.locked||page!=='daily')return;
  d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
@@ -152,9 +152,9 @@ finishAdaptive=function(ok,feedback=''){
  const f=$('feedback');if(!f)return;
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
  else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно · '+feedback:feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
-};
-const ladderOldCheck=checkDaily;
-checkDaily=function(){
+});
+
+libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){
  const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
  if(d?.version!==LADDER_VERSION)return ladderOldCheck();
  if(!w||d.locked||!input?.value.trim())return;
@@ -167,14 +167,14 @@ checkDaily=function(){
  if(['write','support'].includes(t.stage)&&incidentalArticleMatch(value,w.en)&&!equivalentAnswer(value,w.en)){finishAdaptive(true,'Верно! Обрати внимание на артикль: '+w.en);return}
  if(grade==='typo'){t.typoNeutral=true;finishAdaptive(false,'Небольшая опечатка. Правильное написание: '+w.en+'. Исправим и повторим без подсказки.');return}
  finishAdaptive(grade==='exact');
-};
-const ladderOldAnswer=dailyAnswer;
-dailyAnswer=function(ok){
+});
+
+libraryFlow.around("lessons/ladder:ladder-answer",(ladderOldAnswer)=>function(ok){
  if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
  const t=daily.queue[0];if(t?.stage==='situation'){finishAdaptive(null,'Потренируемся в другой раз.');return}
  if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
  finishAdaptive(ok);
-};
+});
 const ladderOldEstimate=updateLessonEstimate;
 updateLessonEstimate=function(n){
  ladderOldEstimate(n);if(!lessonSelection)return;

@@ -376,8 +376,8 @@ function showBookMemoryOnCard(w){
 }
 (function(){
  const style=document.createElement('style');style.textContent="/* Compact book memory cards; no change to regular exercises. */\n.study-card.context-first-card.book-memory-card{gap:12px;padding:clamp(14px,3vw,28px);min-height:0}\n.book-memory-card .study-term{font-size:clamp(25px,4.8vw,40px);line-height:1.18}\n.book-memory-card .card-sentence-ru{font-size:clamp(15px,2vw,19px);line-height:1.4;margin:5px auto 0;max-width:36em}\n.book-memory-card #cardContext{width:100%;min-width:0}\n.book-memory{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,24px);max-width:650px;margin:14px auto 0;text-align:left}\n.book-memory-picture{flex:0 0 auto;width:clamp(128px,24vw,210px);aspect-ratio:1;background-color:#e6d9bf;border-radius:8px;border:1px solid #cbbd9e;overflow:hidden;display:grid;place-items:center}\n.book-memory-symbol{font-size:clamp(22px,4vw,38px);line-height:1.3;text-align:center}\n.book-memory-text{flex:0 1 320px;min-width:0}\n.book-memory-text .hint-note{font-size:clamp(15px,2vw,19px);line-height:1.5;color:#344738;text-align:left;background:none;border:0;padding:0;margin:0;overflow-wrap:anywhere}\n@media(max-width:560px){.book-memory{flex-direction:column;gap:9px;text-align:center;margin-top:10px}.book-memory-text{flex:auto;max-width:100%}.book-memory-text .hint-note{text-align:center;font-size:15px}.book-memory-picture{width:clamp(120px,36vw,156px)}.study-card.context-first-card.book-memory-card{gap:8px;padding:12px}.book-memory-card .study-term{font-size:clamp(24px,6vw,30px)}}\n";style.textContent+="\n.study-card.context-first-card.book-memory-bilingual{padding:clamp(16px,3vw,28px)!important;gap:0!important;min-height:0!important}\n.book-memory-bilingual .book-memory-layout{width:100%;max-width:720px;margin:0;justify-content:center;gap:clamp(16px,4vw,36px);align-items:center}\n.book-memory-bilingual .book-memory-picture{width:clamp(160px,30vw,240px)}\n.book-memory-bilingual .book-memory-text{flex:1 1 320px;min-width:0;max-width:430px;text-align:left}\n.book-memory-bilingual .card-flip-area{padding:0!important;text-align:left!important;margin:0 0 12px!important;min-height:0!important}\n.book-memory-bilingual .study-term{display:block;font-size:clamp(27px,4.5vw,42px);line-height:1.15;overflow-wrap:anywhere}\n.book-memory-bilingual .book-memory-sentence{font:clamp(16px,2.3vw,21px)/1.5 Georgia,serif;color:#344738;min-height:3em;text-align:left;overflow-wrap:anywhere}\n.book-memory-bilingual .book-memory-target{color:#294438;font-weight:700}\n.book-memory-bilingual .book-memory-sentence .context-token{font:inherit;color:inherit;background:none!important;box-shadow:none!important;border:0;padding:0!important;margin:0;display:inline!important;vertical-align:baseline;text-decoration:none}\n.book-memory-bilingual .book-memory-sentence .context-token:hover{text-decoration:underline}\n@media(max-width:560px){.study-card.context-first-card.book-memory-bilingual{padding:14px!important}.book-memory-bilingual .book-memory-layout{flex-direction:column;gap:14px}.book-memory-bilingual .book-memory-picture{width:clamp(132px,39vw,176px)}.book-memory-bilingual .book-memory-text{flex:0 1 auto;width:100%;max-width:none;text-align:center}.book-memory-bilingual .card-flip-area{text-align:center!important;margin:0 0 7px!important}.book-memory-bilingual .study-term{font-size:clamp(24px,6.5vw,31px)}.book-memory-bilingual .book-memory-sentence{font-size:16px;text-align:center;min-height:3em}}\n";document.head.appendChild(style);
- const previousRender=render;
- render=function(){repairWordContextCatalog();return previousRender.apply(this,arguments)};
+
+ libraryFlow.around("core/word-context:repair-context-catalog",(previousRender)=>function(){repairWordContextCatalog();return previousRender.apply(this,arguments)});
  const previousFlip=flipAdaptiveCard;
  flipAdaptiveCard=function(){
   previousFlip.apply(this,arguments);
@@ -387,8 +387,8 @@ function showBookMemoryOnCard(w){
   if(card?.classList.contains('book-memory-bilingual')){updateBilingualBookCard(card,w);return;}
   showBookMemoryOnCard(w);
  };
- const previous=showDaily;
- showDaily=function(){
+
+ libraryFlow.around("core/word-context:repair-lesson-context",(previous)=>function(){
   // Also repair cached choices from an already-open lesson without changing its progress.
   repairWordContextCatalog();
   const current=daily?.queue?.[0],word=current&&dailyWord();
@@ -416,5 +416,5 @@ function showBookMemoryOnCard(w){
    cue.innerHTML=wordContextMarkup(w);
    persistDaily();
   };
- };
+ });
 })();

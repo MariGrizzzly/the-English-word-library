@@ -8,7 +8,7 @@ async function syncClubView(){
  if(page==='club'&&!club)render();
  try{await flushCloud();await loadClub()}catch(e){clubLoadError=e.message}finally{clubLoading=false;if(page==='home'||(page==='club'&&(!club||previousClub!==club.id)))render()}
 }
-const goBeforeClub=go;go=function(p){goBeforeClub(p);if(p==='club'&&cloudReady)syncClubView()};
+libraryFlow.around("club/setup:sync-club",(goBeforeClub)=>function(p){goBeforeClub(p);if(p==='club'&&cloudReady)syncClubView()});
 function renderAccount(m){
  const me=clubMembers.find(x=>x.user_id===cloudUser?.id);
  m.innerHTML='<section class="page account-page profile-page"><div class="eyebrow">Личный профиль</div><h1 class="page-title">'+esc(me?.display_name||'Мой аккаунт')+'</h1><p class="profile-email">'+esc(cloudUser?.email||'')+'</p><div class="profile-metrics"><div><strong>'+state.words.length+'</strong><span>Слов в словаре</span></div><div><strong>'+mastered().length+'</strong><span>Освоено</span></div></div><p>Облачное сохранение: <span id="cloudStatus">'+esc(cloudStatus)+'</span></p><div class="page-actions"><button onclick="go(\'stats\')">Мой прогресс</button><button class="alt" onclick="go(\'club\')">'+(club?'Мой клуб':'Подключить клуб')+'</button></div><details><summary>Перенос прежних данных</summary><p>Если ты занималась до регистрации, можешь перенести слова и историю из этого браузера.</p><button class="alt" onclick="importGuest()">Перенести данные</button></details><div class="account-exit"><button class="ghost" onclick="logoutLibrary()">Выйти из аккаунта</button></div></section>';

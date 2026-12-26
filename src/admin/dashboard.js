@@ -1,7 +1,7 @@
 let adminData=null,adminLoading=false,adminError='',adminUid='';
 function adminAllowed(){return !!club&&club.owner_id===cloudUser?.id}
-const adminNavBefore=renderNav;renderNav=function(){adminNavBefore();document.querySelector('.admin-shortcut')?.remove();if(adminAllowed())$('nav').insertAdjacentHTML('afterend','<button class="admin-shortcut '+(page==='admin'?'active':'')+'" onclick="go(\'admin\')" title="Администрирование" aria-label="Администрирование"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m5 4V7m5 8v-6"/><path d="M7 6h2"/></svg></button>')};
-const adminGoBefore=go;go=function(p){if(p==='admin'&&!adminAllowed())return;adminGoBefore(p);if(p==='admin')refreshAdmin()};
+libraryFlow.around("admin/dashboard:admin-navigation",(adminNavBefore)=>function(){adminNavBefore();document.querySelector('.admin-shortcut')?.remove();if(adminAllowed())$('nav').insertAdjacentHTML('afterend','<button class="admin-shortcut '+(page==='admin'?'active':'')+'" onclick="go(\'admin\')" title="Администрирование" aria-label="Администрирование"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m5 4V7m5 8v-6"/><path d="M7 6h2"/></svg></button>')});
+libraryFlow.around("admin/dashboard:admin-route",(adminGoBefore)=>function(p){if(p==='admin'&&!adminAllowed())return;adminGoBefore(p);if(p==='admin')refreshAdmin()});
 async function refreshAdmin(){
  if(!adminAllowed()||adminLoading)return;
  const uid=cloudUser.id;adminLoading=true;adminError='';if(adminUid!==uid)adminData=null;

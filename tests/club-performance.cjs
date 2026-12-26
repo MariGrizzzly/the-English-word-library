@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {fixtureFlows}=require('./helpers/flow-fixture.cjs');
 
 function fixture() {
   const calls = [], writes = [], errors = [];
@@ -27,9 +28,7 @@ function fixture() {
   };
   ctx.window=ctx;
   vm.createContext(ctx);
-  for (const file of ['secret-catalog','ordinary-catalog','secret-event-rules','secret-awards']) {
-    vm.runInContext(fs.readFileSync('src/club/'+file+'.js','utf8'),ctx,{filename:file});
-  }
+  fixtureFlows(ctx,['secret-catalog','ordinary-catalog','secret-event-rules','secret-awards'].map(file=>fs.readFileSync('src/club/'+file+'.js','utf8')).join('\n'));
   return {ctx,calls,writes,errors,records,tick};
 }
 function event(user_id,time){
@@ -102,8 +101,8 @@ test('club refresh keeps current state visible, preserves progress and skips red
     go(){},setInterval(){},clearTimeout(){}
   });
   const run=source=>vm.runInContext(source,ctx);
-  for(const name of ['sync/account-base','club/setup'])run(fs.readFileSync('src/'+name+'.js','utf8'));
-  run("cloudUser={id:'a'};cloudReady=true;club={id:'pair'};flushCloud=async()=>{};render=()=>{count++};var count=0");
+  fixtureFlows(ctx,['sync/account-base','club/setup'].map(name=>fs.readFileSync('src/'+name+'.js','utf8')).join('\n'));
+  run("cloudUser={id:'a'};cloudReady=true;club={id:'pair'};flushCloud=async()=>{};");
   const pending=run("loadClub()");
   assert.equal(run("club.id"),'pair');
   await pending;
@@ -111,7 +110,7 @@ test('club refresh keeps current state visible, preserves progress and skips red
   assert.equal(ctx.state.words[0].en,'updated');
   assert.equal(ctx.state.words[1].en,'local');
   await run('syncClubView()');
-  assert.equal(run('count'),0);
+  assert.equal(renders,0);
   fail=true;
   const previous=ctx.state.words;
   await run('syncClubView()');

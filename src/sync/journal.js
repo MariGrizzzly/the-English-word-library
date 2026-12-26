@@ -54,8 +54,8 @@ const journalLogout=logoutLibrary;
 logoutLibrary=async function(){await journalLogout();if(!cloudUser&&journalChannel){await cloud.removeChannel(journalChannel);journalChannel=null;knownAnswers.clear();knownDays.clear()}};
 const statusBeforeIndicator=statusCloud;
 statusCloud=function(t){statusBeforeIndicator(t);const el=document.getElementById('syncIndicator');if(el){el.textContent=t;el.title=t}};
-const renderBeforeIndicator=render;
-render=function(){renderBeforeIndicator();if(!cloudReady||!cloudUser)return;const head=document.querySelector('header');if(!head)return;let el=document.getElementById('syncIndicator');if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');el.style.cssText='display:block;text-align:right;font-size:11px;padding:3px 12px;color:inherit;opacity:.85';head.appendChild(el)}el.textContent=syncPending?'Сохранение…':cloudStatus||'Облачное сохранение';};
 
-const goBeforeLessonSave=go;
-go=function(p){if(page==='daily'&&p!=='daily'&&cloudReady){persistDaily();flushCloud().catch(()=>{});}goBeforeLessonSave(p)};
+libraryFlow.around("sync/journal:sync-indicator",(renderBeforeIndicator)=>function(){renderBeforeIndicator();if(!cloudReady||!cloudUser)return;const head=document.querySelector('header');if(!head)return;let el=document.getElementById('syncIndicator');if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');el.style.cssText='display:block;text-align:right;font-size:11px;padding:3px 12px;color:inherit;opacity:.85';head.appendChild(el)}el.textContent=syncPending?'Сохранение…':cloudStatus||'Облачное сохранение';});
+
+
+libraryFlow.around("sync/journal:persist-lesson-on-exit",(goBeforeLessonSave)=>function(p){if(page==='daily'&&p!=='daily'&&cloudReady){persistDaily();flushCloud().catch(()=>{});}goBeforeLessonSave(p)});

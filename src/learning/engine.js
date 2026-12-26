@@ -136,8 +136,8 @@ function installLibraryKnowledge(){
   if(stage==='write'&&rec.used.filter(s=>s==='write').length>=2)return null;
   return priorNext(stage,ok,assisted,initialRating);
  };
- const beforeFinish=finishAdaptive;
- finishAdaptive=function(ok,feedback=''){
+
+ libraryFlow.around("learning/engine:learning-evidence",(beforeFinish)=>function(ok,feedback=''){
   const d=daily,t=d?.queue[0],w=t&&dailyWord();
   if(page!=='daily'||!w||d.locked||d.version!==LADDER_VERSION)return beforeFinish(ok,feedback);
   const rec=lessonRecord(w);
@@ -145,9 +145,9 @@ function installLibraryKnowledge(){
   else if(t.alternativeNeutral)addNeutral(w,'diagnostic-alternative','guided-'+t.stage,'alternative');
   const old=finishing;finishing={w,rec,t};
   try{return beforeFinish(ok,feedback)}finally{finishing=old}
- };
- const beforeShow=showDaily;
- showDaily=function(){
+ });
+
+ libraryFlow.around("learning/engine:prepare-learning-task",(beforeShow)=>function(){
   if(page==='daily'&&daily?.queue?.length){
    if(daily.version!==LADDER_VERSION&&activeDaily())return startDaily();
    const t=daily.queue[0],w=dailyWord();
@@ -164,7 +164,7 @@ function installLibraryKnowledge(){
    }
   }
   return beforeShow();
- };
+ });
  return {profile,profiles,events,options};
 }
 const libraryKnowledgeRuntime=installLibraryKnowledge();
@@ -173,7 +173,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
 (function(){
  const submitted=new WeakSet();
  let pending=null,pendingLastLabel='';
- const oldCheck=checkDaily,oldAnswer=dailyAnswer,oldFinish=finishAdaptive,oldShow=showDaily;
+
  function disputeLabel(){
   let gender='neutral';
   try{gender=JSON.parse(localStorage.getItem('wl-audio-v1-'+(cloudUser?.id||'guest'))||'{}').gender||'neutral'}catch{}
@@ -187,20 +187,20 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
 
  }
 
- checkDaily=function(){
+ libraryFlow.around("learning/engine:track-submission",(oldCheck)=>function(){
   const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
   if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','cloze','dictation'].includes(t.stage)){
    if(!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
    submitted.add(t);
   }
   return oldCheck.apply(this,arguments);
- };
- dailyAnswer=function(ok){const t=daily?.queue[0];if(t)submitted.delete(t);return oldAnswer.apply(this,arguments)};
- showDaily=function(){
+ });
+ libraryFlow.around("learning/engine:clear-submission",(oldAnswer)=>function(ok){const t=daily?.queue[0];if(t)submitted.delete(t);return oldAnswer.apply(this,arguments)});
+ libraryFlow.around("learning/engine:reset-dispute",(oldShow)=>function(){
   if(pending){const p=pending;pending=null;if(daily===p.d&&daily.queue[0]===p.t){daily.locked=false;delete p.t.typoNeutral;delete p.t.alternativeNeutral}}
   return oldShow.apply(this,arguments);
- };
- finishAdaptive=function(ok,feedback=''){
+ });
+ libraryFlow.around("learning/engine:dispute-verdict",(oldFinish)=>function(ok,feedback=''){
   const d=daily,t=d?.queue[0],w=t&&dailyWord(),f=$('feedback');
   if(!w||!t||!f||page!=='daily'||d.locked||d.version!==LADDER_VERSION||!submitted.has(t)||ok!==false)return oldFinish.apply(this,arguments);
   submitted.delete(t);
@@ -218,7 +218,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
    if(!accepted){clearTimeout(advanceTimer);showDaily();}
   };
   const buttons=f.querySelectorAll('button');buttons[0].onclick=()=>resolve(false);buttons[1].onclick=()=>resolve(true);
- };
+ });
  const priorManualCheck=check;
  let manualPending=null;
  const priorExercise=showExercise;

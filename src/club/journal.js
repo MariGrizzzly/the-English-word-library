@@ -154,8 +154,8 @@ function paintHomeClub(box){
  box.innerHTML=shell('<div style="display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #bca987;color:#304735"><div><div class="home-club-kicker">БИТВА НЕДЕЛИ</div><strong style="display:block;font:600 19px Georgia;margin:5px 0">'+headline+'</strong><p class="home-club-caption" style="margin:0">'+detail+'</p></div>'+art(gap>0)+'</div><div style="display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0"><span aria-hidden="true" style="font-size:24px;color:#846a43">✎</span><div><p class="cj-chronicle-line" style="margin:5px 0;font-size:14px;color:#304735">'+daily+'</p></div></div>');
  window.libraryClubChronicle?.(box.querySelector('.cj-chronicle-line'),chronicleContext(today,from,ms,gap,daily));
 }
-const homeBeforeJournal=renderHome;
-renderHome=function(m){homeBeforeJournal(m);if(!cloudUser||!club)return;paintHomeClub(m.querySelector('.desk-club'));if(!error)refresh();};
+
+libraryFlow.around("club/journal:club-preview",(homeBeforeJournal)=>function(m){homeBeforeJournal(m);if(!cloudUser||!club)return;paintHomeClub(m.querySelector('.desk-club'));if(!error)refresh();});
 
 const priorSync=syncClubView;syncClubView=async function(){if(clubLoading)return;const started=Date.now();await priorSync();if((page==='club'||page==='home')&&fetched<started)refresh(true)};
 // Refresh background club stats only while the home page is idle.

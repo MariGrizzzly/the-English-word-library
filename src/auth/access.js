@@ -27,7 +27,7 @@ function entrance(){
  if(accessMode==='code'&&$('authEmail'))$('authEmail').readOnly=true;
  $('entranceForm')?.addEventListener('submit',e=>{e.preventDefault();if(accessMode==='password')authAction(false);else if(accessMode==='code')verifyLibraryCode();else emailAccess(accessMode)});
 }
-const accessRender=render;render=function(){if(recoveryPending){entrance();return}accessRender()};
+libraryFlow.around("auth/access:recovery-guard",(accessRender)=>function(){if(recoveryPending){entrance();return}accessRender()});
 const accessAccount=renderAccount;renderAccount=function(m){accessAccount(m);const exit=m.querySelector('.account-exit');if(exit)exit.insertAdjacentHTML('beforebegin','<details><summary>Изменить пароль</summary>'+newPasswordForm(false)+'</details>')};
 async function initCloud(){checkingEntrance=true;entrance();try{if(!cloud)throw Error('Сервис аккаунтов недоступен');const data=unwrap(await cloud.auth.getSession());checkingEntrance=false;if(recoveryPending&&data.session){entrance();return}recoveryPending=false;if(data.session)await loadAccount(data.session.user);else entrance()}catch(e){checkingEntrance=false;recoveryPending=false;statusCloud('Ошибка подключения: '+e.message);entrance()}}
 if(cloud)cloud.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recoveryPending=true;checkingEntrance=false;clearTimeout(cloudTimer);entrance()}if(event==='SIGNED_OUT'){cloudReady=false;cloudUser=null;club=null;clubMembers=[];session=null;daily=null;clearTimeout(cloudTimer);clearTimeout(advanceTimer);stopMarathon();checkingEntrance=false;recoveryPending=false;accessMode='password';entrance()}});

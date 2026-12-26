@@ -56,10 +56,10 @@ loadAccount=async function(user){
  if(saved.page==='train'&&$('scope')&&[...$('scope').options].some(o=>o.value===saved.scope))$('scope').value=saved.scope;
  rememberRoute();
 };
-const routeRenderBefore=render;
-render=function(){if(restoringRoute)return;routeRenderBefore();rememberRoute()};
-const routeGoBefore=go;
-go=function(p){savePracticeRound();if(p!=='daily'){clearTimeout(advanceTimer);if(page==='daily'&&daily){persistDaily()}}routeGoBefore(p);rememberRoute()};
+
+libraryFlow.around("core/routes:remember-route",(routeRenderBefore)=>function(){if(restoringRoute)return;routeRenderBefore();rememberRoute()});
+
+libraryFlow.around("core/routes:save-restore-route",(routeGoBefore)=>function(p){savePracticeRound();if(p!=='daily'){clearTimeout(advanceTimer);if(page==='daily'&&daily){persistDaily()}}routeGoBefore(p);rememberRoute()});
 const routeExerciseBefore=showExercise;
 showExercise=function(){
  routeExerciseBefore();
@@ -76,8 +76,8 @@ showExercise=function(){
  }
  rememberRoute();
 };
-const routeDailyBefore=showDaily;
-showDaily=function(){routeDailyBefore();rememberRoute()};
+
+libraryFlow.around("core/routes:remember-lesson-route",(routeDailyBefore)=>function(){routeDailyBefore();rememberRoute()});
 const routePickerBefore=showLessonPicker;
 showLessonPicker=function(){routePickerBefore();rememberRoute()};
 const routeAnswerBefore=answer;

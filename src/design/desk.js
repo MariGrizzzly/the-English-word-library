@@ -1,6 +1,6 @@
 /* A compact desk header: one progress strip, no duplicate reader's card. */
-const deskBeforeCompact=renderHome;
-renderHome=function(m){
+
+libraryFlow.around("design/desk:compact-desk",(deskBeforeCompact)=>function(m){
  deskBeforeCompact(m);
  const head=m.querySelector('.desk-head'),today=todayLearning();
  if(head){
@@ -11,5 +11,5 @@ renderHome=function(m){
  m.querySelector('.desk-slip')?.remove();
  window.libraryWinter?.decorateHome(m);
  const game=m.querySelector('.desk-games span');if(game)game.textContent='Самостоятельная практика';
-};
+});
 

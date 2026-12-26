@@ -1,9 +1,10 @@
 const vm=require('vm'),fs=require('fs'),read=p=>fs.readFileSync('src/'+p+'.js','utf8'),lines=(p,a,b)=>read(p).split('\n').slice(a-1,b).join('\n');
+const {fixtureFlows}=require('./helpers/flow-fixture.cjs');
 const D=86400000,zero=Date.UTC(2026,0,1,10);let now=zero;
 const c={Date:class extends Date{static now(){return now}},console,Math,document:{querySelectorAll:()=>[]},$:()=>null,SpeechSynthesisUtterance:class{},speechSynthesis:{},libraryAudioPaused:()=>c.pause,bankData:()=>null,lessonContext:w=>w.example,shuffle:a=>a,norm:s=>s,NEW_CAP:5,page:'daily',REVIEW_CAP:10};
-for(let n of 'adaptTask showDaily rateContextCard finishAdaptive checkDaily dailyAnswer updateLessonEstimate typoNotice showExercise check save persistDaily'.split(' '))c[n]=()=>{};
+for(let n of 'adaptTask showDaily rateContextCard finishAdaptive checkDaily dailyAnswer updateLessonEstimate typoNotice showExercise check save persistDaily render start renderHome showLessonEnd renderStats renderNav rememberRoute clearTimeout activeDaily'.split(' '))c[n]=()=>{};
 c.window=c;vm.createContext(c);
-vm.runInContext([lines('core/base',266,286),lines('core/base',357,357),lines('lessons/daily',4,8),lines('lessons/daily',19,24),read('lessons/adaptive').match(/^function (?:newWord|lessonRecord)\(.*$/gm).join('\n'),read('learning/mastery'),read('lessons/ladder'),read('learning/knowledge'),read('learning/engine'),lines('progress/stages',9,17)].join('\n'),c);
+fixtureFlows(c,[read('core/base').split('function practiceEvidence(')[1].split('function record(')[0].replace(/^/,'function practiceEvidence('),read('core/base').match(/^function dailyWord\(.*$/m)[0],lines('lessons/daily',4,8),lines('lessons/daily',19,24),read('lessons/adaptive').match(/^function (?:newWord|lessonRecord)\(.*$/gm).join('\n'),read('learning/mastery'),read('lessons/ladder'),read('learning/knowledge'),read('learning/engine'),lines('progress/stages',9,17),lines('lessons/adaptive',133,133),read('learning/review'),read('learning/lesson-flow')].join('\n'));
 c.libraryKnowledgeRuntime=vm.runInContext('libraryKnowledgeRuntime',c);
 function init(level=0,example=true,prev='',pause=false){
 now=zero;c.pause=pause;let w={id:1,en:'reliable',ru:'надёжный',level,due:now,example:example?'A ___ source':'',lastMechanic:prev};
@@ -137,9 +138,7 @@ test('accelerated path keeps the same checks and shortens the clean route',()=>{
  assert.ok(days(2)<days(0));
 });
 test('opening errors resumes pending grammar without replacing the chapter',()=>{
-for(const n of 'render start renderHome showLessonEnd renderStats renderNav rememberRoute clearTimeout'.split(' '))c[n]=()=>{};
-Object.assign(c,{activeDaily:()=>false,cloudReady:true,cloudUser:{id:'u'},advanceTimer:null,showDaily(){},session:null,libraryGrammarIntegrated:()=>true,libraryGrammarPending:()=>true});
-vm.runInContext(lines('lessons/adaptive',133,133)+'\n'+read('learning/review')+'\n'+read('learning/lesson-flow'),c);
+Object.assign(c,{activeDaily:()=>false,cloudReady:true,cloudUser:{id:'u'},advanceTimer:null,session:null,libraryGrammarIntegrated:()=>true,libraryGrammarPending:()=>true});
 let w=init(4);c.state.history.push({id:1,at:now-5000,mode:'guided-write',ok:false});c.daily={createdAt:now-6000,attempts:1,queue:[],grammarStage:'pending'};let prior=c.daily;c.libraryErrorsStart();assert.equal(c.daily,prior);
 });
 test('complete lesson scripts parse and load in dependency order',()=>{
