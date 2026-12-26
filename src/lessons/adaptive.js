@@ -131,19 +131,7 @@ function createLesson(){
  return {...plan,version:3,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:LESSON_CAP,createdAt:Date.now()};
 }
 const priorActiveDaily=activeDaily;activeDaily=function(){return !!(daily&&Array.isArray(daily.queue)&&daily.queue.some(t=>state.words.some(w=>w.id===t.id)))};
-startDaily=function(){
- clearTimeout(advanceTimer);session=null;
- if(activeDaily()&&daily.version!==3){
- // Keep prior answers and completed words; migrate only the remaining words to short reviews.
- const remaining=[...new Set(daily.queue.map(t=>t.id))].filter(id=>state.words.some(w=>w.id===id)).slice(0,LESSON_CAP);
- const done=(daily.done||[]).filter(id=>state.words.some(w=>w.id===id));
- daily={version:3,ids:[...new Set([...done,...remaining])],newIds:[],queue:remaining.map(id=>({id,kind:'review'})),done,deferred:[],records:{},mistakes:0,attempts:0,limit:LESSON_CAP,locked:false};
- }
- if(!activeDaily())daily=createLesson();
- if(!daily){page='daily';renderNav();showDaily();return}
- daily.queue=daily.queue.filter(t=>state.words.some(w=>w.id===t.id));
- page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
-};
+
 const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
 function taskContext(t,w,showWord){
@@ -151,11 +139,8 @@ function taskContext(t,w,showWord){
  return '<div class="context-sentence">'+tokenMarkup(p[0])+(showWord?'<strong class="context-target">'+esc(w.en)+'</strong>':'<strong class="context-target">____</strong>')+tokenMarkup(p[1].replace(/\.\s*$/,''))+'</div><div id="lookupPanel" aria-live="polite"></div>';
 }
 function lessonInput(placeholder='Ответ по-английски'){return '<form onsubmit="event.preventDefault();checkDaily()"><input id="dailyResponse" maxlength="400" autocomplete="off" placeholder="'+esc(placeholder)+'"><div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>'}
-function showLessonEnd(){
- const d=daily,done=d?.done?.length||0,remaining=d?.deferred?.length||0;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><h1 class="page-title">'+(d?'Глава завершена':'На сегодня всё повторено')+'</h1>'+(d?'<p>'+d.attempts+' заданий · '+done+' слов закреплено</p><p>'+remaining+' слов вернутся на следующем повторении.</p>':'<p>Следующее повторение появится по расписанию.</p>')+'<button onclick="go(\'home\')">К читальному столу</button></article></div>';
-}
-showDaily=function(){
+
+libraryFlow.base("lessons/adaptive:adaptive-view",function(){
  clearTimeout(advanceTimer);lookupToken++;lookupDraft=null;if(page!=='daily')return;
  if(!daily||!daily.queue.length){showLessonEnd();return}
  const d=daily,t=d.queue[0],w=dailyWord();if(!w){d.queue.shift();showDaily();return}
@@ -180,7 +165,7 @@ showDaily=function(){
  }
  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(d.attempts+1,d.limit)+' / '+Math.min(d.attempts+d.queue.length,d.limit)+' заданий</small></div><div class="progress"><i style="width:'+100*d.attempts/Math.max(1,d.attempts+d.queue.length)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
  focusAnswer();
-};
+});
 function playDailyWord(){try{const u=new SpeechSynthesisUtterance(dailyWord().en);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){$('feedback').textContent='Озвучка недоступна. Можно пропустить.'}}
 function flipAdaptiveCard(){
  const b=$('introCard'),t=daily.queue[0],w=dailyWord();if(!b||daily.locked)return;
@@ -190,7 +175,7 @@ function flipAdaptiveCard(){
 }
 function lessonRecord(w){return daily.records[w.id]||(daily.records[w.id]={used:[],errors:0,correct:0})}
 function finishIntro(){if(daily.queue[0]?.kind!=='intro'||daily.locked)return;finishAdaptive(null)}
-function finishAdaptive(ok,feedback=''){
+libraryFlow.base("lessons/adaptive:adaptive-finish",function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(page!=='daily'||!w||d.locked)return;
  d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
  if(t.example)w.lastContext=t.example;if(ok!==null){w.lastMechanic=t.stage;state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now()});w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;if(ok)rec.correct++;else{rec.errors++;d.mistakes++}}
@@ -203,9 +188,9 @@ function finishAdaptive(ok,feedback=''){
  save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  if(ok===null||ok===true&&!feedback){$('feedback').innerHTML=ok===true?'<div class="feedback ok">✓ Верно</div>':'';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},ok===null?30:300)}
  else $('feedback').innerHTML='<div class="feedback '+(ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно':feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
-}
-dailyAnswer=function(ok){const t=daily?.queue[0];finishAdaptive(ok,t?.explanation||'')};
-checkDaily=async function(){
+});
+libraryFlow.base("lessons/adaptive:adaptive-answer",function(ok){const t=daily?.queue[0];finishAdaptive(ok,t?.explanation||'')});
+libraryFlow.base("lessons/adaptive:adaptive-check",async function(){
  const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');if(!input?.value.trim()||d.locked||!w)return;
  const value=input.value.trim(),stage=t.stage;
  if(!['context','reading','paraphrase','translation','compose'].includes(stage)){
@@ -219,6 +204,6 @@ checkDaily=async function(){
  const question=['context','reading'].includes(stage)?'Переведи только '+w.en+' на русский в контексте '+t.example.replace('___',w.en)+'. Допустимые значения: '+w.ru:stage==='compose'?'Проверь, что предложение естественное и использует слово '+w.en+' в значении '+w.ru:stage==='paraphrase'?'Перефразируй '+t.prompt+' с использованием '+w.en: 'Переведи '+t.prompt+' на английский, употребив '+w.en;
  try{const g=await libraryAI('grade',{question,answer:value});if(page!=='daily'||daily!==d||d.queue[0]!==t||cloudUser?.id!==uid)return;d.locked=false;if(typeof g?.correct!=='boolean')throw Error('Не удалось проверить');finishAdaptive(g.correct,(g.correct?'✓ ':'')+(g.feedback||'')+(g.example?' · '+g.example:''))}
  catch(e){if(page==='daily'&&daily===d&&d.queue[0]===t&&cloudUser?.id===uid){d.locked=false;input.disabled=false;$('feedback').innerHTML='<div class="feedback">ИИ недоступен. Словарный перевод: '+esc(w.ru)+'</div><button class="alt" onclick="finishAdaptive(null)">Отложить без ошибки</button>'}}
-};
-const homeBeforeAdaptive=renderHome;renderHome=function(m){homeBeforeAdaptive(m);const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;const plan=activeDaily()?null:planWords(state.words);const ids=plan?plan.ids:daily.queue.map(t=>t.id);const remaining=state.words.filter(w=>ids.includes(w.id));const fresh=remaining.filter(w=>plan?plan.newIds.includes(w.id):daily.newIds?.includes(w.id));const counts=right.querySelector('.lesson-count');if(counts)counts.innerHTML='<div><b>'+fresh.length+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh.length)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent=remaining.length?'В уроке: '+(plan?plan.queue.length:daily.queue.length)+' заданий · до 24 за урок':'На сегодня всё повторено';const b=right.querySelector('button');if(b)b.textContent=activeDaily()?'Продолжить урок →':remaining.length?'Начать урок →':'Урок завершён';if(b&&!remaining.length)b.disabled=true};
+});
+libraryFlow.around("lessons/adaptive:adaptive-home",(homeBeforeAdaptive)=>function(m){homeBeforeAdaptive(m);const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;const plan=activeDaily()?null:planWords(state.words);const ids=plan?plan.ids:daily.queue.map(t=>t.id);const remaining=state.words.filter(w=>ids.includes(w.id));const fresh=remaining.filter(w=>plan?plan.newIds.includes(w.id):daily.newIds?.includes(w.id));const counts=right.querySelector('.lesson-count');if(counts)counts.innerHTML='<div><b>'+fresh.length+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh.length)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent=remaining.length?'В уроке: '+(plan?plan.queue.length:daily.queue.length)+' заданий · до 24 за урок':'На сегодня всё повторено';const b=right.querySelector('button');if(b)b.textContent=activeDaily()?'Продолжить урок →':remaining.length?'Начать урок →':'Урок завершён';if(b&&!remaining.length)b.disabled=true});
 

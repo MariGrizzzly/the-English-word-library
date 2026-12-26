@@ -10,16 +10,16 @@ function hideCompletedAnswerControls(){
  if(['Проверить','Не помню','Пропустить'].includes(b.textContent.trim())){b.disabled=true;b.hidden=true;b.style.display='none'}
  }
 }
-const finishBeforeAnswerControls=finishAdaptive;
-finishAdaptive=function(ok,feedback=''){
+
+libraryFlow.around("training/alternatives:answer-controls",(finishBeforeAnswerControls)=>function(ok,feedback=''){
  const d=daily,t=d?.queue[0];
  finishBeforeAnswerControls(ok,feedback);
  if(d&&t&&daily===d&&d.locked&&d.queue[0]!==t)hideCompletedAnswerControls();
-};
+});
 const manualBeforeAnswerControls=answer;
 answer=function(ok){const current=session;manualBeforeAnswerControls(ok);if(current&&session===current&&current.answered)hideCompletedAnswerControls()};
-const exactDailyCheck=checkDaily;
-checkDaily=async function(){
+
+libraryFlow.around("training/alternatives:semantic-alternative",(exactDailyCheck)=>async function(){
  const d=daily,t=d?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
  if(!w||!input?.value.trim()||d.locked||!['support','write'].includes(t.stage))return exactDailyCheck();
  const value=input.value.trim(),grade=gradeText(value,w);
@@ -43,5 +43,5 @@ checkDaily=async function(){
  }
  if(result.correct){acceptAlternative();return}
  finishAdaptive(false,'Изучаемый вариант: '+w.en+' — '+w.ru+(typeof result.feedback==='string'&&result.feedback.trim()?'. '+result.feedback.slice(0,350):''));
-};
+});
 

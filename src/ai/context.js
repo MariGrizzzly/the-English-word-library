@@ -33,23 +33,9 @@ function clickableSentence(w){
  function tokens(t){return t.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
  return tokens(parts[0])+'<strong class="context-target">'+esc(w.en)+'</strong>'+tokens(parts[1]);
 }
-const contextBaseDaily=showDaily;showDaily=function(){
- if(page!=='daily'||daily?.queue[0]?.stage!=='context'){contextBaseDaily();return}
- const w=dailyWord(),d=daily;if(!w?.example||w.example.split('___').length!==2){d.queue[0].stage='support';contextBaseDaily();return}
- clearTimeout(advanceTimer);d.locked=false;persistDaily();
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Значение в контексте</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div><p class="prompt-sub">Напиши перевод выделенного слова</p><div class="context-sentence">'+clickableSentence(w)+'</div><div id="lookupPanel" aria-live="polite"></div><input id="dailyResponse" autocomplete="off" placeholder="Ответ по-русски" onkeydown="if(event.key===\'Enter\'&&!event.isComposing)checkDaily()"><div class="page-actions"><button onclick="checkDaily()">Проверить</button><button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div><div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();
-};
+
 function ruKey(t){return norm(t).replace(/[.,!?;:]+$/,'').replace(/\s+/g,' ')}
-const contextBaseCheck=checkDaily;checkDaily=async function(){
- if(daily?.queue[0]?.stage!=='context')return contextBaseCheck();
- const input=$('dailyResponse'),w=dailyWord();if(!input?.value.trim()||daily.locked)return;
- const a=ruKey(input.value),variants=w.ru.split(/[;,/]/).map(ruKey).filter(Boolean);
- if(variants.includes(a)){dailyAnswer(true);return}
- if(variants.some(v=>v.length>=5&&editDistance(v,a)===1)){typoNotice(w,input);$('feedback').textContent='Почти верно. Правильный перевод: '+w.ru+'. Попробуй ещё раз.';return}
- // Semantic grading avoids penalizing Russian inflections and synonyms.
- const t=daily.queue[0],uid=cloudUser?.id;daily.locked=true;input.disabled=true;$('feedback').textContent='Проверяем значение…';
- try{const g=await libraryAI('grade',{question:'В этом английском предложении '+contextSentence+' переведи только '+w.en+' на русский. Допустимые значения: '+w.ru+'. Оцени только смысл слова, принимай падежи и синонимы.',answer:input.value});if(page!=='daily'||daily?.queue[0]!==t||cloudUser?.id!==uid)return;daily.locked=false;dailyAnswer(g.correct===true)}catch(e){if(page==='daily'&&daily?.queue[0]===t&&cloudUser?.id===uid){daily.locked=false;input.disabled=false;$('feedback').innerHTML='<div class="feedback">Не удалось проверить синоним. Словарный перевод: '+esc(w.ru)+'</div><button class="alt" onclick="dailyAnswer(true)">Мой перевод совпадает по смыслу</button><button class="ghost" onclick="dailyAnswer(false)">Повторить слово</button>'}}
-};
+
 let lookupDraft=null;
 async function lookupContext(word,sentenceOverride){
  const panel=$('lookupPanel');if(!panel)return;const request=++lookupToken,uid=cloudUser?.id,sentence=sentenceOverride||contextSentence;

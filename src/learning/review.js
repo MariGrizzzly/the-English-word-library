@@ -47,22 +47,22 @@ function installLibraryReviewScreens(){
   const max=Math.max(1,...counts.map(x=>x.count)),n=active.length,verb=n%10===1&&n%100!==11?'сопротивляется':'сопротивляются';
   m.innerHTML='<section class="page review-page error-book-page"><div class="error-book-heading"><div><h1 class="page-title">Книга ошибок</h1><p class="review-caption">Наши маленькие лексические вредители думали, что мы про них забыли</p></div><svg class="error-book-art" viewBox="0 0 80 96" fill="none" aria-hidden="true"><rect x="14" y="10" width="57" height="80" rx="3" fill="#d2bd94"/><rect x="9" y="5" width="57" height="80" rx="3" fill="#784e42" stroke="#ad8b66"/><rect x="15" y="11" width="45" height="68" rx="1" stroke="#d7bb8b"/><path d="M47 6v24l6-5 5 5V6" fill="#d7bb8b"/><text x="37" y="57" font-family="Georgia" font-size="29" text-anchor="middle" fill="#f3e7ca">?</text><path d="M23 67h29m-23 6h17" stroke="#d7bb8b"/></svg></div><div class="error-book-metrics"><div><strong>'+n+'</strong><span>'+form(n)+' '+verb+'</span></div></div>'+(counts.length?'<h2>Над чем работаем</h2><div class="error-skill-list">'+counts.map(x=>'<div class="error-skill-row"><span>'+esc(x.label)+'</span><div class="error-skill-track"><i style="width:'+100*x.count/max+'%"></i></div><b>'+x.count+'</b></div>').join('')+'</div>':'<p class="review-caption">Лексические вредители пока притихли!</p>')+(activeDaily()?'<p class="review-caption">У тебя уже открыта глава — сначала закончим её</p>':'')+'<div class="extra-actions">'+(activeDaily()?'<button onclick="startDaily()">Продолжить урок →</button>':n?'<button onclick="libraryErrorsStart()">Поработать над ошибками →</button>':'')+'<button class="ghost" onclick="go(\'home\')">На читальный стол</button></div></section>';
  }
- const oldRender=render;
- render=function(){
+
+ libraryFlow.around("learning/review:review-route",(oldRender)=>function(){
   if(!restoringRoute&&cloudReady&&cloudUser&&!checkingEntrance&&!recoveryPending&&['extraReview','errorBook'].includes(page)){
    document.body.classList.remove('library-locked');renderNav();
    const m=$('main');if(page==='extraReview')renderExtra(m);else renderErrors(m);
    rememberRoute();return;
   }
   return oldRender();
- };
+ });
  openErrors=function(){go('errorBook')};
  const oldStart=start;
  start=function(mode,scope){if(Number(mode)===10)return openErrors();return oldStart(mode,scope)};
- const oldDailyStart=startDaily;
- startDaily=function(){if(!activeDaily()&&!planned()&&window.libraryGrammarPending?.())return window.libraryGrammarResume();if(canExtra())return go('extraReview');return oldDailyStart()};
- const oldHome=renderHome;
- renderHome=function(m){
+
+ libraryFlow.around("learning/review:extra-review-start",(oldDailyStart)=>function(){if(!activeDaily()&&!planned()&&window.libraryGrammarPending?.())return window.libraryGrammarResume();if(canExtra())return go('extraReview');return oldDailyStart()});
+
+ libraryFlow.around("learning/review:review-home",(oldHome)=>function(m){
   oldHome(m);
   const ps=available(),error=m.querySelector('.error-volume span');
   if(error){const n=ps.filter(p=>p.active.length).length;error.textContent=n?n+' '+form(n)+(n%10===1&&n%100!==11?' требует внимания':' требуют внимания'):'Пока всё спокойно'}
@@ -85,9 +85,9 @@ function installLibraryReviewScreens(){
    m.querySelectorAll('.library-milestone').forEach(x=>x.remove());
    right.innerHTML='<div class="ribbon"></div>'+complete()+'<div class="folio">02</div>'; const uid=cloudUser?.id;window.libraryGrammarLoad?.().then(ok=>{if(ok&&page==='home'&&cloudUser?.id===uid&&right.isConnected&&daily?.grammarStage!=='pending'&&window.libraryGrammarPending?.()){right.innerHTML='<div class="ribbon"></div><h2>Грамматика на сегодня</h2><p>Закрепим правила в разных ситуациях</p><button onclick="libraryGrammarResume()">Продолжить урок →</button><div class="folio">02</div>'}});
   }
- };
- const oldEnd=showLessonEnd;
- showLessonEnd=function(){
+ });
+
+ libraryFlow.around("learning/review:extra-review-end",(oldEnd)=>function(){
   oldEnd();
   const root=$('main').querySelector('.lesson-complete,.exercise-page');if(!root)return;
   const d=daily,p=learningPools(),remaining=p.fresh.length+p.review.length;
@@ -99,15 +99,15 @@ function installLibraryReviewScreens(){
   if(grammar?.attempts)stats.push(grammar.attempts+' '+taskForm(grammar.attempts)+' по грамматике');
   root.innerHTML='<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict"><p data-lesson-note>Ещё одна глава в твоей истории.</p></div>'+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+((d?.deferred||[]).length?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
   libraryLessonNote(root,d);
- };
- const oldStats=renderStats;
- renderStats=function(m){
+ });
+
+ libraryFlow.around("learning/review:review-progress",(oldStats)=>function(m){
   oldStats(m);
   const head=[...m.querySelectorAll('h2')].find(x=>x.textContent.trim()==='Слова, которым нужно больше внимания');if(!head)return;
   let next=head.nextElementSibling;while(next&&next.tagName!=='H2'&&!next.classList.contains('practice-stat-detail')){const old=next;next=next.nextElementSibling;old.remove()}
   const items=K.rank(available().filter(p=>p.active.length)).slice(0,8);
   head.insertAdjacentHTML('afterend',items.length?items.map(p=>'<div class="memory-word"><div><b>'+esc(p.word.en)+'</b><small>'+esc(p.word.ru)+'</small></div><span>'+esc(p.active.map(b=>K.labels[b.key]).join(', '))+'</span><span class="memory-next">'+esc(nextReviewLabel(p.word))+'</span></div>').join(''):'<p>Пока нет активных ошибок</p>');
- };
+ });
 }
 installLibraryReviewScreens();
 

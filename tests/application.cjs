@@ -1,0 +1,71 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {fixture}=require('./helpers/application-fixture.cjs');
+const idle=()=>new Promise(setImmediate);
+function seedReview(f,stage='write',level=4){
+ f.run("state.words[0].level="+level+";daily={version:4,queue:[{id:1,stage:"+JSON.stringify(stage)+",kind:'review'}],records:{},attempts:0,limit:12,mistakes:0,newIds:[],createdAt:Date.now(),done:[],deferred:[],ids:[1]};page='daily';showDaily()");
+}
+test('flow registry runs explicit order, binds this, returns promises and rejects invalid topology',async()=>{
+ const context=()=>vm.createContext({});
+ const c=context(),run=s=>vm.runInContext(s,c);
+ run(fs.readFileSync('src/core/flows.js','utf8'));
+ run("var trace=[];libraryFlow.around('outer',next=>function(v){trace.push('before');const value=next.call(this,v);trace.push('after');return value});libraryFlow.base('base',function(v){trace.push('base');return Promise.resolve(this.x+v)});libraryFlow.configure({go:['base','outer']})");
+ assert.equal(await run('go.call({x:3},4)'),7);
+ assert.deepEqual(Array.from(run('trace')),['before','base','after']);
+ assert.throws(()=>run("libraryFlow.base('extra',()=>{})"),/already configured/);
+ for(const [setup,expected] of [
+  ["libraryFlow.base('a',()=>{});libraryFlow.base('a',()=>{})",/Duplicate/],
+  ["libraryFlow.configure({go:['absent']})",/Missing/],
+  ["libraryFlow.around('a',next=>next);libraryFlow.configure({go:['a']})",/Invalid flow order/],
+  ["libraryFlow.base('a',()=>{});libraryFlow.configure({go:['a','a']})",/Repeated/],
+  ["libraryFlow.base('a',()=>{});libraryFlow.base('b',()=>{});libraryFlow.configure({go:['a']})",/Unconfigured/],
+ ]){const x=context();vm.runInContext(fs.readFileSync('src/core/flows.js','utf8'),x);assert.throws(()=>vm.runInContext(setup,x),expected)}
+});
+test('all scripts load in index order; login, home, progress, club, catalog, and admin guard',async()=>{
+ const f=fixture();await idle();
+ assert.match(f.main.innerHTML,/Войди или создай аккаунт/);
+ f.run("go('words')");assert.match(f.main.innerHTML,/Войди или создай аккаунт/);
+ assert.equal(f.run('page'),'home');
+ f.signIn();
+ for(const [page,text] of [['home','Мой читальный стол'],['stats','Мой прогресс'],['club','Клуб'],['words','Catalog Entry'],['train','Игровые книги']]){
+  f.run('go('+JSON.stringify(page)+')');assert.equal(f.run('page'),page);
+  assert.ok(f.main.innerHTML.includes(text));assert.equal(JSON.parse(f.routeStore.get('wl-route-v2-test')).page,page);
+ }
+ f.run("go('home');go('admin')");assert.equal(f.run('page'),'home');
+ f.run("recoveryPending=true;render()");assert.match(f.main.innerHTML,/Восстановление пароля/);
+});
+test('real lesson entry, language guard, single correct answer, persisted route and resume',async()=>{
+ const f=fixture();await idle();f.signIn();f.run("go('home');startDaily()");
+ assert.equal(f.run('page'),'daily');assert.equal(f.run('daily.version'),4);assert.equal(f.run('daily.queue[0].stage'),'intro');
+ seedReview(f,'write',2);
+ f.ids.get('dailyResponse').value='русский';await f.run('checkDaily()');
+ assert.equal(f.run('state.history.length'),0);assert.equal(f.run('daily.attempts'),0);
+ f.ids.get('dailyResponse').value='whatever';await f.run('checkDaily()');await f.run('checkDaily()');
+ assert.equal(f.run('state.history.length'),1);assert.equal(f.run('daily.attempts'),1);
+ f.run("go('home')");assert.equal(JSON.parse(f.store.get('wl-daily-test')).attempts,1);
+ assert.equal(JSON.parse(f.routeStore.get('wl-route-v2-test')).page,'home');
+ f.run("daily=JSON.parse(localStorage.getItem('wl-daily-test'));startDaily()");
+ assert.equal(f.run('page'),'daily');assert.equal(f.run('state.history.length'),1);assert.equal(f.run('daily.attempts'),1);
+});
+test('wrong answer is recorded only after the learner resolves the dispute; stale callbacks are ignored',async()=>{
+ for(const accept of [false,true]){
+  const f=fixture();await idle();f.signIn();seedReview(f);
+  f.run("libraryAI=async()=>({correct:false,feedback:'не тот ответ'})");
+  f.ids.get('dailyResponse').value='completely wrong';await f.run('checkDaily()');
+  assert.equal(f.run('state.history.length'),0);assert.equal(f.run('daily.locked'),true);
+  const buttons=f.ids.get('feedback').children;assert.equal(buttons.length,2);
+  buttons[Number(accept)].onclick();buttons[Number(accept)].onclick();
+  assert.equal(f.run('state.history.length'),1);assert.equal(f.run('daily.attempts'),1);
+  assert.equal(f.run('state.history[0].ok'),accept);assert.equal(f.run('state.words[0].level')<4,!accept);
+ }
+ const f=fixture();await idle();f.signIn();seedReview(f);
+ f.run("libraryAI=async()=>({correct:false})");f.ids.get('dailyResponse').value='wrong answer';await f.run('checkDaily()');
+ const stale=f.ids.get('feedback').children[0].onclick;
+ f.run("cloudUser={id:'other'}");stale();assert.equal(f.run('state.history.length'),0);
+});
+test('chapter completion still waits for grammar decision and writes completion only once',async()=>{
+ const f=fixture();await idle();f.signIn();f.run("state.history.push({id:1,mode:'guided-write',lessonId:Date.now(),at:Date.now(),ok:true});daily={version:4,queue:[],records:{},attempts:1,limit:12,mistakes:0,newIds:[],createdAt:Date.now(),done:[1],deferred:[],ids:[1]};page='daily';window.libraryGrammarLoad=async()=>true;window.libraryGrammarPending=()=>false;showLessonEnd()");
+ assert.equal(f.run('state.lastDailyCompletedAt'),undefined);
+ await idle();assert.equal(f.run('daily.grammarStage'),'none');assert.equal(f.run('state.lastDailyCompletedAt'),f.run('daily.createdAt'));
+ assert.match(f.main.innerHTML,/Глава завершена/);
+ f.run('showLessonEnd()');assert.equal(f.run('state.lastDailyCompletedAt'),f.run('daily.createdAt'));
+});

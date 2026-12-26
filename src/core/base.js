@@ -52,7 +52,7 @@ const norm = s => String(s||'').toLowerCase().trim().replace(/ё/g,'е').replace
 const modes=['Карточки EN → RU','Карточки RU → EN','Выбор перевода','Написание слова','Соединение пар','Сборка слова','Пропущенные буквы','Диктант','Словесное лото','Марафон на время','Работа над ошибками','Пропуски в предложениях'];
 const pages={home:'Главная',words:'Каталог',train:'Тренировки',club:'Клуб',stats:'Прогресс'};
 const bookClasses=['green','burgundy','brown','blue'];
-function go(p){ page=p; session=null; render(); }
+libraryFlow.base("core/base:open-page",function(p){ page=p; session=null; render(); });
 function themes(){ return [...new Set(state.words.map(w=>w.theme || 'General Collection'))]; }
 function sources(){ return [...new Set(state.words.flatMap(w=>w.sources))]; }
 function due(){ return state.words.filter(w=> w.due <= Date.now()); }
@@ -64,10 +64,10 @@ function themeStats(theme){
   return {ws, masteredCount, sourceCount, progress: ws.length ? Math.round(masteredCount/ws.length*100) : 0};
 }
 function pageFoot(n){ return `<div class="page-number">${String(n).padStart(2,'0')}</div>`; }
-function renderNav(){
+libraryFlow.base("core/base:navigation",function(){
   $('nav').innerHTML = Object.entries(pages).filter(([k])=>k!=='home'&&k!=='volume').map(([k,v]) => `<button class="${page===k?'active':''}" onclick="go('${k}')">${v}</button>`).join('');
-}
-function render(){
+});
+libraryFlow.base("core/base:render-page",function(){
   renderNav();
   const m = $('main');
   if(page==='home') renderHome(m);
@@ -81,8 +81,8 @@ function render(){
   else if(page==='packs') renderPacks(m);
   else renderStats(m);
   m.insertAdjacentHTML("beforeend", `<div class="foot">The English Word Library by MariNastya</div>`);
-}
-function renderHome(m){
+});
+libraryFlow.base("core/base:home-layout",function(m){
  const t=themes(), pending=due(), fresh=pending.filter(w=>!w.correct&&!w.wrong).length, repeats=pending.length-fresh, errors=state.words.filter(w=>w.wrong).length, latest=sources().slice(-1)[0];
  m.innerHTML=`<section class="desk-scene"><div class="desk-head"><h1>Мой читальный стол</h1><small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></div>
  <section class="open-book desk-lesson"><article class="leaf left-leaf"><div class="eyebrow">THE DAILY EDITION</div><h1 class="lesson-title">Твой урок <br>на сегодня</h1><div class="ornament">❧</div><p style="font:italic 17px Georgia;color:#756348">Every word opens a new world.</p><div class="folio">01</div></article><article class="leaf right-leaf"><div class="ribbon"></div><div class="eyebrow">ГЛАВА ДНЯ</div><div class="lesson-count"><div><b>${fresh}</b><small>Новых слов</small></div><div><b>${repeats}</b><small>На повторение</small></div></div><p>${pending.length?'Слов сегодня: '+pending.length:'На сегодня всё повторено'}</p><button onclick="startDaily()">${pending.length?'Начать урок':'Повторить ещё'} →</button><button class="ink-link" onclick="go('train')">Выбрать упражнение</button><div class="folio">02</div></article></section>
@@ -90,7 +90,7 @@ function renderHome(m){
  <aside class="desk-club"><h2>Клуб</h2><div class="club-line">Ты<b>${mastered().length} / ${state.words.length}</b><small>слов освоено</small></div><div class="club-line">Сестра<b>—</b><small>Нет подключения</small></div><button onclick="go('club')">Открыть клуб →</button></aside>
  <div class="desk-bottom"><button class="error-volume" onclick="openErrors()"><small>THE SECOND CHANCE</small><strong>Книга ошибок</strong><span>${errors} слов</span></button><article class="desk-slip"><h3>Читательский формуляр</h3><div class="ledger"><span>Книг<b>${t.length}</b></span><span>Слов<b>${state.words.length}</b></span><span>Освоено<b>${mastered().length}</b></span></div><button onclick="go('stats')">Мой прогресс →</button></article><button class="desk-games" onclick="go('train')"><small>THE PRACTICE COLLECTION</small><strong>Игровые книги</strong><span>12 механик</span></button></div></section>
  <section class="desk-library-title"><h2>Моя библиотека</h2><button onclick="go('words')">Открыть каталог →</button></section><section class="bookcase">${Array.from({length:Math.ceil(t.length/4)},(_,r)=>`<div class="shelf">${t.slice(r*4,r*4+4).map((theme,j)=>{let i=r*4+j,st=themeStats(theme);return `<button class="book ${bookClasses[i%4]}" onclick="openTheme(${i})"><small>VOL. ${String(i+1).padStart(2,'0')}</small><div class="book-ornament">❦</div><strong>${esc(theme)}</strong><p>${st.ws.length} слов</p><div class="meter"><i style="width:${st.progress}%"></i></div><small>${st.masteredCount} освоено</small></button>`}).join('')}</div>`).join('')}</section>`;
-}
+});
 function openErrors(){if(state.words.some(w=>w.wrong)){start(10,'all')}else{go('stats')}}
 let currentVolume=0;
 function openTheme(i){currentVolume=i;go('volume')}
@@ -104,7 +104,7 @@ function renderWords(m){
         <div class="page-body">
           <div class="eyebrow">Add to collection</div>
           <h1 class="page-title" style="font-size:clamp(28px,4vw,46px)">Expand your library</h1>
-          
+
           <div class="controls" style="margin-top:20px">
             <input id="source" placeholder="Источник: урок, книга, фильм">
             <input id="theme" placeholder="Тема (необязательно, по умолчанию автоматически)">
@@ -113,7 +113,7 @@ function renderWords(m){
           <textarea id="bulk" style="margin-top:12px" placeholder="word — перевод\nword — перевод | контекстная подсказка"></textarea>
           <div class="page-actions">
             <button class="alt" onclick="exportWords()">Экспорт CSV</button>
-            
+
           </div>
           <p id="msg" class="page-lead" style="margin-top:8px"></p>
         </div>
@@ -125,7 +125,7 @@ function renderWords(m){
     <section class="section-head">
       <div>
         <h2>Card catalog</h2>
-        
+
       </div>
     </section>
 
@@ -155,7 +155,7 @@ function renderTrain(m){
       <div class="page-body">
         <div class="eyebrow">Choose your chapter</div>
         <h1 class="page-title" style="font-size:clamp(28px,4vw,46px)">Practice hall</h1>
-        
+
         <div class="controls" style="margin-top:18px">
           <select id="scope">
             <option value="all">Все слова</option>
@@ -172,39 +172,13 @@ function renderTrain(m){
         <article class="chapter-card">
           <div class="eyebrow">Exercise ${i+1}</div>
           <h3>${x}</h3>
-          
+
           <button onclick="start(${i}, document.getElementById('scope').value)">Начать</button>
           ${pageFoot(13+i)}
         </article>`).join('')}
     </section>`;
 }
-function renderStats(m){
-  const ok = state.history.filter(h=>h.ok).length;
-  m.innerHTML = `
-    <section class="grid stats">
-      ${[
-        ['Освоено', mastered().length, 'mastered'],
-        ['Точность', state.history.length ? Math.round(ok/state.history.length*100)+'%' : '—', 'accuracy'],
-        ['Верных', ok, 'correct'],
-        ['Ошибок', state.history.length-ok, 'mistakes']
-      ].map(([title,val,sub],i)=>`
-        <article class="chapter-card"><div class="eyebrow">${sub}</div><h3>${title}</h3><div class="big">${val}</div>${pageFoot(27+i)}</article>`).join('')}
-    </section>
-    <section class="dual">
-      <article class="mini-page">
-        <div class="eyebrow">Progress by collection</div>
-        <h3>Как заполняются книги</h3>
-        ${themes().map((t,idx)=>{const s=themeStats(t); return `<div style="padding:10px 0;border-bottom:${idx===themes().length-1?'0':'1px solid #eadcc4'}"><div class="row" style="justify-content:space-between;gap:8px"><span>${esc(t)}</span><span class="tag">${s.masteredCount}/${s.ws.length}</span></div><div class="progress" style="margin:8px 0 0"><i style="width:${s.progress}%"></i></div></div>`;}).join('')}
-        ${pageFoot(31)}
-      </article>
-      <article class="mini-page">
-        <div class="eyebrow">Difficult words</div>
-        <h3>Что просит больше внимания</h3>
-        ${state.words.filter(w=>w.wrong).sort((a,b)=>b.wrong-a.wrong).slice(0,8).map((w,idx)=>`<div style="padding:10px 0;border-bottom:${idx===Math.min(7,state.words.filter(w=>w.wrong).length-1)?'0':'1px solid #eadcc4'}"><b style="font-size:18px">${esc(w.en)}</b><div style="color:#6a665d">${esc(w.ru)}</div><div class="meta" style="margin-top:6px"><span class="tag">${w.wrong} ошибок</span><span class="tag">${esc(w.theme||'General Collection')}</span></div></div>`).join('') || '<div class="empty">Пока нет ошибок</div>'}
-        ${pageFoot(32)}
-      </article>
-    </section>`;
-}
+
 function listWords(){const q=norm($('search')?.value||''),t=$('filterTheme')?.value||'',s=$('filterSource')?.value||'';const ws=state.words.filter(w=>(!t||w.theme===t)&&(!s||w.sources.includes(s))&&norm([w.en,w.ru,w.theme,w.sources.join(' ')].join(' ')).includes(q));$('wordlist').innerHTML=ws.map(w=>`<article class="catalog-card"><div class="catalog-top"><b>${esc(w.en)}</b><span>${esc(w.ru)}</span><button class="alt" onclick="editWord(${w.id})">Редактировать</button></div></article>`).join('')||'<div class="empty">Ничего не найдено</div>';}
 function editWord(id){
   const w = state.words.find(x=>x.id===id);
@@ -347,46 +321,17 @@ let daily=null, advanceTimer=null;
 try{daily=JSON.parse(localStorage.getItem('word-library-guided-v1'))}catch{}
 function persistDaily(){localStorage.setItem(cloudUser?'wl-daily-'+cloudUser.id:'word-library-guided-v1',JSON.stringify(daily));scheduleCloudSave()}
 function activeDaily(){return daily&&Array.isArray(daily.queue)&&daily.queue.length&&daily.queue.every(t=>state.words.some(w=>w.id===t.id))}
-function startDaily(){
- clearTimeout(advanceTimer);session=null;
- if(!activeDaily()){
- const ws=shuffle(due().length?due():state.words);if(!ws.length){alert('Сначала добавь слова');return}
- daily={ids:ws.map(w=>w.id),queue:ws.map(w=>({id:w.id,stage:w.confidence==null?'rate':w.level>=4?(w.example?.includes('___')?'context':'write'):'recognize'})),done:[],mistakes:0,attempts:0};persistDaily();}
- page='daily';renderNav();showDaily();
-}
+
 function dailyWord(){return state.words.find(w=>w.id===daily.queue[0].id)}
 function dailyNext(){persistDaily();if(page==='daily')showDaily()}
 function rateDaily(n){if(page!=='daily'||daily.queue[0]?.stage!=='rate')return;const w=dailyWord();w.confidence=n;save();daily.queue.shift();daily.queue.push({id:w.id,stage:n===0?'intro':n===1?'recognize':w.example?.includes('___')?'context':'write'});dailyNext()}
 function introDaily(){const t=daily.queue.shift();daily.queue.push({id:t.id,stage:'recognize'});dailyNext()}
-function dailyAnswer(ok){
- if(page!=='daily'||!daily?.queue.length||daily.locked)return;
- const t=daily.queue[0],w=dailyWord();daily.locked=true;daily.attempts++;
- state.history.push({id:w.id,ok,mode:'guided-'+t.stage,at:Date.now()});w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
- daily.queue.shift();
- if(!ok){daily.mistakes++;w.level=Math.max(0,(w.level||0)-1);w.due=0;daily.queue.push({id:w.id,stage:t.stage==='write'?'support':'recognize'});}
- else if(t.stage==='recognize'){daily.queue.push({id:w.id,stage:w.example?.includes('___')?'context':'support'});}
- else if(t.stage==='context'){daily.queue.push({id:w.id,stage:'support'});}
- else if(t.stage==='support'){daily.queue.push({id:w.id,stage:'write'});}
- else {daily.done.push(w.id);w.level=Math.min(7,(w.level||0)+1);w.confidence=2;w.due=Date.now()+[0,1,3,7,14,30,60,90][w.level]*86400000;}
- save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
- if(ok){$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},320)}
- else {$('feedback').innerHTML='<div class="feedback error" role="alert">Ошибка. Правильный ответ: <b>'+esc(w.en)+'</b> — '+esc(w.ru)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';}
-}
-function checkDaily(){const a=$('dailyResponse');if(a&&a.value.trim())dailyAnswer(norm(a.value)===norm(dailyWord().en))}
-function showDaily(){
- clearTimeout(advanceTimer);if(page!=='daily'||!daily)return;daily.locked=false;persistDaily();
- const m=$('main'),d=daily;
- if(!d.queue.length){m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><h1 class="page-title">Глава завершена ✧</h1><p>Все '+d.ids.length+' слов успешно написаны самостоятельно.</p><p>Ошибок: '+d.mistakes+'. Следующее повторение запланировано.</p><button onclick="go(\'home\')">К читальному столу</button></article></div>';return}
- const t=d.queue[0],w=dailyWord();let html='',title='';
- if(t.stage==='rate'){title='Знакомство';html='<div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">Насколько хорошо ты знаешь слово?</p><div class="options"><button class="alt" onclick="rateDaily(0)">Не знаю</button><button class="alt" onclick="rateDaily(1)">Частично знаю</button><button class="alt" onclick="rateDaily(2)">Знаю</button></div>'}
- else if(t.stage==='intro'){title='Запоминаем';html='<button class="study-card" id="introCard" onclick="flipIntro()"><span class="study-term">'+esc(w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>'}
- else if(t.stage==='recognize'){title='Выбери перевод';const seen=new Set([norm(w.ru)]);const others=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const k=norm(x.ru);if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);html='<div class="prompt">'+esc(w.en)+'</div><div class="options">'+shuffle([w,...others]).map(x=>'<button class="alt" onclick="dailyAnswer('+ (x.id===w.id)+')">'+esc(x.ru)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>'}
- else{title=t.stage==='support'?'Восстанови слово':'Напиши по-английски';html='<div class="prompt">'+esc(w.ru)+'</div>'+(t.stage==='support'?'<p class="prompt-sub">'+esc([...w.en].map((c,i)=>i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</p>':'')+'<input id="dailyResponse" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ответ по-английски" onkeydown="if(event.key===\'Enter\')checkDaily()"><div class="page-actions"><button onclick="checkDaily()">Проверить</button><button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>'}
- m.innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+title+'</small><small>'+d.done.length+' / '+d.ids.length+' слов закреплено</small></div><div class="progress"><i style="width:'+100*d.done.length/d.ids.length+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div>'+pageFoot(d.attempts+1)+'</article></div>';
-}
-const originalHome=renderHome;
-renderHome=function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.setAttribute('onclick','startDaily()');b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}m.querySelector('.desk-lesson .ink-link')?.remove();const right=m.querySelector('.desk-lesson .right-leaf');if(right){const counts=right.querySelector('.lesson-count');const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent='Осталось сегодня: '+remaining.length+' из '+state.words.length+' в словаре';}const club=m.querySelector('.desk-club .club-line');if(club)club.innerHTML='Ты<b>'+mastered().length+' / '+state.words.length+'</b><small>Освоено во всём словаре</small>';};
-const originalGo=go;go=function(p){clearTimeout(advanceTimer);originalGo(p)};
+
+
+
+
+libraryFlow.around("core/base:home-daily-count",(originalHome)=>function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.setAttribute('onclick','startDaily()');b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}m.querySelector('.desk-lesson .ink-link')?.remove();const right=m.querySelector('.desk-lesson .right-leaf');if(right){const counts=right.querySelector('.lesson-count');const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent='Осталось сегодня: '+remaining.length+' из '+state.words.length+' в словаре';}const club=m.querySelector('.desk-club .club-line');if(club)club.innerHTML='Ты<b>'+mastered().length+' / '+state.words.length+'</b><small>Освоено во всём словаре</small>';});
+libraryFlow.around("core/base:cancel-advance",(originalGo)=>function(p){clearTimeout(advanceTimer);originalGo(p)});
 answer=function(ok){if(!session||session.answered)return;const current=session;session.answered=true;const w=session.ws[session.i];record(w,ok);if(ok){$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(session===current&&page==='train')next()},320)}else{$('feedback').innerHTML='<div class="feedback error">Ошибка · <b>'+esc(w.en)+'</b> — '+esc(w.ru)+'</div><button class="alt" onclick="next()">Продолжить</button>';}};
 
 
@@ -395,10 +340,10 @@ function answerKey(a){return norm(a).replace(/['’‘ʼ]/g,'').replace(/\s+/g,'
 function editDistance(a,b){const x=Array.from(a),y=Array.from(b),d=Array.from({length:x.length+1},(_,i)=>Array.from({length:y.length+1},(_,j)=>i===0?j:j===0?i:0));for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(x[i-1]!==y[j-1]));if(i>1&&j>1&&x[i-1]===y[j-2]&&x[i-2]===y[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[x.length][y.length]}
 function gradeText(a,w){const key=answerKey(a),target=answerKey(w.en);if(key===target)return 'exact';if(target.length>=5&&key.length>=4&&key.split(' ').length===target.split(' ').length&&editDistance(key,target)===1&&!state.words.some(x=>x.id!==w.id&&answerKey(x.en)===key))return 'typo';return 'wrong'}
 function typoNotice(w,input,callback){const f=$('feedback');f.innerHTML='<div class="feedback typo">Почти верно — небольшая опечатка. Правильное написание: <b>'+esc(w.en)+'</b>. Попробуй ещё раз.</div>';input.value='';input.focus();callback?.();}
-checkDaily=function(){const a=$('dailyResponse');if(!a||!a.value.trim()||daily.locked)return;const w=dailyWord(),g=gradeText(a.value,w);if(g==='typo'){typoNotice(w,a);return}dailyAnswer(g==='exact')};
+
 check=function(){const a=$('response');if(!a||!a.value.trim()||session.answered)return;const w=session.ws[session.i],g=gradeText(a.value,w);if(g==='typo'){typoNotice(w,a);return}answer(g==='exact')};
 function focusAnswer(){const a=$('dailyResponse')||$('response');if(a){a.setAttribute('autocapitalize','off');a.setAttribute('spellcheck','false');a.setAttribute('autocomplete','off');a.focus({preventScroll:true})}}
-const baseDailyView=showDaily;showDaily=function(){baseDailyView();focusAnswer()};
+
 const baseExerciseView=showExercise;showExercise=function(){baseExerciseView();focusAnswer();if(!session)return;const s=session;if(s.mode===0||s.mode===1){const w=s.ws[s.i];if(w){const p=document.querySelector('.exercise-page .prompt');if(p){p.outerHTML='<button class="study-card" onclick="reveal()"><span class="study-term">'+esc(s.mode===0?w.en:w.ru)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button>';const b=document.querySelector('.exercise-page button[onclick="reveal()"]:not(.study-card)');b?.remove()}}}};
 reveal=function(){if(!session||session.answered)return;const w=session.ws[session.i],b=document.querySelector('.study-card');if(!b)return;const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.innerHTML='<span class="study-term">'+esc((session.mode===0)!==back?w.ru:w.en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span>';$('feedback').innerHTML='<div class="page-actions"><button class="alt" onclick="answer(false)">Не помню</button><button onclick="answer(true)">Знаю</button></div>'};
 function pairSide(id,left){if(!session||session.mode!==4)return;if(left){session.chosen=id;document.querySelectorAll('[data-left]').forEach(e=>e.style.opacity=Number(e.dataset.left)===id?'0.55':'1');return}if(session.chosen!==null)pair(id)}
@@ -406,7 +351,7 @@ function pairSide(id,left){if(!session||session.mode!==4)return;if(left){session
 
 let marathonTimer=null;
 function stopMarathon(){if(marathonTimer!==null){clearInterval(marathonTimer);marathonTimer=null}}
-const previousGo=go;go=function(p){stopMarathon();previousGo(p)};
+libraryFlow.around("core/base:stop-marathon",(previousGo)=>function(p){stopMarathon();previousGo(p)});
 const previousStart=start;start=function(mode,scope){stopMarathon();if(mode===7&&(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')){alert('В этом браузере озвучка недоступна. Выбери другое упражнение.');return}previousStart(mode,scope)};
 const exerciseView=showExercise;
 showExercise=function(){
@@ -442,10 +387,10 @@ renderTrain=function(m){if(session){trainingPageBefore(m);return}const symbols=[
 const beforeFocus=focusAnswer;
 focusAnswer=function(){const a=$('dailyResponse')||$('response');if(!a||a.hidden)return;a.setAttribute('autocorrect','off');a.setAttribute('autocapitalize','off');a.setAttribute('autocomplete','off');a.setAttribute('spellcheck','false');a.setAttribute('enterkeyhint','go');a.setAttribute('inputmode','text');beforeFocus()};
 function dismissKeyboard(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur()}
-const oldDailyCheck=checkDaily;checkDaily=function(){const a=$('dailyResponse');if(!a||!a.value.trim()||daily.locked)return;dismissKeyboard();oldDailyCheck()};
+
 const oldManualCheck=check;check=function(){dismissKeyboard();oldManualCheck()};
-const oldDailyAnswer=dailyAnswer;dailyAnswer=function(ok){dismissKeyboard();oldDailyAnswer(ok)};
+
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;if(e.target.tagName==='INPUT'){if((page==='daily'||page==='train')&&!e.target.closest('form'))e.preventDefault();return}if(page==='daily'&&daily?.locked&&$('feedback')?.querySelector('button')){e.preventDefault();showDaily()}else if(page==='train'&&session?.answered&&$('feedback')?.querySelector('button')){e.preventDefault();$('feedback').querySelector('button').click()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&/^(Проверить|Не помню|Продолжить|Сохранить закладку и выйти)$/.test(b.textContent.trim()))dismissKeyboard()},true);
-const beforeNavigate=go;go=function(p){dismissKeyboard();beforeNavigate(p);window.scrollTo(0,0)};
+libraryFlow.around("core/base:dismiss-keyboard",(beforeNavigate)=>function(p){dismissKeyboard();beforeNavigate(p);window.scrollTo(0,0)});
 

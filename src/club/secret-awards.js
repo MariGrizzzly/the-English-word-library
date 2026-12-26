@@ -231,7 +231,7 @@ async function scan(force=false){
   }
  }
 }
-const priorEnd=showLessonEnd;showLessonEnd=function(){const d=daily,u=key();if(u&&cloudReady&&d?.createdAt>=window.librarySecretCatalog.cutoff&&(d.attempts>0||d.grammarStats?.attempts>0)&&!d.queue.length){const lesson_id=String(d.createdAt),completed=libraryCompletionTime(d);if(completed)cloud.from('library_lesson_completions').upsert({user_id:u,lesson_id,completed_at:new Date(completed).toISOString()},{onConflict:'user_id,lesson_id',ignoreDuplicates:true}).then(r=>{if(r.error)console.warn('Lesson completion',r.error);else if(key()===u){scan(true)}})}return priorEnd.apply(this,arguments)};
+libraryFlow.around("club/secret-awards:secret-award-completion",(priorEnd)=>function(){const d=daily,u=key();if(u&&cloudReady&&d?.createdAt>=window.librarySecretCatalog.cutoff&&(d.attempts>0||d.grammarStats?.attempts>0)&&!d.queue.length){const lesson_id=String(d.createdAt),completed=libraryCompletionTime(d);if(completed)cloud.from('library_lesson_completions').upsert({user_id:u,lesson_id,completed_at:new Date(completed).toISOString()},{onConflict:'user_id,lesson_id',ignoreDuplicates:true}).then(r=>{if(r.error)console.warn('Lesson completion',r.error);else if(key()===u){scan(true)}})}return priorEnd.apply(this,arguments)});
 window.libraryScanNewAwards=()=>scan(true);
 window.librarySecretClubData=function(d){
  reset();
@@ -242,7 +242,7 @@ window.librarySecretClubData=function(d){
 document.addEventListener('focusout',()=>{
  if(deferred)setTimeout(()=>{if(deferred&&canCalculate())scan()},0);
 });
-const prev=renderStats;renderStats=function(m){prev(m);m.insertAdjacentHTML('beforeend','<div id="awardShelves" style="display:contents"></div>');if(owner===key()&&owner)paintShelves();scan()};
+libraryFlow.around("club/secret-awards:award-shelves",(prev)=>function(m){prev(m);m.insertAdjacentHTML('beforeend','<div id="awardShelves" style="display:contents"></div>');if(owner===key()&&owner)paintShelves();scan()});
 setInterval(()=>{if(!document.hidden&&eligible()){scan();show()}},25000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eligible())scan()});
 })();

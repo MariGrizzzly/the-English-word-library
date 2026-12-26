@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const script=path=>fs.readFileSync(path,'utf8');
+const {fixtureFlows}=require('./helpers/flow-fixture.cjs');
 const flow=script('src/learning/lesson-flow.js');
 const merge=script('src/sync/merge.js');
 const createdAt=Date.parse('2026-12-25T09:00:00Z'), completedAt=createdAt+120000;
@@ -17,7 +18,7 @@ function fixture(d){
   $(){return {innerHTML:''}},libraryGrammarLoad:async()=>true,libraryGrammarPending:()=>false,libraryGrammarIntegrated(){},
  };
  ctx.window=ctx;
- vm.createContext(ctx);vm.runInContext(flow,ctx);
+ vm.createContext(ctx);fixtureFlows(ctx,flow);
  return {ctx,counts:()=>({saves,ends,historyReads,persisted})};
 }
 test('ordinary completion is saved once, survives restart and is not reset by extra review',()=>{

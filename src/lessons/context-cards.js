@@ -22,8 +22,8 @@ function feedbackMarkup(text){
  // Keep the original text, but let the learner look up English vocabulary in it.
  return String(text).split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(String(text).slice(0,500))+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
 }
-const previousAdaptiveView=showDaily;
-showDaily=function(){
+
+libraryFlow.around("lessons/context-cards:context-cards",(previousAdaptiveView)=>function(){
  const t=daily?.queue[0],w=t&&dailyWord();
  if(page==='daily'&&w&&t.stage==='contrast'){t.stage='write';delete t.choices;delete t.explanation;delete t.askWrong}
  if(page==='daily'&&w&&t.stage==='similar'&&(!t.choices?.every(x=>safeSimilar({other:x.text,prompt:t.example,explanation:t.explanation},w.en)))){delete t.stage;delete t.choices;delete t.explanation;delete t.example}
@@ -42,7 +42,7 @@ showDaily=function(){
  if(form){form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><div class="hint-note" id="clozeRussianCue">'+clozeCueMarkup(task,word)+'</div><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Показать первые буквы</button><div id="dailyHintText" aria-live="polite"></div></div>');if(task.hintLevel)paintClozeMask(task,word);}
  }
  if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
-};
+});
 flipAdaptiveCard=function(){
  const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||daily.locked)return;
  const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.querySelector('.study-term').textContent=back?w.en:w.ru;
@@ -61,8 +61,8 @@ function revealLessonHint(){
  const t=daily?.queue[0],w=t&&dailyWord();if(!w||daily.locked||!$('dailyHintText'))return;
  t.hintLevel=2;paintClozeMask(t,w);persistDaily();focusAnswer();
 }
-const adaptiveFinishBeforeFeedback=finishAdaptive;
-finishAdaptive=function(ok,feedback=''){
+
+libraryFlow.around("lessons/context-cards:card-feedback",(adaptiveFinishBeforeFeedback)=>function(ok,feedback=''){
  const t=daily?.queue[0],w=t&&dailyWord();
  // A hinted answer remains useful practice, but does not extend the review interval as far.
  if(t?.hintLevel&&ok===true&&w){const rec=lessonRecord(w);rec.assisted=true}
@@ -70,7 +70,7 @@ finishAdaptive=function(ok,feedback=''){
  if(!t||!w)return;
  const f=$('feedback'),box=f?.querySelector('.feedback');
  if(box&&box.textContent){const txt=box.textContent;box.innerHTML=feedbackMarkup(txt);contextSentence=txt.slice(0,500);if(!$('lookupPanel'))f.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>')}
-};
+});
 
 
 const sentenceTranslations=new Map();
@@ -79,8 +79,8 @@ function knownSentenceTranslation(sentence){
  if(sentence.trim().replace(/[.!?]$/,'').toLowerCase()==='she will grab a snack on the way')return 'Она быстро возьмёт что-нибудь перекусить по дороге';
  return knownSentenceTranslations[sentence]||'';
 }
-const cardViewBeforeTranslation=showDaily;
-showDaily=function(){
+
+libraryFlow.around("lessons/context-cards:card-translation",(cardViewBeforeTranslation)=>function(){
  cardViewBeforeTranslation();
  if(page!=='daily')return;
  const b=$('introCard'),t=daily?.queue[0],w=t&&dailyWord();if(!b||!w||!b.classList.contains('context-first-card')){prefetchLessonTranslations();return}
@@ -90,7 +90,7 @@ showDaily=function(){
  b.onclick=e=>{if(!e.target.closest('button,input,textarea,label,a,.lookup-card'))flipAdaptiveCard()};
  if(t.example&&!(t.stage==='intro'&&typeof wordBookPair==='function'&&wordBookPair(w)))prepareCardTranslation(t,w,t.example.replace('___',w.en));
  prefetchLessonTranslations();
-};
+});
 /* Sentence translations are prepared ahead, never used to block a question. */
 let translationOwner='',translationLoaded=false;
 const pendingTranslations=new Map(),failedTranslations=new Map();

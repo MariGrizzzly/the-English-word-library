@@ -56,13 +56,10 @@ function beginSelectedLesson(n){
  daily={...plan,version:3,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:plan.queue.length+Math.min(10,plan.ids.length-plan.newIds.length),createdAt:Date.now(),selected:true};
  persistDaily();page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
 }
-const resumeExistingLesson=startDaily;
-startDaily=function(){
- if(activeDaily()){resumeExistingLesson();return}
- const pools=learningPools();if(pools.fresh.length)showLessonPicker();else beginSelectedLesson(0);
-};
-const dailyBeforeLedger=finishAdaptive;
-finishAdaptive=function(ok,feedback=''){
+
+
+
+libraryFlow.around("lessons/daily:ledger",(dailyBeforeLedger)=>function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(!w||d.locked||page!=='daily')return;
  const id=w.id,isNew=d.newIds?.includes(id),wasDone=d.done?.includes(id);
  dailyBeforeLedger(ok,feedback);
@@ -71,17 +68,17 @@ finishAdaptive=function(ok,feedback=''){
  if(!entry[key].includes(id))entry[key].push(id);
  save();persistDaily();
  }
-};
+});
 function shouldOfferPacks(pools){return pools.fresh.length<=2}
-showLessonEnd=function(){
+libraryFlow.base("lessons/daily:goal-end",function(){
  const d=daily,pools=learningPools(),today=todayLearning(),remaining=pools.fresh.length+pools.review.length,offer=shouldOfferPacks(pools);
  const wordForm=n=>n%100>=11&&n%100<=14?'слов':n%10===1?'слово':n%10>=2&&n%10<=4?'слова':'слов';
  const count=d?.done?.length||0,deferred=d?.deferred?.length||0;
  const prompt=offer?'<section class="lesson-pack-offer"><div class="eyebrow">НОВАЯ ГЛАВА</div><h2>'+(!pools.fresh.length?'Новых слов на сегодня больше нет':'Новых слов осталось немного')+'</h2><p>'+(!pools.fresh.length?'Можно пополнить библиотеку готовым набором или добавить свои слова.':'В очереди '+pools.fresh.length+' '+wordForm(pools.fresh.length)+'. Хочешь пополнить библиотеку?')+'</p><div class="page-actions"><button onclick="openPacks()">Выбрать набор слов</button><button class="alt" onclick="go(\'words\')">Добавить свои слова</button></div></section>':'';
  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page lesson-complete"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+(today.total>=DAILY_GOAL?'Дневная цель выполнена!':d?'Глава завершена':'На сегодня всё повторено')+'</h1>'+(d?'<p>'+d.attempts+' заданий · '+count+' '+wordForm(count)+' '+(count===1?'закреплено':'закреплено')+'</p>':'')+(deferred?'<p>'+deferred+' '+wordForm(deferred)+' '+(deferred===1?'вернётся':'вернутся')+' на следующем повторении.</p>':'')+'<div class="daily-goal-inline"><strong>'+today.total+' / '+DAILY_GOAL+'</strong><span>слов за сегодня</span><div class="progress"><i style="width:'+Math.min(100,today.total/DAILY_GOAL*100)+'%"></i></div></div>'+prompt+'<div class="page-actions">'+(remaining?'<button '+(offer?'class="alt" ':'')+'onclick="startDaily()">'+(pools.fresh.length?'Учить ещё слова':'Повторить ещё слова')+'</button>':'')+'<button class="alt" onclick="go(\'home\')">Завершить обучение на сегодня</button></div></article></div>';
-};
-const dashboardBeforeGoal=renderHome;
-renderHome=function(m){
+});
+
+libraryFlow.around("lessons/daily:daily-goal",(dashboardBeforeGoal)=>function(m){
  dashboardBeforeGoal(m);const pools=learningPools(),today=todayLearning(),right=m.querySelector('.desk-lesson .right-leaf'),desk=m.querySelector('.desk-head');
  if(right){
  const ids=activeDaily()?[...new Set(daily.queue.map(t=>t.id))]:null;
@@ -92,6 +89,6 @@ renderHome=function(m){
  const b=right.querySelector('button');if(b){b.disabled=!ids&&!fresh&&!review;b.textContent=ids?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён'}
  }
  if(desk)desk.insertAdjacentHTML('beforeend','<div class="desk-daily-stats"><div><span class="stat-symbol">✦</span><strong>'+today.streak+'</strong><small>дней подряд</small></div><div><strong>'+today.total+' / '+DAILY_GOAL+'</strong><small>дневная цель</small><div class="progress"><i style="width:'+Math.min(100,today.total/DAILY_GOAL*100)+'%"></i></div></div><div><strong>'+mastered().length+'</strong><small>слов освоено</small></div></div>');
-};
-const routeBeforePicker=go;go=function(p){if(p==='lessonPicker'){showLessonPicker();return}routeBeforePicker(p)};
+});
+libraryFlow.around("lessons/daily:lesson-picker",(routeBeforePicker)=>function(p){if(p==='lessonPicker'){showLessonPicker();return}routeBeforePicker(p)});
 
