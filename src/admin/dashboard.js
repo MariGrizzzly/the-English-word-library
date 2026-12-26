@@ -9,6 +9,42 @@ async function refreshAdmin(){
  try{const data=unwrap(await cloud.rpc('library_admin_summary'));if(cloudUser?.id!==uid)return;adminData=data;adminUid=uid}
  catch(e){adminError=e.message}finally{adminLoading=false;if(page==='admin'&&cloudUser?.id===uid)render()}
 }
+/* One-off repair of the owner's own streak; existing authenticated personal-state
+   sync persists only the date, never a lesson, journal event or award. */
+let streakRepairOwner='',streakRepairBusy=false,streakRepairMessage='';
+function adminStreakRepair(){
+ if(!cloudUser?.id||!cloudReady||!adminAllowed())return '';
+ const status=streakRepairOwner===cloudUser.id&&streakRepairMessage?'<p role="status" class="admin-note">'+esc(streakRepairMessage)+'</p>':'';
+ if(streakRepairBusy||!libraryPersonalStreak.canRestore(state,localDay(),localDay))return status;
+ return status+'<section style="margin:16px 0"><h2>Восстановление серии · 26 декабря</h2><p class="admin-note">Одноразовое восстановление личной серии. Ответы, слова, дневная цель и награды не изменятся.</p><button type="button" onclick="restorePersonalStreak26()">Зачесть 26 декабря</button></section>';
+}
+async function restorePersonalStreak26(){
+ if(!cloudUser?.id||!cloudReady||!adminAllowed()||page!=='admin'||streakRepairBusy||!libraryPersonalStreak.canRestore(state,localDay(),localDay))return false;
+ if(!confirm('Зачесть 26 декабря только для твоей личной серии?'))return false;
+ const uid=cloudUser.id,previous=state.streakProtectedDay,had=Object.prototype.hasOwnProperty.call(state,'streakProtectedDay');
+ streakRepairOwner=uid;streakRepairBusy=true;streakRepairMessage='Сохраняем восстановленный день…';
+ state.streakProtectedDay=libraryPersonalStreak.date;
+ try{
+  save();
+ }catch(e){
+  if(had)state.streakProtectedDay=previous;else delete state.streakProtectedDay;
+  streakRepairMessage='Не удалось сохранить день на устройстве. Попробуй ещё раз.';
+  streakRepairBusy=false;
+  if(cloudUser?.id===uid&&page==='admin')render();
+  return false;
+ }
+ if(cloudUser?.id===uid&&page==='admin')render();
+ try{
+  await flushCloud();
+  if(cloudUser?.id===uid)streakRepairMessage=libraryPersonalStreak.has(state)?'26 декабря зачтено. Личная серия восстановлена.':'День сохранён на устройстве; дождись синхронизации.';
+ }catch(e){
+  if(cloudUser?.id===uid)streakRepairMessage='26 декабря зачтено на устройстве. Синхронизация продолжится при подключении к сети.';
+ }finally{
+  streakRepairBusy=false;
+  if(cloudUser?.id===uid&&page==='admin')render();
+ }
+ return true;
+}
 function adminMoney(input,cached,output){return (Math.max(0,input-cached)*.15+cached*.003+output*.6)/1000000}
 function adminChangeRegister(){
  const rows=typeof libraryChangeLog==='undefined'?[]:libraryChangeLog;
@@ -24,7 +60,7 @@ function renderAdmin(m){
  if(!adminAllowed()){m.innerHTML='<section class="page"><p>Раздел доступен только владельцу клуба.</p></section>';return}
  const d=adminUid===cloudUser.id?adminData:null;
  let h='<section class="page admin-page"><div class="admin-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1 class="page-title">Администрирование</h1></div><button class="alt" onclick="refreshAdmin()" '+(adminLoading?'disabled':'')+'>Обновить</button></div>';
- h+=adminChangeRegister();
+ h+=adminStreakRepair()+adminChangeRegister();
  if(adminError)h+='<p role="status">'+esc(adminError)+'</p>';
  if(!d){m.innerHTML=h+'<p>'+(adminLoading?'Загружаем данные…':'Нажми «Обновить», чтобы загрузить статистику.')+'</p></section>';return}
  const members=d.members||[],events=d.events||[],sum=(rows,k)=>rows.reduce((n,x)=>n+(Number(x[k])||0),0),input=sum(events,'input_tokens'),cached=sum(events,'cached_tokens'),output=sum(events,'output_tokens'),requests=sum(members,'requests_month'),logged=sum(events,'requests'),today=sum(members,'requests_today'),cost=adminMoney(input,cached,output),num=n=>Number(n||0).toLocaleString('ru-RU');

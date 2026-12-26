@@ -29,12 +29,14 @@ function mergeProgress(local,remote){
  const packPicker={...(b.packPicker||{})};
  for(const [cid,v] of Object.entries(a.packPicker||{}))if(!packPicker[cid]||(v.updatedAt||0)>(packPicker[cid].updatedAt||0))packPicker[cid]=v;
  const lastDailyCompletedAt=Math.max(dailyCompletionStamp(a),dailyCompletionStamp(b));
- return {state:{...a,...b,words,history:all,lessonDays:ledger,packPicker,...(lastDailyCompletedAt?{lastDailyCompletedAt}:{})},daily:chosen||null};
+ const protectedDay=libraryPersonalStreak.has(a)||libraryPersonalStreak.has(b);
+ return {state:{...a,...b,words,history:all,lessonDays:ledger,packPicker,...(lastDailyCompletedAt?{lastDailyCompletedAt}:{}),...(protectedDay?{streakProtectedDay:libraryPersonalStreak.date}:{})},daily:chosen||null};
 }
 function writeLocalSync(){if(!cloudUser)return;localStorage.setItem('wl-user-'+cloudUser.id,JSON.stringify(state));localStorage.setItem('wl-daily-'+cloudUser.id,JSON.stringify(daily))}
 function hasUnsyncedProgress(a,b){
  if(!b?.state)return true;
  if(dailyCompletionStamp(a.state)>dailyCompletionStamp(b.state))return true;
+ if(libraryPersonalStreak.has(a.state)&&!libraryPersonalStreak.has(b.state))return true;
  if(a.daily?.createdAt&&a.daily.createdAt===b.daily?.createdAt&&grammarStageRank(a.daily)>grammarStageRank(b.daily))return true;
  const key=h=>[h.id,h.at,h.mode,h.ok].join('|'),remote=new Set((b.state.history||[]).map(key));
  if((a.state.history||[]).some(h=>!remote.has(key(h))))return true;

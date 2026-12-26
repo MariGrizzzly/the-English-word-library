@@ -9,9 +9,9 @@ function lessonLedger(){
 function todayLearning(){
  const today=localDay(),entry=lessonLedger()[today]||{fresh:[],review:[]};
  const fresh=new Set(entry.fresh||[]),review=new Set(entry.review||[]);
- // Historical activity from older versions contributes to streak, not invented completed words.
- const days=new Set(state.history.filter(h=>Number.isFinite(h.at)).map(h=>localDay(h.at)));
- for(const [day,v] of Object.entries(lessonLedger()))if(v.fresh?.length||v.review?.length)days.add(day);
+ // A protected day contributes only to the personal streak.
+ const days=libraryPersonalStreak.effectiveDays(state,today,localDay);
+ // The actual lesson ledger above still determines the daily goal.
  let cursor=new Date();if(!days.has(localDay(cursor)))cursor.setDate(cursor.getDate()-1);
  let streak=0;while(days.has(localDay(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
  return {fresh:fresh.size,review:review.size,total:new Set([...fresh,...review]).size,streak};
