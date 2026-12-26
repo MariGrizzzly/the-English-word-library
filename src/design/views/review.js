@@ -2,6 +2,7 @@
 const libraryReviewView=(()=>{
  const form=n=>n%100>=11&&n%100<=14?'слов':n%10===1?'слово':n%10>=2&&n%10<=4?'слова':'слов';
  const actions=()=>'<div class="extra-actions"><button onclick="go(\'extraReview\')">Повторить ещё слова →</button><button class="alt" onclick="openPacks()">Открыть новую тему</button><button class="ghost" onclick="go(\'train\')">Выбрать игровую механику →</button></div>';
+ const emptyLibrary=()=>'<div class="extra-complete"><h2>Первая глава ещё впереди!</h2><p>Добавь слова из своей жизни или выбери готовый набор — и начнём знакомство.</p><div class="extra-actions"><button onclick="go(\'words\')">Добавить слова →</button><button class="alt" onclick="openPacks()">Выбрать готовый набор</button></div></div>';
  const complete=()=>'<div class="extra-complete"><h2>На сегодня всё повторено!</h2><p>Но кто сказал, что пора закрывать книгу?</p>'+actions()+'</div>';
 
 
@@ -28,7 +29,7 @@ function end({reviewKind,remaining,available,grammar,attempts,count,deferred}){
 }
 
 function attention(items){
- return items.length?items.map(p=>'<div class="memory-word"><div><b>'+esc(p.en)+'</b><small>'+esc(p.ru)+'</small></div><span>'+esc(p.labels)+'</span><span class="memory-next">'+esc(p.reviewLabel)+'</span></div>').join(''):'<p>Пока нет активных ошибок</p>';
+ return items.length?items.map(p=>'<div class="memory-word"><div><b>'+esc(p.en)+'</b><small>'+esc(p.ru)+'</small></div><span>'+esc(p.labels)+'</span><span class="memory-next">'+esc(p.reviewLabel)+'</span></div>').join('')+'<button class="alt" onclick="openErrors()">Открыть книгу ошибок →</button>':'<p>Пока нет активных ошибок</p>';
 }
- return Object.freeze({complete,blocked,extra,errors,end,attention});
+ return Object.freeze({complete,emptyLibrary,blocked,extra,errors,end,attention});
 })();

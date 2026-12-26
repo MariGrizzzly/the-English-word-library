@@ -29,7 +29,7 @@ function nextReviewLabel(w){
 libraryFlow.base("progress/stages:progress-stages",function(m){
  const groups=progressGroups(),total=state.words.length,started=progressStarted(),today=todayLearning(),graded=state.history.filter(h=>h.rating!=='partial'),ok=graded.filter(h=>h.ok).length;
  const wordRow=w=>({en:w.en,ru:w.ru,reviewLabel:nextReviewLabel(w),wrong:w.wrong});
- const themeRows=themes().map(theme=>{const words=state.words.filter(w=>(w.theme||'General Collection')===theme);return {theme,started:words.filter(w=>progressStage(w)!=='new').length,total:words.length,groups:progressGroups(words).map(g=>({label:g.label,color:g.color,count:g.words.length}))}});
+ const themeRows=themes().map((theme,index)=>{const words=state.words.filter(w=>(w.theme||'General Collection')===theme);return {theme,index,started:words.filter(w=>progressStage(w)!=='new').length,total:words.length,groups:progressGroups(words).map(g=>({label:g.label,color:g.color,count:g.words.length}))}});
  m.innerHTML=libraryProgressView.layout({groups:groups.map(g=>({...g,count:g.words.length,words:g.words.slice().sort((a,b)=>(a.due||0)-(b.due||0)).map(wordRow)})),total,started,today,graded:graded.length,ok,themeRows,attention:state.words.filter(w=>w.wrong).sort((a,b)=>b.wrong-a.wrong).slice(0,8).map(wordRow)});
 });
 
