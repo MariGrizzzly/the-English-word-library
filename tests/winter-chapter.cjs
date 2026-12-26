@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const script=path=>fs.readFileSync(path,'utf8');
 const {fixtureFlows}=require('./helpers/flow-fixture.cjs');
-const flow=script('src/learning/lesson-flow.js');
+const flow=script('src/design/views/lesson.js')+'\n'+script('src/learning/lesson-flow.js');
 const merge=script('src/sync/merge.js');
 const createdAt=Date.parse('2026-12-25T09:00:00Z'), completedAt=createdAt+120000;
 function lesson(overrides={}){

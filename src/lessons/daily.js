@@ -40,7 +40,7 @@ function showLessonPicker(){
  const recommended=Math.min(max,10);
  lessonSelection={max,review,count:recommended};
  page='lessonPicker';renderNav();
- $('main').innerHTML='<section class="page lesson-picker"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">Новые поступления!</h1><p>В библиотеке '+max+' новых слов, которые ты ещё не учила. Сколько хочется изучить сейчас?</p><div class="lesson-choice"><button class="alt" onclick="setLessonCount('+Math.min(max,10)+')">До 10 слов</button><button class="alt" onclick="setLessonCount('+max+')">Учить сразу все · '+max+'</button></div><label for="lessonCount">Количество новых слов</label><div class="lesson-number-row"><button class="alt" onclick="setLessonCount(lessonSelection.count-1)">−</button><input id="lessonCount" type="number" min="0" max="'+max+'" value="'+recommended+'" oninput="updateLessonEstimate(this.value)"><button class="alt" onclick="setLessonCount(lessonSelection.count+1)">+</button></div><input id="lessonRange" type="range" min="0" max="'+max+'" value="'+recommended+'" oninput="setLessonCount(this.value)"><div class="lesson-estimate"><div><strong id="lessonNew">'+recommended+'</strong><span>новых слов</span></div><div><strong>'+review+'</strong><span>на повторение</span></div><div><strong id="lessonTime">~'+estimateLesson(recommended,review)+' мин</strong><span>время урока</span></div></div><p id="lessonPlanInfo"></p><div class="page-actions"><button id="beginSelected" onclick="beginSelectedLesson(lessonSelection.count)">Начать урок</button><button class="ghost" onclick="go(\'home\')">Вернуться</button></div></section>';
+ $('main').innerHTML=libraryLessonView.picker({max,review,recommended,estimated:estimateLesson(recommended,review)});
  updateLessonEstimate(recommended);
 }
 function setLessonCount(n){if(!lessonSelection)return;const value=requestedCount(n,lessonSelection.max);$('lessonCount').value=value;updateLessonEstimate(value)}
@@ -72,23 +72,18 @@ libraryFlow.around("lessons/daily:ledger",(dailyBeforeLedger)=>function(ok,feedb
 function shouldOfferPacks(pools){return pools.fresh.length<=2}
 libraryFlow.base("lessons/daily:goal-end",function(){
  const d=daily,pools=learningPools(),today=todayLearning(),remaining=pools.fresh.length+pools.review.length,offer=shouldOfferPacks(pools);
- const wordForm=n=>n%100>=11&&n%100<=14?'слов':n%10===1?'слово':n%10>=2&&n%10<=4?'слова':'слов';
- const count=d?.done?.length||0,deferred=d?.deferred?.length||0;
- const prompt=offer?'<section class="lesson-pack-offer"><div class="eyebrow">НОВАЯ ГЛАВА</div><h2>'+(!pools.fresh.length?'Новых слов на сегодня больше нет':'Новых слов осталось немного')+'</h2><p>'+(!pools.fresh.length?'Можно пополнить библиотеку готовым набором или добавить свои слова.':'В очереди '+pools.fresh.length+' '+wordForm(pools.fresh.length)+'. Хочешь пополнить библиотеку?')+'</p><div class="page-actions"><button onclick="openPacks()">Выбрать набор слов</button><button class="alt" onclick="go(\'words\')">Добавить свои слова</button></div></section>':'';
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page lesson-complete"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+(today.total>=DAILY_GOAL?'Дневная цель выполнена!':d?'Глава завершена':'На сегодня всё повторено')+'</h1>'+(d?'<p>'+d.attempts+' заданий · '+count+' '+wordForm(count)+' '+(count===1?'закреплено':'закреплено')+'</p>':'')+(deferred?'<p>'+deferred+' '+wordForm(deferred)+' '+(deferred===1?'вернётся':'вернутся')+' на следующем повторении.</p>':'')+'<div class="daily-goal-inline"><strong>'+today.total+' / '+DAILY_GOAL+'</strong><span>слов за сегодня</span><div class="progress"><i style="width:'+Math.min(100,today.total/DAILY_GOAL*100)+'%"></i></div></div>'+prompt+'<div class="page-actions">'+(remaining?'<button '+(offer?'class="alt" ':'')+'onclick="startDaily()">'+(pools.fresh.length?'Учить ещё слова':'Повторить ещё слова')+'</button>':'')+'<button class="alt" onclick="go(\'home\')">Завершить обучение на сегодня</button></div></article></div>';
+ $('main').innerHTML=libraryLessonView.end({fresh:pools.fresh.length,todayTotal:today.total,goal:DAILY_GOAL,remaining,offer,count:d?.done?.length||0,deferred:d?.deferred?.length||0,attempts:d?.attempts,hasChapter:!!d});
 });
 
-libraryFlow.around("lessons/daily:daily-goal",(dashboardBeforeGoal)=>function(m){
- dashboardBeforeGoal(m);const pools=learningPools(),today=todayLearning(),right=m.querySelector('.desk-lesson .right-leaf'),desk=m.querySelector('.desk-head');
+libraryFlow.around("lessons/daily:daily-goal",dashboardBeforeGoal=>function(m){
+ dashboardBeforeGoal(m);const pools=learningPools(),today=todayLearning(),right=libraryHomeView.lesson(m);
  if(right){
- const ids=activeDaily()?[...new Set(daily.queue.map(t=>t.id))]:null;
- const fresh=ids?ids.filter(id=>daily.newIds?.includes(id)).length:pools.fresh.length;
- const review=ids?ids.length-fresh:pools.review.length;
- const counts=right.querySelector('.lesson-count');if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+review+'</b><small>На повторение</small></div>';
- const p=right.querySelector('p');if(p)p.textContent=ids?'Осталось '+daily.queue.length+' заданий':fresh?'Выбери объём нового урока':review?'До 10 слов на повторение · ~'+estimateLesson(0,Math.min(review,10))+' мин':'На сегодня всё повторено';
- const b=right.querySelector('button');if(b){b.disabled=!ids&&!fresh&&!review;b.textContent=ids?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён'}
+  const ids=activeDaily()?[...new Set(daily.queue.map(t=>t.id))]:null;
+  const fresh=ids?ids.filter(id=>daily.newIds?.includes(id)).length:pools.fresh.length;
+  const review=ids?ids.length-fresh:pools.review.length;
+  libraryHomeView.goalLesson(right,{fresh,review,active:!!ids,tasks:ids?daily.queue.length:0,estimate:estimateLesson(0,Math.min(review,10))});
  }
- if(desk)desk.insertAdjacentHTML('beforeend','<div class="desk-daily-stats"><div><span class="stat-symbol">✦</span><strong>'+today.streak+'</strong><small>дней подряд</small></div><div><strong>'+today.total+' / '+DAILY_GOAL+'</strong><small>дневная цель</small><div class="progress"><i style="width:'+Math.min(100,today.total/DAILY_GOAL*100)+'%"></i></div></div><div><strong>'+mastered().length+'</strong><small>слов освоено</small></div></div>');
+ libraryHomeView.goalStats(m,{today,goal:DAILY_GOAL,masteredCount:mastered().length});
 });
 libraryFlow.around("lessons/daily:lesson-picker",(routeBeforePicker)=>function(p){if(p==='lessonPicker'){showLessonPicker();return}routeBeforePicker(p)});
 

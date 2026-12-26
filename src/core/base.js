@@ -51,7 +51,6 @@ const shuffle = a => a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x
 const norm = s => String(s||'').toLowerCase().trim().replace(/ё/g,'е').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'');
 const modes=['Карточки EN → RU','Карточки RU → EN','Выбор перевода','Написание слова','Соединение пар','Сборка слова','Пропущенные буквы','Диктант','Словесное лото','Марафон на время','Работа над ошибками','Пропуски в предложениях'];
 const pages={home:'Главная',words:'Каталог',train:'Тренировки',club:'Клуб',stats:'Прогресс'};
-const bookClasses=['green','burgundy','brown','blue'];
 libraryFlow.base("core/base:open-page",function(p){ page=p; session=null; render(); });
 function themes(){ return [...new Set(state.words.map(w=>w.theme || 'General Collection'))]; }
 function sources(){ return [...new Set(state.words.flatMap(w=>w.sources))]; }
@@ -83,68 +82,23 @@ libraryFlow.base("core/base:render-page",function(){
   m.insertAdjacentHTML("beforeend", `<div class="foot">The English Word Library by MariNastya</div>`);
 });
 libraryFlow.base("core/base:home-layout",function(m){
- const t=themes(), pending=due(), fresh=pending.filter(w=>!w.correct&&!w.wrong).length, repeats=pending.length-fresh, errors=state.words.filter(w=>w.wrong).length, latest=sources().slice(-1)[0];
- m.innerHTML=`<section class="desk-scene"><div class="desk-head"><h1>Мой читальный стол</h1><small>${new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></div>
- <section class="open-book desk-lesson"><article class="leaf left-leaf"><div class="eyebrow">THE DAILY EDITION</div><h1 class="lesson-title">Твой урок <br>на сегодня</h1><div class="ornament">❧</div><p style="font:italic 17px Georgia;color:#756348">Every word opens a new world.</p><div class="folio">01</div></article><article class="leaf right-leaf"><div class="ribbon"></div><div class="eyebrow">ГЛАВА ДНЯ</div><div class="lesson-count"><div><b>${fresh}</b><small>Новых слов</small></div><div><b>${repeats}</b><small>На повторение</small></div></div><p>${pending.length?'Слов сегодня: '+pending.length:'На сегодня всё повторено'}</p><button onclick="startDaily()">${pending.length?'Начать урок':'Повторить ещё'} →</button><button class="ink-link" onclick="go('train')">Выбрать упражнение</button><div class="folio">02</div></article></section>
- <aside class="desk-incoming"><div class="eyebrow">ACCESSIONS</div><h2>Словарь</h2><small class="latest-source-label">Источник последнего добавления</small><p class="latest-source-name" style="font:19px Georgia;margin:7px 0">${esc(latest||'Пока нет слов')}</p><small>${latest?(()=>{const n=state.words.filter(w=>w.sources.includes(latest)).length;return n+' '+(n%100>=11&&n%100<=14?'слов':n%10===1?'слово':n%10>=2&&n%10<=4?'слова':'слов')})():''}</small><button onclick="go('words');document.getElementById('bulk').focus()">+ Добавить слова</button></aside>
- <aside class="desk-club"><h2>Клуб</h2><div class="club-line">Ты<b>${mastered().length} / ${state.words.length}</b><small>слов освоено</small></div><div class="club-line">Сестра<b>—</b><small>Нет подключения</small></div><button onclick="go('club')">Открыть клуб →</button></aside>
- <div class="desk-bottom"><button class="error-volume" onclick="openErrors()"><small>THE SECOND CHANCE</small><strong>Книга ошибок</strong><span>${errors} слов</span></button><article class="desk-slip"><h3>Читательский формуляр</h3><div class="ledger"><span>Книг<b>${t.length}</b></span><span>Слов<b>${state.words.length}</b></span><span>Освоено<b>${mastered().length}</b></span></div><button onclick="go('stats')">Мой прогресс →</button></article><button class="desk-games" onclick="go('train')"><small>THE PRACTICE COLLECTION</small><strong>Игровые книги</strong><span>12 механик</span></button></div></section>
- <section class="desk-library-title"><h2>Моя библиотека</h2><button onclick="go('words')">Открыть каталог →</button></section><section class="bookcase">${Array.from({length:Math.ceil(t.length/4)},(_,r)=>`<div class="shelf">${t.slice(r*4,r*4+4).map((theme,j)=>{let i=r*4+j,st=themeStats(theme);return `<button class="book ${bookClasses[i%4]}" onclick="openTheme(${i})"><small>VOL. ${String(i+1).padStart(2,'0')}</small><div class="book-ornament">❦</div><strong>${esc(theme)}</strong><p>${st.ws.length} слов</p><div class="meter"><i style="width:${st.progress}%"></i></div><small>${st.masteredCount} освоено</small></button>`}).join('')}</div>`).join('')}</section>`;
+ const pending=due(),fresh=pending.filter(w=>!w.correct&&!w.wrong).length,latest=sources().slice(-1)[0];
+ const books=themes().map(theme=>{const st=themeStats(theme);return {theme,wordCount:st.ws.length,masteredCount:st.masteredCount,progress:st.progress}});
+ m.innerHTML=libraryHomeView.layout({
+  date:new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'}),
+  pendingCount:pending.length,fresh,repeats:pending.length-fresh,
+  errors:state.words.filter(w=>w.wrong).length,latest,
+  latestCount:latest?state.words.filter(w=>w.sources.includes(latest)).length:0,
+  masteredCount:mastered().length,total:state.words.length,books
+ });
 });
 function openErrors(){if(state.words.some(w=>w.wrong)){start(10,'all')}else{go('stats')}}
 let currentVolume=0;
 function openTheme(i){currentVolume=i;go('volume')}
 function openSourceIndex(i){go('words');$('filterSource').value=sources()[i];listWords()}
-function renderVolume(m){const t=themes()[currentVolume];if(!t){go('home');return}const st=themeStats(t);m.innerHTML=`<div class="volume-top"><button class="alt" onclick="go('home')">← Библиотека</button></div><section class="open-book volume-book"><article class="leaf left-leaf"><div class="eyebrow">VOL. ${String(currentVolume+1).padStart(2,'0')}</div><div class="ornament">❦</div><h1 class="page-title">${esc(t)}</h1><p>${st.ws.length} слов · ${st.masteredCount} освоено</p><div class="progress"><i style="width:${st.progress}%"></i></div><button onclick="start(2,'t${currentVolume}')">Учить слова этой книги</button><div class="hr"></div><h3>Источники</h3>${[...new Set(st.ws.flatMap(w=>w.sources))].map(x=>`<p>${esc(x)}</p>`).join('')}<div class="folio">01</div></article><article class="leaf right-leaf"><div class="ribbon"></div><div class="eyebrow">VOCABULARY</div><h2>Содержание</h2>${st.ws.map((w,i)=>`<div class="volume-entry"><small>${String(i+1).padStart(2,'0')}</small><div><b>${esc(w.en)}</b><div>${esc(w.ru)}</div><small>${esc(w.sources.join(' · '))}</small></div><button class="ghost" onclick="editWord(${w.id})" aria-label="Редактировать">✎</button></div>`).join('')}<div class="folio">02</div></article></section>`}
+function renderVolume(m){const t=themes()[currentVolume];if(!t){go('home');return}const st=themeStats(t);m.innerHTML=libraryCatalogView.volume({theme:t,index:currentVolume,words:st.ws,masteredCount:st.masteredCount,progress:st.progress,sources:[...new Set(st.ws.flatMap(w=>w.sources))]})}
 function renderWords(m){
-  m.innerHTML = `
-    <section>
-      <article class="page">
-        <div class="folio micro">Catalog Entry · New Words</div>
-        <div class="page-body">
-          <div class="eyebrow">Add to collection</div>
-          <h1 class="page-title" style="font-size:clamp(28px,4vw,46px)">Expand your library</h1>
-
-          <div class="controls" style="margin-top:20px">
-            <input id="source" placeholder="Источник: урок, книга, фильм">
-            <input id="theme" placeholder="Тема (необязательно, по умолчанию автоматически)">
-            <button onclick="importWords()">Добавить</button>
-          </div>
-          <textarea id="bulk" style="margin-top:12px" placeholder="word — перевод\nword — перевод | контекстная подсказка"></textarea>
-          <div class="page-actions">
-            <button class="alt" onclick="exportWords()">Экспорт CSV</button>
-
-          </div>
-          <p id="msg" class="page-lead" style="margin-top:8px"></p>
-        </div>
-        ${pageFoot(9)}
-      </article>
-
-    </section>
-
-    <section class="section-head">
-      <div>
-        <h2>Card catalog</h2>
-
-      </div>
-    </section>
-
-    <section class="mini-page" style="margin-bottom:16px">
-      <div class="controls">
-        <input id="search" placeholder="Поиск по слову или переводу" oninput="listWords()">
-        <select id="filterTheme" onchange="listWords()">
-          <option value="">Все книги / темы</option>
-          ${themes().map(t=>`<option>${esc(t)}</option>`).join('')}
-        </select>
-        <select id="filterSource" onchange="listWords()">
-          <option value="">Все источники</option>
-          ${sources().map(s=>`<option>${esc(s)}</option>`).join('')}
-        </select>
-      </div>
-      ${pageFoot(11)}
-    </section>
-
-    <section id="wordlist" class="wordlist"></section>`;
+  m.innerHTML=libraryCatalogView.catalog(themes(),sources());
   listWords();
 }
 function renderTrain(m){
@@ -179,7 +133,7 @@ function renderTrain(m){
     </section>`;
 }
 
-function listWords(){const q=norm($('search')?.value||''),t=$('filterTheme')?.value||'',s=$('filterSource')?.value||'';const ws=state.words.filter(w=>(!t||w.theme===t)&&(!s||w.sources.includes(s))&&norm([w.en,w.ru,w.theme,w.sources.join(' ')].join(' ')).includes(q));$('wordlist').innerHTML=ws.map(w=>`<article class="catalog-card"><div class="catalog-top"><b>${esc(w.en)}</b><span>${esc(w.ru)}</span><button class="alt" onclick="editWord(${w.id})">Редактировать</button></div></article>`).join('')||'<div class="empty">Ничего не найдено</div>';}
+function listWords(){const q=norm($('search')?.value||''),t=$('filterTheme')?.value||'',s=$('filterSource')?.value||'';const ws=state.words.filter(w=>(!t||w.theme===t)&&(!s||w.sources.includes(s))&&norm([w.en,w.ru,w.theme,w.sources.join(' ')].join(' ')).includes(q));$('wordlist').innerHTML=libraryCatalogView.words(ws);}
 function editWord(id){
   const w = state.words.find(x=>x.id===id);
   const en = prompt('Английское слово', w.en); if(!en?.trim()) return;
@@ -330,7 +284,17 @@ function introDaily(){const t=daily.queue.shift();daily.queue.push({id:t.id,stag
 
 
 
-libraryFlow.around("core/base:home-daily-count",(originalHome)=>function(m){originalHome(m);const b=m.querySelector('.desk-lesson .right-leaf button');if(b){b.setAttribute('onclick','startDaily()');b.textContent=activeDaily()?'Продолжить урок →':due().length?'Начать урок →':'Повторить слова →';}m.querySelector('.desk-lesson .ink-link')?.remove();const right=m.querySelector('.desk-lesson .right-leaf');if(right){const counts=right.querySelector('.lesson-count');const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;if(counts)counts.innerHTML='<div><b>'+fresh+'</b><small>Новых слов</small></div><div><b>'+(remaining.length-fresh)+'</b><small>На повторение</small></div>';const p=right.querySelector('p');if(p)p.textContent='Осталось сегодня: '+remaining.length+' из '+state.words.length+' в словаре';}const club=m.querySelector('.desk-club .club-line');if(club)club.innerHTML='Ты<b>'+mastered().length+' / '+state.words.length+'</b><small>Освоено во всём словаре</small>';});
+libraryFlow.around("core/base:home-daily-count",originalHome=>function(m){
+ originalHome(m);
+ libraryHomeView.legacyButton(m,activeDaily(),due().length);
+ const right=libraryHomeView.lesson(m);
+ if(right){
+  const remaining=activeDaily()?state.words.filter(w=>daily.queue.some(t=>t.id===w.id)):due();
+  const fresh=remaining.filter(w=>!w.correct&&!w.wrong&&w.confidence==null).length;
+  libraryHomeView.legacyLesson(right,{fresh,repeats:remaining.length-fresh,remaining:remaining.length,total:state.words.length});
+ }
+ libraryHomeView.legacyClub(m,mastered().length,state.words.length);
+});
 libraryFlow.around("core/base:cancel-advance",(originalGo)=>function(p){clearTimeout(advanceTimer);originalGo(p)});
 answer=function(ok){if(!session||session.answered)return;const current=session;session.answered=true;const w=session.ws[session.i];record(w,ok);if(ok){$('feedback').innerHTML='<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(session===current&&page==='train')next()},320)}else{$('feedback').innerHTML='<div class="feedback error">Ошибка · <b>'+esc(w.en)+'</b> — '+esc(w.ru)+'</div><button class="alt" onclick="next()">Продолжить</button>';}};
 
@@ -383,7 +347,7 @@ const baseAnswer=answer;answer=function(ok){if(!session||session.answered)return
 
 
 const trainingPageBefore=renderTrain;
-renderTrain=function(m){if(session){trainingPageBefore(m);return}const symbols=['EN ⇄ RU','RU ⇄ EN','☑','Aa ✎','◆ ↔ ◆','A B C','A _ C','♫','▦','◷','↻','“…”'];m.innerHTML='<section class="page" style="min-height:0;padding:20px"><h1 class="page-title" style="font-size:28px;margin:0 0 12px">Игровые книги</h1><label for="scope">Какие слова тренировать</label><select id="scope" style="margin-top:8px"><option value="all">Все слова</option><option value="due">Пора повторить</option>'+themes().map((t,i)=>'<option value="t'+i+'">'+esc(t)+'</option>').join('')+'</select></section><section class="practice-shelf">'+modes.map((x,i)=>'<button class="practice-cover" onclick="start('+i+',document.getElementById(\'scope\').value)"><span class="practice-symbol" aria-hidden="true">'+symbols[i]+'</span><h3>'+esc(x)+'</h3><small>Открыть книгу →</small></button>').join('')+'</section>'};
+renderTrain=function(m){if(session){trainingPageBefore(m);return}m.innerHTML=libraryCatalogView.practice(themes(),modes)};
 const beforeFocus=focusAnswer;
 focusAnswer=function(){const a=$('dailyResponse')||$('response');if(!a||a.hidden)return;a.setAttribute('autocorrect','off');a.setAttribute('autocapitalize','off');a.setAttribute('autocomplete','off');a.setAttribute('spellcheck','false');a.setAttribute('enterkeyhint','go');a.setAttribute('inputmode','text');beforeFocus()};
 function dismissKeyboard(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur()}

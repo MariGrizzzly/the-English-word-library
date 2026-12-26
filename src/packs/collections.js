@@ -49,6 +49,8 @@ async function addPack(learn){
  }catch(e){if(cloudUser?.id===uid&&page==='packs'){packBusy=false;previewPack(idx,false);const info=$('packStatus');if(info)info.textContent='Не удалось подтвердить синхронизацию: '+e.message+'. Повтори попытку.'}}finally{packBusy=false}
 }
 libraryFlow.around("packs/collections:collection-milestone",(milestoneEnd)=>function(){milestoneEnd();const el=$('main').querySelector('.lesson-complete');if(el&&!el.querySelector('.lesson-pack-offer')){const h=libraryMilestone();if(h)el.insertAdjacentHTML('beforeend',h)}});
-libraryFlow.around("packs/collections:collection-incoming",(packsHome)=>function(m){packsHome(m);const incoming=m.querySelector('.desk-incoming');if(incoming)incoming.insertAdjacentHTML('beforeend','<button class="alt" onclick="openPacks()">Готовые наборы слов</button>');if(!activeDaily()){const h=libraryMilestone();if(h)m.querySelector('.desk-lesson')?.insertAdjacentHTML('afterend',h)}});
+libraryFlow.around("packs/collections:collection-incoming",packsHome=>function(m){
+ packsHome(m);libraryHomeView.packs(m,activeDaily()?'':libraryMilestone());
+});
 const packsWords=renderWords;renderWords=function(m){packsWords(m);const el=$('msg');if(el)el.insertAdjacentHTML('beforebegin','<button class="alt" onclick="openPacks()">Выбрать готовый набор</button>')};
 
