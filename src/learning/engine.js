@@ -207,7 +207,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   const uid=cloudUser?.id,p={d,t};pending=p;d.locked=true;
   const message=feedback||('Правильный ответ: '+w.en+' — '+w.ru);
   const label=disputeLabel();
-  f.innerHTML='<div class="feedback '+(t.typoNeutral||t.alternativeNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
+  f.innerHTML=libraryLessonView.dispute(t.typoNeutral||t.alternativeNeutral,message,label);
   document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.closest('#feedback')&&!e.classList.contains('exit-daily'))e.disabled=true});
   hideCompletedAnswerControls();
   const resolve=accepted=>{
@@ -233,7 +233,7 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
   const uid=cloudUser?.id,index=current.i,p={current,index};manualPending=p;
   const controls=[...document.querySelectorAll('.exercise-page button,.exercise-page input')].filter(e=>!e.closest('#feedback')&&!e.disabled&&!e.classList.contains('exit-daily')&&!/Закрыть|Выйти/.test(e.textContent));
   controls.forEach(e=>e.disabled=true);
-  f.innerHTML='<div class="feedback '+(grade==='typo'?'typo':'error')+'">'+esc((grade==='typo'?'Небольшая опечатка. Правильное написание: ':'Правильный ответ: ')+w.en)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(disputeLabel())+'</button></div>';
+  f.innerHTML=libraryLessonView.dispute(grade==='typo',(grade==='typo'?'Небольшая опечатка. Правильное написание: ':'Правильный ответ: ')+w.en,disputeLabel());
   hideCompletedAnswerControls();
   const resolve=accepted=>{
    if(manualPending!==p||page!=='train'||session!==current||current.i!==index||current.answered||cloudUser?.id!==uid)return;

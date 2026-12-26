@@ -51,5 +51,8 @@ async function copyInvite(){try{await navigator.clipboard.writeText(inviteLink()
 libraryFlow.around("sync/account-base:account-navigation",(navBeforeCloud)=>function(){navBeforeCloud();$('nav').insertAdjacentHTML('beforeend','<button onclick="go(\'account\')" aria-label="Аккаунт">'+(cloudUser?'Аккаунт':'Войти')+'</button>')});
 let clubMode=inviteParam?'join':'create';
 function switchClubMode(mode){const name=$('clubName')?.value||'';clubMode=mode;render();if($('clubName'))$('clubName').value=name}
-libraryFlow.around("sync/account-base:account-home",(homeBeforeCloud)=>function(m){homeBeforeCloud(m);if(!cloudUser)return;const box=m.querySelector('.desk-club');if(box){const people=clubMembers.filter(x=>x.user_id!==cloudUser.id);box.querySelectorAll('.club-line')[1]?.remove();const b=box.querySelector('button');if(b)b.insertAdjacentHTML('beforebegin',people.map(x=>'<div class="club-line">'+esc(x.display_name)+'<b>'+x.mastered+' / '+state.words.length+'</b><small>слов освоено</small></div>').join('')||'<p>Пригласи сестру в клуб</p>')}});
+libraryFlow.around("sync/account-base:account-home",homeBeforeCloud=>function(m){
+ homeBeforeCloud(m);if(!cloudUser)return;
+ libraryHomeView.account(m,clubMembers.filter(x=>x.user_id!==cloudUser.id),state.words.length);
+});
 libraryFlow.around("sync/account-base:account-footer",(renderBeforeCloud)=>function(){renderBeforeCloud();document.querySelectorAll('.foot').forEach(e=>e.textContent=cloudUser?'The English Word Library by MariNastya · '+(cloudReady?'Облачный аккаунт':'Подключение'):'The English Word Library by MariNastya · гостевой режим')});

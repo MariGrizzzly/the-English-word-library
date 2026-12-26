@@ -34,12 +34,12 @@ libraryFlow.around("lessons/context-cards:context-cards",(previousAdaptiveView)=
  if(task.stage==='intro'||task.stage==='reversecard'){
  if(!task.example)task.example=lessonContext(word,task);
  const card=$('introCard');if(card){
- card.outerHTML='<div class="study-card context-first-card" id="introCard" data-back="0"><button class="card-flip-area" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(word.en)+'</span></button><div id="cardContext">'+(task.example?taskContext(task,word,true):'')+'</div><button class="card-flip-caption" onclick="flipAdaptiveCard()">Перевернуть карточку ↻</button></div>';
+ card.outerHTML=libraryLessonView.introCard(word.en,task.example?taskContext(task,word,true):'');
  }
  }
  if(['cloze','story','dialogue'].includes(task.stage)){
  const form=$('dailyResponse')?.closest('form');
- if(form){form.insertAdjacentHTML('beforebegin','<div class="daily-hint"><div class="hint-note" id="clozeRussianCue">'+clozeCueMarkup(task,word)+'</div><button type="button" class="ghost hint-trigger" onclick="revealLessonHint()">Показать первые буквы</button><div id="dailyHintText" aria-live="polite"></div></div>');if(task.hintLevel)paintClozeMask(task,word);}
+ if(form){form.insertAdjacentHTML('beforebegin',libraryLessonView.hint(clozeCueMarkup(task,word)));if(task.hintLevel)paintClozeMask(task,word);}
  }
  if(!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
 });
@@ -183,8 +183,8 @@ flipAdaptiveCard=function(){
  const back=b.dataset.back==='1';b.dataset.back=back?'0':'1';b.querySelector('.study-term').textContent=back?w.en:w.ru;
  const c=$('cardContext'),actions=$('introActions');lookupToken++;lookupDraft=null;
  if(back){c.innerHTML=t.example?taskContext(t,w,true):'<div id="lookupPanel" aria-live="polite"></div>';actions.replaceChildren();return}
- c.innerHTML=(t.example?'<div class="card-sentence-ru" id="cardSentenceRu">'+esc(t.sentenceRu||'Перевод предложения…')+'</div>':'')+(t.association?'<div class="card-association">'+esc(t.association)+'</div>':'')+'<div id="lookupPanel" aria-live="polite"></div>';
- actions.innerHTML='<div class="page-actions card-ratings"><button onclick="rateContextCard(2)">Знала</button><button class="alt" onclick="rateContextCard(1)">Частично</button><button class="ghost" onclick="rateContextCard(0)">Впервые вижу!</button></div>';
+ c.innerHTML=libraryLessonView.introBack(!!t.example,t.sentenceRu,t.association);
+ actions.innerHTML=libraryLessonView.introRatings();
  if(t.example&&!t.sentenceRu)prepareCardTranslation(t,w,t.example.replace('___',w.en));
 };
 function rateContextCard(rating){

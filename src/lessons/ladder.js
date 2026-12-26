@@ -66,7 +66,7 @@ libraryFlow.around("lessons/ladder:ladder-view",(ladderOldView)=>function(){
  const t=daily.queue[0],w=dailyWord();
  if(w&&t.stage==='correction'){
  clearTimeout(advanceTimer);daily.locked=false;
- $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(window.libraryCorrectionText?window.libraryCorrectionText():'В прошлый раз была ошибка в написании этого слова. Давай закрепим его ещё раз. Перепиши и смотри, чтобы ни одна буква не сбежала!')+'</p><div class="prompt">'+esc(w.en)+'</div><p class="prompt-sub">'+esc(w.ru)+'</p>'+lessonInput('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';focusAnswer();return;
+ $('main').innerHTML=libraryLessonView.correction(w.en,w.ru,window.libraryCorrectionText?window.libraryCorrectionText():'В прошлый раз была ошибка в написании этого слова. Давай закрепим его ещё раз. Перепиши и смотри, чтобы ни одна буква не сбежала!');focusAnswer();return;
  }
  }
  ladderOldView();
@@ -151,7 +151,7 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
- else{f.innerHTML='<div class="feedback '+(t.typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно · '+feedback:feedback||('Правильный ответ: '+w.en+' — '+w.ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>'}
+ else{f.innerHTML=libraryLessonView.ladderFeedback(ok,feedback,w.en,w.ru,t.typoNeutral)}
 });
 
 libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){

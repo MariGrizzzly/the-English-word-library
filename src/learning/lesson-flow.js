@@ -22,7 +22,7 @@ function libraryRecordFinishedChapter(d){
  const pending=()=>eligible(daily)&&daily.grammarStage==='pending';
  let checking=null;
  function transition(text,actions=''){
-  $('main').innerHTML='<div class="exercise-shell"><article class="page exercise-page"><h1 class="page-title">Продолжаем урок</h1><p>'+text+'</p>'+actions+'</article></div>';
+  $('main').innerHTML=libraryLessonView.transition(text,actions);
  }
  function finishWithoutGrammar(d){
   if(page!=='daily'||daily?.createdAt!==d.createdAt)return;
@@ -69,9 +69,5 @@ function libraryRecordFinishedChapter(d){
  });
  window.libraryGrammarResume=function(){if(pending())return window.libraryGrammarIntegrated(daily.createdAt);if(page==='home')return startDaily();return previousResume()};
 
- libraryFlow.around("learning/lesson-flow:pending-grammar-home",(home)=>function(m){
-  home(m);if(!pending())return;
-  const right=m.querySelector('.desk-lesson .right-leaf');if(!right)return;
-  right.innerHTML='<div class="ribbon"></div><h2>Продолжим урок?</h2><p>Остались задания по грамматике.</p><button onclick="startDaily()">Продолжить урок →</button><div class="folio">02</div>';
- });
+ libraryFlow.around("learning/lesson-flow:pending-grammar-home",home=>function(m){home(m);if(pending())libraryHomeView.pendingGrammar(m)});
 })();
