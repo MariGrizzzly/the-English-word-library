@@ -88,7 +88,10 @@ function installLibraryKnowledge(){
    if(!d.deferred.includes(w.id))d.deferred.push(w.id);
    return;
   }
-  const qualified=clean||fresh||(before>=4&&rec.used[0]==='situation');
+  // Already saved chapters may still start with a situation. A subsequent
+  // correct written response advances training, but never supplies the final
+  // mastery recall unless it was independently confirmed.
+  const qualified=clean||fresh||(before!==3&&rec.used[0]==='situation'&&rec.written);
   const scheduled=d.reviewKind!=='extra' && K.canPromote(w,rows,lessonLedger(),now);
   if(success && advance && qualified && scheduled && !rec.errors && !failedToday){
    priorComplete(d,w,rec,true);

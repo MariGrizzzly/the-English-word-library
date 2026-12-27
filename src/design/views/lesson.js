@@ -23,9 +23,11 @@ function task({stage,en,ru,example,question,choices,attempts,limit,remaining},co
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&example){
  html= (['context','reading'].includes(stage)?'<p class="prompt-sub">Прочитай и напиши перевод выделенного слова</p>':'')+contextHtml+input(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){
- html='<div class="prompt">'+esc(question)+'</div>'+input('Ответь по-английски своим предложением');
- }else if(['paraphrase','translation','compose'].includes(stage)){
- const prompt=stage==='compose'?'Составь своё предложение со словом '+en+' («'+ru+'»)':stage==='paraphrase'?'Перефразируй, используя '+en+': '+question:question;
+ html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Что бы ты сказала в этой ситуации? Ответь короткой фразой или предложением по-английски.</p>'+input('Твой ответ по-английски');
+ }else if(stage==='compose'){
+ html='<p class="sentence-instruction">Составь своё предложение с этим словом или выражением.</p><div class="prompt sentence-target">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Напиши предложение по-английски');
+ }else if(['paraphrase','translation'].includes(stage)){
+ const prompt=stage==='paraphrase'?'Перефразируй, используя '+en+': '+question:question;
  html='<div class="prompt">'+esc(prompt)+'</div>'+input('Напиши предложение по-английски');
  }else if(stage==='dictation'){
  html='<p class="prompt-sub">Послушай и напиши слово</p><button class="alt" onclick="playDailyWord()">🔊 Прослушать</button>'+input();
@@ -43,8 +45,22 @@ function correction(en,ru,message){
  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(message)+'</p><div class="prompt">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
+// The view owns the positive verdict; callers and AI sometimes include it in the detail.
+function correctFeedback(feedback){
+ const text=String(feedback||'').trim().replace(/^[✓✔]\s*/u,'');
+ const detail=text.replace(/^верно(?:[.!:,·]+\s*|$)/iu,'').trim();
+ return '✓ Верно'+(detail?' · '+detail:'');
+}
 function ladderFeedback(ok,feedback,en,ru,typoNeutral){
- return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?'✓ Верно · '+feedback:feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+ return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?correctFeedback(feedback):feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+}
+
+function sentenceFeedback({tone,title,term,meaning,note,example},{review=false,retry=false}={}){
+ const style=tone==='ok'?'ok':tone==='error'?'error':'typo';
+ const answer=tone==='ok'?'':'<p class="sentence-solution" data-sentence-text><strong>'+esc(term)+' — '+esc(meaning)+'</strong></p>';
+ const detail=note?'<p data-sentence-text>'+esc(note)+'</p>':'';
+ const sample=example?'<p class="sentence-example" data-sentence-text>'+esc(example)+'</p>':'';
+ return '<div class="feedback '+style+' sentence-feedback"><strong>'+esc(title)+'</strong>'+answer+detail+sample+'</div><div class="page-actions">'+(review?'<button type="button" class="alt" data-sentence-continue>Продолжить</button>'+(retry?'<button type="button" class="ghost" data-sentence-retry>Исправить ответ</button>':''):'<button class="alt" onclick="showDaily()">Продолжить</button>')+'</div>';
 }
 
 function audio({recovery,example,en,choices,attempts,remaining}){
@@ -85,5 +101,5 @@ function transition(text,actions){
 function dispute(isNeutral,message,label){
  return '<div class="feedback '+(isNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
 }
- return Object.freeze({context,input,task,adaptiveFeedback,correction,ladderFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
+ return Object.freeze({context,input,task,adaptiveFeedback,correction,ladderFeedback,sentenceFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
 })();

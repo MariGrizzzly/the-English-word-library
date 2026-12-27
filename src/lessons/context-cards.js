@@ -69,7 +69,10 @@ libraryFlow.around("lessons/context-cards:card-feedback",(adaptiveFinishBeforeFe
  adaptiveFinishBeforeFeedback(ok,feedback);
  if(!t||!w)return;
  const f=$('feedback'),box=f?.querySelector('.feedback');
- if(box&&box.textContent){const txt=box.textContent;box.innerHTML=feedbackMarkup(txt);contextSentence=txt.slice(0,500);if(!$('lookupPanel'))f.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>')}
+ if(box&&box.textContent){const txt=box.textContent;
+  if(box.classList?.contains('sentence-feedback')){for(const line of box.querySelectorAll('[data-sentence-text]'))line.innerHTML=feedbackMarkup(line.textContent)}
+  else box.innerHTML=feedbackMarkup(txt);
+  contextSentence=txt.slice(0,500);if(!$('lookupPanel'))f.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>')}
 });
 
 

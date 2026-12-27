@@ -57,3 +57,21 @@ test('real controllers drive separated views through home, lesson, review, gramm
  assert.match(s['club-filtered'].markup,/За 1 янв/);
  assert.match(s['club-preview'].extra.club.markup,/БИТВА НЕДЕЛИ/);
 });
+
+test('positive feedback shows the verdict once and preserves detail, negative feedback and escaping',()=>{
+ const view=isolated('lesson','libraryLessonView');
+ for(const [input,expected] of [
+  ['Верно! Ответ засчитан.','✓ Верно · Ответ засчитан.'],
+  ['Верно! Обрати внимание на артикль: the book','✓ Верно · Обрати внимание на артикль: the book'],
+  ['✓ Верно. Отличное предложение.','✓ Верно · Отличное предложение.'],
+  ['Верно','✓ Верно'],
+  ['Ответ засчитан.','✓ Верно · Ответ засчитан.'],
+  ['','✓ Верно'],
+  ['Верное употребление слова','✓ Верно · Верное употребление слова']
+ ]){
+  const html=view.ladderFeedback(true,input,'word','слово',false);
+  assert.ok(html.includes('>'+expected+'</div>'),input);
+ }
+ assert.match(view.ladderFeedback(false,'Не тот вариант','word','слово',false),/Не тот вариант/);
+ assert.match(view.ladderFeedback(true,'Верно! <script>bad<\/script>','word','слово',false),/&lt;script&gt;/);
+});
