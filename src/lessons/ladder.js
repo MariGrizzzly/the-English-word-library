@@ -46,7 +46,7 @@ const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
  if(daily?.version!==LADDER_VERSION)return ladderOldAdapt(t,w);
  if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
- if(t.stage==='situation')t.prompt=t.prompt||mastery.situation(w);
+ if(t.stage==='situation'&&t.situationVersion!==2){t.prompt=t.prompt?librarySentencePractice.cue(t.prompt,w):mastery.situation(w);t.situationVersion=2}
  if(t.stage==='intro'||t.stage==='cloze'||t.stage==='relearn'){
  if(!t.example)t.example=lessonContext(w,t);
  if(t.stage==='intro'||t.stage==='relearn')t.association=bankData(w)?.association||'';
@@ -138,7 +138,7 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  const independent=ok===true&&!assisted&&!neutral&&!t.verdictDisputed&&t.stage==='write';
  if(independent)rec.written=true;
  if(ok===null&&!['intro','relearn'].includes(t.stage))next=null;
- if(optional)next='write';
+ if(optional)next=rec.written?null:'write';
 
  const followUp=mastery.audio(t.stage)||t.stage==='cloze';
  if(t.stage==='compose'||(followUp&&rec.written&&!t.typoNeutral))next=null;
@@ -147,11 +147,16 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
  ladderQueue(d,w.id,next);
  }else if(!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,!!rec.written&&!next);
+ // Do not stack writing-with-AI exercises when an ordinary exercise is ready.
+ if(['situation','compose'].includes(t.stage)&&['situation','compose'].includes(d.queue[0]?.stage)){
+  const i=d.queue.findIndex(x=>!['situation','compose'].includes(x.stage));
+  if(i>0)d.queue.unshift(...d.queue.splice(i,1));
+ }
  save();persistDaily();
  document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
- else{f.innerHTML=libraryLessonView.ladderFeedback(ok,feedback,w.en,w.ru,t.typoNeutral)}
+ else{f.innerHTML=t.sentenceResult?libraryLessonView.sentenceFeedback(t.sentenceResult):libraryLessonView.ladderFeedback(ok,feedback,w.en,w.ru,t.typoNeutral)}
 });
 
 libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){
@@ -171,7 +176,8 @@ libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){
 
 libraryFlow.around("lessons/ladder:ladder-answer",(ladderOldAnswer)=>function(ok){
  if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
- const t=daily.queue[0];if(t?.stage==='situation'){finishAdaptive(null,'Потренируемся в другой раз.');return}
+ const d=daily,t=d.queue[0],w=t&&dailyWord();
+ if(w&&['situation','compose'].includes(t.stage)){if(!d.locked)return showLessonSentenceAnswer(d,t,w,$('dailyResponse'));return}
  if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
  finishAdaptive(ok);
 });
