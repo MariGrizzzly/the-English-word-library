@@ -7,7 +7,7 @@ function fixture(root='.') {
  class Element {
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.classes=new Set();this.style={setProperty(){}};this.dataset={};this.children=[];this.value='';this.markup='';this.textContent='';this.isConnected=true;
    this.classList={add:(...ns)=>ns.forEach(n=>this.classes.add(n)),remove:(...ns)=>ns.forEach(n=>this.classes.delete(n)),contains:n=>this.classes.has(n),toggle:(n,v)=>v?this.classes.add(n):this.classes.delete(n)};}
-  set innerHTML(v){this.markup=String(v);if(this===main){for(const k of [...ids.keys()])if(!['main','nav'].includes(k))ids.delete(k)}for(const [,tag,key] of this.markup.matchAll(/<([a-z]+)[^>]*\sid=["']([^"']+)["']/gi)){const e=new Element(tag);e.id=key;ids.set(key,e)}if(this.id==='feedback')this.children=Array.from(this.markup.matchAll(/<button\b/g),()=>new Element('button'))}
+  set innerHTML(v){this.markup=String(v);if(this===main){for(const k of [...ids.keys()])if(!['main','nav'].includes(k))ids.delete(k)}for(const [,tag,key] of this.markup.matchAll(/<([a-z]+)[^>]*\sid=["']([^"']+)["']/gi)){const e=new Element(tag);e.id=key;ids.set(key,e)}if(this.id==='feedback')this.children=Array.from(this.markup.matchAll(/<button\b([^>]*)>/g),m=>{const e=new Element('button');e.attributes=m[1];return e})}
   get innerHTML(){return this.markup}
   insertAdjacentHTML(where,v){this.markup+=String(v)}
   append(...els){this.children.push(...els)}
@@ -15,7 +15,7 @@ function fixture(root='.') {
   prepend(...els){this.children.unshift(...els)}
   replaceChildren(...els){this.children=els;this.markup=''}
   querySelector(s){if(s.startsWith('#'))return ids.get(s.slice(1))||null;return this.querySelectorAll(s)[0]||null}
-  querySelectorAll(s){return s==='button'?this.children.filter(x=>x.tagName==='BUTTON'):[]}
+  querySelectorAll(s){if(s==='button')return this.children.filter(x=>x.tagName==='BUTTON');if(/^\[data-sentence-[a-z]+\]$/.test(s))return this.children.filter(x=>x.attributes?.includes(s.slice(1,-1)));return []}
   closest(s){return s==='form'?new Element('form'):null}
   setAttribute(k,v){this[k]=v}
   addEventListener(){}
