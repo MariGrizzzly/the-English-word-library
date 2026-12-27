@@ -72,3 +72,15 @@ test('chapter completion still waits for grammar decision and writes completion 
  assert.match(f.main.innerHTML,/Глава завершена/);
  f.run('showLessonEnd()');assert.equal(f.run('state.lastDailyCompletedAt'),f.run('daily.createdAt'));
 });
+
+test('actual daily flow: old bank cue is repaired, skip shows answer and one Continue records once',async()=>{
+ const f=fixture();await idle();f.signIn();
+ f.run("state.words[0].en='oversleep';state.words[0].ru='проспать';state.words[0].level=2;daily={version:4,queue:[{id:1,stage:'situation',prompt:'Вы просыпаетесь в десять утра, а будильник звонил в семь. Какое английское слово вы используете?'}],records:{},attempts:0,limit:12,mistakes:0,newIds:[],createdAt:Date.now(),done:[],deferred:[],ids:[1]};page='daily';showDaily()");
+ assert.match(f.main.innerHTML,/class="sentence-prompt"/);assert.doesNotMatch(f.main.innerHTML,/Какое английское слово/);
+ f.run("var deliverExample;libraryAI=()=>new Promise(r=>deliverExample=r)");
+ const pending=f.run('dailyAnswer(false)');const fb=f.ids.get('feedback');assert.match(fb.innerHTML,/oversleep — проспать/);assert.equal(f.run('daily.attempts'),0);
+ const next=fb.querySelector('[data-sentence-continue]').onclick;next();next();
+ assert.equal(f.run('daily.attempts'),1);assert.equal(f.run('daily.queue[0].stage'),'write');assert.equal(f.run('daily.mistakes'),0);
+ f.run("deliverExample({correct:false,example:'I overslept again.'})");await pending;
+ assert.equal(f.run('state.history.length'),1);assert.doesNotMatch(f.ids.get('feedback').innerHTML,/I overslept again/);
+});
