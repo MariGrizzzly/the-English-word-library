@@ -1,6 +1,6 @@
 /* Daily lesson presentation. Templates accept display values; scheduling, grading and persistence stay in controllers. */
 const libraryLessonView=(()=>{
-const dailyLabels={meaning:'Напиши перевод по-русски',bridge:'Вспомни значение · без оценки',scene:'Какое слово описывает ситуацию?',pairs:'Соедини четыре пары',tiles:'Собери предложение',gapChoice:'Выбери слово для пропуска',intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
+const dailyLabels={odd:'Найди лишнее слово',contrastPair:'Различаем слова',meaning:'Напиши перевод по-русски',bridge:'Вспомни значение · без оценки',scene:'Какое слово описывает ситуацию?',pairs:'Соедини четыре пары',tiles:'Собери предложение',gapChoice:'Выбери слово для пропуска',intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 
 
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
@@ -24,8 +24,8 @@ function input(placeholder='Ответ по-английски',sentence=false){
  return '<form onsubmit="event.preventDefault();checkDaily()">'+field+'<div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>';
 }
 
-function practiceFeedback(text){
- return '<div class="feedback typo">'+esc(text)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+function practiceFeedback(text,ok){
+ return '<div class="feedback '+(ok?'ok':'typo')+'">'+esc(text)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
 }
 function practiceMarkup(t){
  const button=(text,i,side)=>'<button type="button" class="alt" data-index="'+i+'" data-side="'+side+'" aria-pressed="false">'+esc(text)+'</button>';
@@ -43,7 +43,7 @@ function task({stage,practice,en,ru,example,question,choices,attempts,limit,rema
  html='<div class="prompt">'+esc(en)+'</div>'+input('Один перевод по-русски');
  }else if(stage==='scene'){
  html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Напиши изучаемое слово или выражение по-английски.</p>'+input();
- }else if(stage==='gapChoice'){
+ }else if(['gapChoice','contrastPair','odd'].includes(stage)){
  html='<div class="sentence-prompt">'+esc(question)+'</div><div class="options" id="wordPractice">'+choices.map((x,i)=>'<button class="alt" data-index="'+i+'">'+esc(x.text)+'</button>').join('')+'</div>';
  }else if(stage==='intro'||stage==='reversecard'){
  html='<button class="study-card" id="introCard" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>';
@@ -61,9 +61,9 @@ function task({stage,practice,en,ru,example,question,choices,attempts,limit,rema
  }else if(stage==='dictation'){
  html='<p class="prompt-sub">Послушай и напиши слово</p><button class="alt" onclick="playDailyWord()">🔊 Прослушать</button>'+input();
  }else{
- html='<div class="prompt">'+esc(ru)+'</div>'+(stage==='support'?'<p class="prompt-sub">'+en.trim().split(/\s+/).map((word,j)=>'<span style="display:inline-block;margin:0 .28em;white-space:nowrap">'+esc([...word].map((c,i)=>j===0&&i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</span>').join(' ')+'</p>':'')+input();
+ html='<div class="prompt">'+esc(ru)+'</div>'+(stage==='support'&&practice?.mask?'<p class="prompt-sub">'+esc(practice.mask)+'</p><p>Напиши слово целиком.</p>':stage==='support'?'<p class="prompt-sub">'+en.trim().split(/\s+/).map((word,j)=>'<span style="display:inline-block;margin:0 .28em;white-space:nowrap">'+esc([...word].map((c,i)=>j===0&&i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</span>').join(' ')+'</p>':'')+input();
  }
-  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(attempts+1,limit)+' / '+Math.min(attempts+remaining,limit)+' заданий</small></div><div class="progress"><i style="width:'+100*attempts/Math.max(1,attempts+remaining)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
+  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(practice?.caption||dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(attempts+1,limit)+' / '+Math.min(attempts+remaining,limit)+' заданий</small></div><div class="progress"><i style="width:'+100*attempts/Math.max(1,attempts+remaining)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
 function adaptiveFeedback(ok,feedback,en,ru){
@@ -98,8 +98,8 @@ const content=recovery?'<p class="prompt-sub">Кажется, это слово 
  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+(recovery?'Вспоминаем значение':'Аудирование')+'</small><small>'+ (attempts+1)+' / '+(attempts+remaining)+'</small></div>'+content+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
-function picker({max,review,recommended,estimated}){
- return '<section class="page lesson-picker"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">Новые поступления!</h1><p>В библиотеке '+max+' новых слов, которые ты ещё не учила. Сколько хочется изучить сейчас?</p><div class="lesson-choice"><button class="alt" onclick="setLessonCount('+Math.min(max,10)+')">До 10 слов</button><button class="alt" onclick="setLessonCount('+max+')">Учить сразу все · '+max+'</button></div><label for="lessonCount">Количество новых слов</label><div class="lesson-number-row"><button class="alt" onclick="setLessonCount(lessonSelection.count-1)">−</button><input id="lessonCount" type="number" min="0" max="'+max+'" value="'+recommended+'" oninput="updateLessonEstimate(this.value)"><button class="alt" onclick="setLessonCount(lessonSelection.count+1)">+</button></div><input id="lessonRange" type="range" min="0" max="'+max+'" value="'+recommended+'" oninput="setLessonCount(this.value)"><div class="lesson-estimate"><div><strong id="lessonNew">'+recommended+'</strong><span>новых слов</span></div><div><strong>'+review+'</strong><span>на повторение</span></div><div><strong id="lessonTime">~'+estimated+' мин</strong><span>время урока</span></div></div><p id="lessonPlanInfo"></p><div class="page-actions"><button id="beginSelected" onclick="beginSelectedLesson(lessonSelection.count)">Начать урок</button><button class="ghost" onclick="go(\'home\')">Вернуться</button></div></section>';
+function picker({max,review,reviewMax,recommended,estimated}){
+ return '<section class="page lesson-picker"><div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">Сколько слов возьмём?</h1><div'+(max?'':' hidden')+'><p>Новых слов в библиотеке — '+max+'</p><div class="lesson-choice"><button class="alt" onclick="setLessonCount('+Math.min(max,10)+')">До 10 слов</button><button class="alt" onclick="setLessonCount('+max+')">Учить сразу все · '+max+'</button></div><label for="lessonCount">Количество новых слов</label><div class="lesson-number-row"><button class="alt" onclick="setLessonCount(lessonSelection.count-1)">−</button><input id="lessonCount" type="number" min="0" max="'+max+'" value="'+recommended+'" oninput="updateLessonEstimate(this.value)"><button class="alt" onclick="setLessonCount(lessonSelection.count+1)">+</button></div><input aria-label="Новые слова" id="lessonRange" type="range" min="0" max="'+max+'" value="'+recommended+'" oninput="setLessonCount(this.value)"></div>'+(reviewMax?'<label for="reviewRange">Слов на повторение (до '+reviewMax+')</label><input id="reviewRange" type="range" min="0" max="'+reviewMax+'" value="'+review+'" oninput="setReviewCount(this.value)">':'')+'<div class="lesson-estimate"><div><strong id="lessonNew">'+recommended+'</strong><span>новых слов</span></div><div><strong id="lessonReview">'+review+'</strong><span>на повторение</span></div><div><strong id="lessonTime">~'+estimated+' мин</strong><span>время урока</span></div></div><p id="lessonPlanInfo"></p><div class="page-actions"><button id="beginSelected" onclick="beginSelectedLesson(lessonSelection.count,lessonSelection.review)">Начать урок</button><button class="ghost" onclick="go(\'home\')">Вернуться</button></div></section>';
 }
 
 function end({fresh,todayTotal,goal,remaining,offer,count,deferred,attempts,hasChapter}){

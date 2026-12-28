@@ -89,7 +89,7 @@ function end({reviewKind,remaining,available,grammar,attempts,count,deferred,rec
   const title=reviewKind==='errors'?'Работа над ошибками завершена!':reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
   const actions=remaining?'<button onclick="startDaily()">Начать следующую главу →</button>':(available?'<button onclick="go(\'extraReview\')">Освежить память →</button>':'')+'<button '+(available?'class="alt" ':'')+'onclick="openPacks()">Добавить новые слова</button>';
   const stats=[],taskForm=n=>n%100>=11&&n%100<=14?'заданий':n%10===1?'задание':n%10>=2&&n%10<=4?'задания':'заданий';
-  if(attempts)stats.push(attempts+' '+taskForm(attempts)+' со словами', count+' '+form(count)+' закреплено');
+  if(attempts)stats.push(attempts+' '+taskForm(attempts)+' со словами', recap?.adaptiveReview?'Завершено слов — '+count+(deferred?' · Ещё потренируем — '+deferred:''):count+' '+form(count)+' закреплено');
   if(grammar?.attempts)stats.push(grammar.attempts+' '+taskForm(grammar.attempts)+' по грамматике');
   return '<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict">'+chapterNote(recap)+'</div>'+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+(deferred&&!recap?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
 }

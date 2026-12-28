@@ -3,6 +3,7 @@ const LADDER_VERSION=4;
 const ladderSkill={meaning:'meaning',scene:'context',compose:'context',situation:'context',recognize:'meaning',support:'assisted-recall',write:'recall',cloze:'context',dictation:'listening',listenMeaning:'listening'};
 function ladderQueue(d,id,stage,kind='ladder',extra={}){
  const task={id,kind,stage,...extra};
+ if(d.reviewVersion===1){d.queue.splice(Math.min(24,d.queue.length),0,task);return}
  d.queue.splice(Math.min(d.queue.length,3+Math.floor(Math.random()*3)),0,task);
 }
 function ladderReview(w){
@@ -18,9 +19,13 @@ function ladderPlan(words,n,reviewLimit=REVIEW_CAP){
 }
 planSelected=ladderPlan;
 planWords=function(words){return ladderPlan(words,Math.min(NEW_CAP,learningPools(words).fresh.length),REVIEW_CAP)};
-function ladderBudget(plan){return Math.max(12,plan.newIds.length*9+(plan.ids.length-plan.newIds.length)*5)}
-beginSelectedLesson=function(n){
- const plan=ladderPlan(state.words,n);
+function ladderBudget(plan){
+ const cost=plan.reviewVersion===1?libraryReviewRoute.limit:5;
+ return Math.max(12,plan.newIds.length*9+(plan.ids.length-plan.newIds.length)*cost);
+}
+beginSelectedLesson=function(n,review=REVIEW_CAP){
+ const plan=ladderPlan(state.words,n,requestedCount(review,20));
+ if(plan.ids.length>plan.newIds.length)plan.reviewVersion=1;
  if(!plan.queue.length){daily=null;page='daily';renderNav();showDaily();return}
  daily={...plan,version:LADDER_VERSION,done:[],deferred:[],records:{},mistakes:0,attempts:0,locked:false,limit:ladderBudget(plan),createdAt:Date.now(),selected:true};
  persistDaily();page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);
@@ -40,7 +45,7 @@ libraryFlow.base("lessons/ladder:ladder-start",function(){
  const pools=learningPools();
  const today=localDay(),entry=lessonLedger()[today],hasDailyToday=!!(daily?.createdAt&&localDay(daily.createdAt)===today)||!!(entry?.fresh?.length||entry?.review?.length);
  if(!hasDailyToday){beginSelectedLesson(Math.min(10,pools.fresh.length));return}
- if(pools.fresh.length)showLessonPicker();else beginSelectedLesson(0);
+ if(pools.fresh.length||pools.review.length)showLessonPicker();else beginSelectedLesson(0);
 });
 const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
@@ -54,10 +59,11 @@ adaptTask=function(t,w){
  if(t.stage==='cloze'&&(!t.example||t.example.split('___').length!==2))t.stage='write';
  }
  if(['recognize','listenMeaning'].includes(t.stage)&&!t.choices){
+ const protectedIds=daily.reviewVersion===1?libraryWordPractice.protectedIds(daily):new Set();
  const meanings=v=>String(v||'').split(/[;,/]/).map(norm).filter(Boolean);
  const seen=new Set(meanings(w.ru));
- const choices=shuffle(state.words.filter(x=>x.id!==w.id)).filter(x=>{const keys=meanings(x.ru);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));
- if(choices.length<3){t.stage=t.stage==='listenMeaning'?'dictation':'support';return}
+ const choices=shuffle(state.words.filter(x=>x.id!==w.id&&!protectedIds.has(x.id))).filter(x=>{const keys=meanings(x.ru);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true}).slice(0,3).map(x=>({text:x.ru,ok:false}));
+ if(choices.length<(daily.reviewVersion===1?1:3)){t.stage=t.stage==='listenMeaning'?'dictation':'support';return}
  t.choices=shuffle([...choices,{text:w.ru,ok:true}]);
  }
 };
@@ -110,6 +116,8 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
  if(!w||d.locked||page!=='daily')return;
  d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
+ const review=d.reviewVersion===1&&!rec.route&&!d.newIds.includes(w.id);
+ if(review&&!rec.review)rec.review=libraryReviewRoute.begin(libraryKnowledgeRuntime.events(w),d.createdAt);
  const practice=d.routeVersion===1&&libraryWordRoute.practice(t.stage);
  if(d.routeVersion===1&&t.stage==='intro'){
   rec.route={context:!!t.example||!!bankData(w)?.situation};
@@ -130,7 +138,10 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  if(rec.route)event.wordRoute=true;
  if(t.stage==='write'&&!assisted&&!event.selfAssessed){
   if(ok && rec.used.length===1)event.cleanRecall=true;
-  if(!ok&&(!rec.route||Number(w.level)>=4))mastery.lapse(w,event);
+  if(review&&ok===false){
+   const rows=libraryKnowledgeRuntime.events(w);
+   libraryReviewRoute.lapse(w,event,libraryKnowledge.alreadyDemoted(rows,w.id,event.at));
+  }else if(!ok&&(!rec.route||Number(w.level)>=4))mastery.lapse(w,event);
  }
  w[ok?'correct':'wrong']=(w[ok?'correct':'wrong']||0)+1;
  if(ok)rec.correct++;else{rec.errors++;d.mistakes++}
@@ -140,12 +151,15 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  if(t.stage==='correction'&&ok===true)rec.assisted=true;
  if(t.stage==='intro'&&rec.initialRating===2)rec.assisted=false;
  const independent=ok===true&&!assisted&&!neutral&&!t.verdictDisputed&&t.stage==='write';
- if(independent)rec.written=true;
+ if(independent||review&&t.stage==='write'&&t.verdictDisputed&&ok)rec.written=true;
  if(t.stage==='write'&&rec.used.filter(s=>s==='write').length>=2&&!ok)rec.written=false;
  rec.lastStage=t.stage;
  let next=null;
  if(rec.route){
   next=libraryWordRoute.next(rec,t,ok);
+ }else if(review){
+  libraryWordPractice.diagnose(rec,t,w,ok);
+  next=libraryReviewRoute.next(rec,t,ok,()=>ladderNext(t.stage,ok,assisted,rec.initialRating));
  }else if(t.stage!=='bridge'){
   next=t.alternativeNeutral?'relearn':t.typoNeutral?'correction':ladderNext(t.stage,ok,assisted,rec.initialRating);
   if(t.stage==='correction')next=ok===true?'write':null;
@@ -154,11 +168,12 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
   const followUp=mastery.audio(t.stage)||t.stage==='cloze';
   if(t.stage==='compose'||(followUp&&rec.written&&!t.typoNeutral))next=null;
  }
- if(next&&rec.used.length<9&&d.attempts+d.queue.length<d.limit){
+ if(next&&rec.used.length<(review?libraryReviewRoute.limit:9)&&d.attempts+d.queue.length<d.limit){
  ladderQueue(d,w.id,next);
  }else if(t.stage!=='bridge'&&!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,!!rec.written&&!next);
  // Do not stack writing-with-AI exercises when an ordinary exercise is ready.
- if(d.routeVersion===1)libraryWordRoute.space(d,t);
+ if(d.reviewVersion===1)libraryReviewOrder.place(d,t);
+ else if(d.routeVersion===1)libraryWordRoute.space(d,t);
  else if(['situation','compose'].includes(t.stage)&&['situation','compose'].includes(d.queue[0]?.stage)){
   const i=d.queue.findIndex(x=>!['situation','compose'].includes(x.stage));
   if(i>0)d.queue.unshift(...d.queue.splice(i,1));
@@ -167,7 +182,7 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  document.querySelectorAll('.exercise-page button,.exercise-page input,.exercise-page textarea').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(practice&&feedback){
-  f.innerHTML=libraryLessonView.practiceFeedback(feedback);
+  f.innerHTML=libraryLessonView.practiceFeedback(feedback,ok);
   return;
  }
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
@@ -199,12 +214,7 @@ libraryFlow.around("lessons/ladder:ladder-answer",(ladderOldAnswer)=>function(ok
  if(daily?.version!==LADDER_VERSION)return ladderOldAnswer(ok);
  const d=daily,t=d.queue[0],w=t&&dailyWord();
  if(w&&['situation','compose'].includes(t.stage)){if(!d.locked)return showLessonSentenceAnswer(d,t,w,$('dailyResponse'));return}
+ if(d.reviewVersion===1&&t&&ok===false)t.skipped=true;
  if(t?.stage==='correction'){if(!daily.locked)finishAdaptive(null,'Пропущено без оценки. Слово вернётся на повторение.');return}
  finishAdaptive(ok);
 });
-const ladderOldEstimate=updateLessonEstimate;
-updateLessonEstimate=function(n){
- ladderOldEstimate(n);if(!lessonSelection)return;
- if($('lessonPlanInfo'))$('lessonPlanInfo').remove();
-};
-

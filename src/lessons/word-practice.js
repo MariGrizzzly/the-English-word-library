@@ -5,7 +5,20 @@ const libraryWordPractice=(()=>{
   const expected=meanings(ru);
   return !!ruKey(value)&&(ruKey(value)===ruKey(ru)||expected.includes(ruKey(value)));
  }
- function pool(d,w){
+ function protectedIds(d){
+  if(d.reviewVersion!==1)return new Set();
+  return new Set(d.queue.slice(1).filter(t=>!t.stage||['write','scene','cloze','meaning','support','dictation'].includes(t.stage)).map(t=>t.id));
+ }
+ function diagnose(rec,t,w,ok){
+  if(ok!==false||t.alternativeNeutral||!['write','support','cloze','scene'].includes(t.stage))return;
+  const value=$('dailyResponse')?.value?.trim();
+  if(!value||t.skipped)return;
+  const key=answerKey(value);
+  const other=state.words.find(x=>x.id!==w.id&&!newWord(x)&&answerKey(x.en)===key);
+  if(other){rec.review.otherId=other.id;t.confused=true}
+  else if(t.typoNeutral||rec.used.includes('support'))rec.review.mask=libraryReviewMaterial.mask(w.en,value);
+ }
+ function pool(d,w,available){
   const seen=new Set(),words=[];
   function take(x){
    if(!x?.en||!x.ru||words.length>=4)return;
@@ -16,24 +29,45 @@ const libraryWordPractice=(()=>{
   }
   take(w);
   const ids=new Set(d.ids||[]);
-  const available=state.words.filter(x=>x.id!==w.id&&(!newWord(x)||d.records[x.id]?.used?.includes('intro')));
   for(const x of shuffle(available.filter(x=>ids.has(x.id)||x.wrong>0)))take(x);
   if(words.length<4)for(const x of available){take(x);if(words.length===4)break}
   return words;
  }
  function prepare(d,t,w){
+  const r=d.records[w.id]?.review;
+  if(r&&t.stage==='support'&&r.mask)t.mask=r.mask;
+  if(r&&t.stage==='scene'&&!t.prompt){
+   const cue=libraryReviewMaterial.cue(w);
+   if(cue)Object.assign(t,cue);
+  }
   if(t.stage==='scene'&&!t.prompt){
    const scene=mastery.situation(w);
    if(scene!==librarySentencePractice.cue('',w))t.prompt=scene;
-   else {t.example=lessonContext(w,t);t.stage=t.example?'cloze':'write'}
+   else {
+    t.example=lessonContext(w,t);
+    t.stage=t.example?'cloze':'write';
+   }
+  }
+  if(t.stage==='contrastPair'&&!t.choices){
+   const other=state.words.find(x=>x.id===r?.otherId);
+   const contrast=!protectedIds(d).has(other?.id)&&libraryReviewMaterial.contrast(w,other);
+   if(contrast){Object.assign(t,contrast);return}
+   t.stage='warmup';
   }
   if(t.stage!=='warmup')return;
-  const words=pool(d,w),example=lessonContext(w,t);
+  const blocked=protectedIds(d);
+  const available=state.words.filter(x=>x.id!==w.id&&!blocked.has(x.id)&&(!newWord(x)||d.records[x.id]?.used?.includes('intro')));
+  const words=pool(d,w,available),example=lessonContext(w,t);
   const full=example?.replace('___',w.en);
   const ru=full&&window.libraryCachedSentenceTranslation?.(full);
   const tokens=full?.trim().split(/\s+/)||[];
   const modes=d.practiceModes||(d.practiceModes=[]);
   const options=[];
+  if(r&&!modes.includes('odd')){
+   const odd=libraryReviewMaterial.odd(w,available);
+   if(odd){Object.assign(t,odd);modes.push('odd');return}
+  }
+  if(r&&words.length<3&&!ru){t.stage=d.records[w.id].used.includes('meaning')?'support':'meaning';return}
   if(words.length===4&&!modes.includes('pairs'))options.push('pairs');
   if(ru&&/[а-яё]/i.test(ru)&&tokens.length>=3&&tokens.length<=12)options.push('tiles');
   if(example&&words.length>=3)options.push('gapChoice');
@@ -53,7 +87,7 @@ const libraryWordPractice=(()=>{
   }
  }
  function bind(t){
-  if(!['pairs','tiles','gapChoice'].includes(t.stage))return;
+  if(!['pairs','tiles','gapChoice','contrastPair','odd'].includes(t.stage))return;
   const root=$('wordPractice');
   if(!root)return;
   const valid=()=>page==='daily'&&daily?.queue[0]===t&&!daily.locked;
@@ -63,6 +97,11 @@ const libraryWordPractice=(()=>{
    const button=e.target.closest('button');
    if(!button||button.disabled||!valid())return;
    const i=Number(button.dataset.index);
+   if(['odd','contrastPair'].includes(t.stage)){
+    const exact=t.choices[i].ok;
+    finishAdaptive(exact,(exact?'Верно! ':'')+t.solution);
+    return;
+   }
    if(t.stage==='gapChoice'){
     const exact=t.choices[i].ok;
     finishAdaptive(exact,exact?'':'В примере — '+t.choices.find(x=>x.ok).text);
@@ -96,5 +135,5 @@ const libraryWordPractice=(()=>{
    $('undoOrder').disabled=!selected.length;
   };
  }
- return {prepare,bind,matches};
+ return {prepare,bind,matches,protectedIds,diagnose};
 })();

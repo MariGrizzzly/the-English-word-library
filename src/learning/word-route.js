@@ -1,7 +1,7 @@
 /* Chapter practice only. Long-term evidence and intervals belong to mastery/engine. */
 const libraryWordRoute=(()=>{
  const speech=t=>['compose','situation'].includes(t?.stage);
- const practice=stage=>['pairs','tiles','gapChoice','bridge'].includes(stage);
+ const practice=stage=>['pairs','tiles','gapChoice','bridge','contrastPair','odd'].includes(stage);
  function next(rec,t,ok){
   const r=rec.route;
   const clean=ok===true&&!t.hintLevel&&!t.typoNeutral&&!t.alternativeNeutral&&!t.verdictDisputed;

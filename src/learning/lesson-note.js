@@ -20,6 +20,7 @@ function libraryChapterRecap(d,words,events,ledger,day,goal){
   const recovered=last&&recall(last);
   const lastError=current.findLastIndex(h=>h.diagnostic==='spelling'||h.ok===false&&h.rating!=='partial');
   const trouble=lastError>=0;
+  if(d.reviewVersion===1&&later.has(w.id)){groups.retry.push(name);continue}
   if(!recovered){
    if(trouble||later.has(w.id))groups.retry.push(name);
    else if(work.length||done.has(w.id))groups.practice.push(name);
@@ -45,6 +46,6 @@ function libraryChapterRecap(d,words,events,ledger,day,goal){
  const before=[...today].filter(id=>!done.has(id)).length;
  const totals=Object.entries(ledger).filter(([date])=>date<key).map(([,row])=>new Set([...(row.review||[]),...(row.fresh||[])]).size);
  const record=today.size>=5&&totals.length>=3&&totals.every(n=>n<today.size)&&before<today.size;
- return {groups,comeback,errors,dueTomorrow,longest,remembered,record,total:today.size,goal:goal>0&&before<goal&&today.size>=goal,
+ return {adaptiveReview:d.reviewVersion===1,groups,comeback,errors,dueTomorrow,longest,remembered,record,total:today.size,goal:goal>0&&before<goal&&today.size>=goal,
   variant:Math.abs(Number(d.createdAt)+(Number(d.attempts)||0)),grammar:d.grammarStats};
 }
