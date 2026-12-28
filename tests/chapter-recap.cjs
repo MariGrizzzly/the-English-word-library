@@ -92,3 +92,22 @@ test('failed or fabricated AI, navigation and account change retain local copy',
  const f=librarian();await f.run("libraryAI=async()=>{throw Error('offline')};ask()");
  assert.equal(f.run('note.textContent'),'Локальный комментарий');
 });
+test('a comeback, difficult word and milestone can all appear independently of details',()=>{
+ const f=setup();
+ f.run(`state.words[0].en='embarrassed';state.words[2].en='oversleep';state.words[2].due=daily.createdAt+86400000;
+ for(const days of [1,2,2,3,6])add(1,false,{at:daily.createdAt-days*86400000,lessonId:123});
+ add(1,false,{at:daily.createdAt-86400000,lessonId:123,assisted:true});
+ showLessonEnd()`);
+ const note=()=>f.root.innerHTML.split('<details')[0];
+ assert.match(note(),/embarrassed.*Четыре ошибки/);
+ assert.match(note(),/oversleep.*Завтра разбудим/);
+ f.run("state.words[2].due+=86400000;showLessonEnd()");
+ assert.doesNotMatch(note(),/Завтра/);
+ assert.equal(f.run("libraryReviewView.librarianText({...report(),goal:true}).closing.includes('цель')"),true);
+});
+test('multi-sentence asides can exceed 135 characters without opening details',async()=>{
+ const f=librarian(),pending=f.run('ask()');
+ const text='Сквозняк приоткрыл окно читального зала. Я уже собирался попросить его соблюдать тишину, но он так старательно перелистывал страницы, что пришлось выдать ему читательский билет!';
+ f.run('resolveNote({feedback:'+JSON.stringify(text)+'})');await pending;
+ assert.ok(f.run('note.textContent').includes(text));
+});

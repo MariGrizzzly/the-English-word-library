@@ -24,7 +24,10 @@ function librarianText(recap){
  const word=names=>'«'+choose(names)+'»';
  let fact,aside;
  if(comeback){
-  fact='Так-так, а кто это вспомнил «'+comeback+'» с первой попытки? В прошлый раз это слово ускользнуло.';
+  const n=recap.errors;
+  const count=['','Одна','Две','Три','Четыре','Пять','Шесть','Семь','Восемь','Девять','Десять'][n]||n;
+  const noun=n%100>=11&&n%100<=14?'ошибок':n%10===1?'ошибка':n%10>=2&&n%10<=4?'ошибки':'ошибок';
+  fact=n?'Так-так, а кто это у нас вспомнил «'+comeback+'»? '+count+' '+noun+' за предыдущие три дня, а сегодня — с первой попытки!':'В прошлый раз «'+comeback+'» ускользнуло. А в этой главе ты вспомнила его с первой попытки!';
   aside='Пожалуй, сниму его с доски розыска.';
  }else if(g.recovered.length){
   fact=choose(['Сначала '+word(g.recovered)+' ускользнуло, а потом ты написала его сама.','В этой главе '+word(g.recovered)+' далось не сразу. Зато потом ты написала его без помощи.','А ведь '+word(g.recovered)+' почти удалось сбежать! После ошибки ты сама вспомнила, как его написать.']);
@@ -48,14 +51,30 @@ function librarianText(recap){
   fact='В этой главе по грамматике верно '+grammar.correct+' из '+grammar.attempts+'.';
   aside='На этом месте можно и загнуть уголок страницы.';
  }else return {fact:'Ещё одна глава позади!',aside:'Оставлю здесь закладку.'};
- if(record)aside='А ещё у тебя личный рекорд за день — '+total+' '+form(total)+'!';
- else if(goal)aside='И дневная цель уже взята!';
- else if(g.retry.length&&(g.first.length||g.recovered.length))aside='А для '+word(g.retry)+' я пока оставлю закладку. Ещё вернёмся.';
- return {fact,aside};
+ const focus=fact.match(/«([^»]+)»/u)?.[1];
+ const retry=g.retry.length?choose(g.retry):null;
+ const target=retry||focus;
+ let opening='',closing='';
+ if(retry){
+  if(retry!==focus)opening='А вот «'+retry+'» ещё требует внимания. ';
+  aside=choose(['Кажется, оно забралось на самую дальнюю полку.','Я уже оставил закладку на нужной странице.','Похоже, у нас тут любитель пряток.']);
+  closing=recap.dueTomorrow?.has(retry)?' Завтра по плану ещё одна встреча.':' К нему ещё вернёмся.';
+  if(retry.toLowerCase()==='oversleep'){
+   if(retry!==focus)opening='Правда, «'+retry+'» всё ещё предпочитает спать где-то в глубинах твоей памяти. ';
+   aside=recap.dueTomorrow?.has(retry)?'Завтра разбудим.':'Пора завести будильник.';
+   closing='';
+  }
+ }else if(g.recovered.length&&g.first.length){
+  closing=' А '+word(g.first)+' сразу вспомнилось без подсказки.';
+ }
+ if(opening)opening='\n\n'+opening;
+ if(record)closing+='\n\nА ещё у тебя личный рекорд за день — '+total+' '+form(total)+'!';
+ else if(goal)closing+='\n\nИ дневная цель уже взята!';
+ return {fact,aside,opening,closing,target};
 }
 function chapterNote(recap){
  if(!recap)return '<p data-lesson-note>Ещё одна глава в твоей истории.</p>';
- const g=recap.groups,{fact,aside}=librarianText(recap);
+ const g=recap.groups,{fact,aside,opening,closing}=librarianText(recap);
  const rows=[
   [g.first,'Сразу по памяти'],[g.learned,'Новые слова'],[g.recovered,'Вспомнила после ошибки'],
   [g.retry,'Ещё потренируем'],[g.practice,'Дополнительно разобрали']
@@ -64,7 +83,7 @@ function chapterNote(recap){
   '<li><strong>'+label+' · '+names.length+'</strong> <span lang="en">'+esc(names.join(', '))+'</span></li>'
  ).join('');
  const details=list?'<details class="chapter-details"><summary>Подробнее о результате</summary><ul class="chapter-words">'+list+'</ul></details>':'';
- return '<p data-lesson-note>'+esc(fact)+' <span data-librarian-aside>'+esc(aside)+'</span></p><p class="librarian-signature">— Твой библиотекарь</p>'+details;
+ return '<p data-lesson-note>'+esc(fact)+' <span data-librarian-aside>'+esc((opening||'')+aside+(closing||''))+'</span></p><p class="librarian-signature">— Твой библиотекарь</p>'+details;
 }
 function end({reviewKind,remaining,available,grammar,attempts,count,deferred,recap}){
   const title=reviewKind==='errors'?'Работа над ошибками завершена!':reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
