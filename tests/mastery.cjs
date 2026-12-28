@@ -170,10 +170,10 @@ test('lexical recall, inflections, grammar, synonyms and incomplete sentences ha
  const practice=vm.runInContext('librarySentencePractice',c),w={en:'oversleep',ru:'проспать'};
  const cases=[
   ['I overslept again.',structured('correct','overslept','valid'),true,true],
-  ['i oversleeping again',structured('form','oversleeping','invalid',true,'Нужна прошедшая форма.'),null,false],
+  ['i oversleeping again',structured('form','oversleeping','invalid',true,'Нужна прошедшая форма.'),true,true],
   ['I overslept because my alarm not ring.',structured('correct','overslept','minor'),true,true],
   ['I woke up late.',structured('missing','','valid'),true,false],
-  ['oversleep',structured('correct','oversleep','valid'),null,false],
+  ['oversleep',structured('correct','oversleep','valid'),true,false],
   ['I woke up late.',structured('correct','overslept','valid'),null,false],
   ['I overslept again.',structured('correct','overslept','valid'),null,false,true]
  ];
@@ -215,21 +215,47 @@ test('skip reveals target and translation immediately, does not wait for AI, and
   }finally{f.restore()}
  }
 });
-test('partial grammar response is neutral; retry does not double-count or convert the provided solution into sentence evidence',async()=>{
+test('even substantial grammar errors count as remembered lexical usage, without copying an answer',async()=>{
  const f=sentenceFixture('compose',2,true);
  try{
   c.libraryAI=async()=>structured('form','oversleeping','invalid',true,'Нужна прошедшая форма.');
   f.input.value='i oversleeping again';await c.checkDaily();
-  assert.match(f.feedback.innerHTML,/Слово вспомнено правильно/);
+  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю\./);
   assert.match(f.feedback.innerHTML,/I overslept again/);
-  assert.doesNotMatch(f.feedback.innerHTML,/feedback error/);
-  assert.equal(c.daily.attempts,0);
-  f.retry.onclick();assert.equal(f.input.disabled,false);
-  c.libraryAI=async()=>structured('correct','overslept','valid');
-  f.input.value='I overslept again.';await c.checkDaily();
+  assert.match(f.feedback.innerHTML,/feedback ok/);
+  assert.doesNotMatch(f.feedback.innerHTML,/Исправить ответ/);
   assert.equal(c.daily.attempts,1);assert.equal(c.daily.mistakes,0);assert.equal(f.w.level,3);
-  assert.equal(rules.evidence(c.state.history).sentence,false);
+  assert.equal(rules.evidence(c.state.history).sentence,true);
+  await c.checkDaily();assert.equal(c.daily.attempts,1);
  }finally{f.restore()}
+});
+test('shadow without an article receives green feedback, a compact correction and optional richer example',async()=>{
+ const f=sentenceFixture('situation',2,true);
+ try{
+  f.w.en='shadow';f.w.ru='тень';f.input.value='it is shadow';
+  c.libraryAI=async()=>({correct:false,feedback:JSON.stringify({v:1,target:'correct',form:'shadow',sentence:'minor',appropriate:true,note:'Целевое слово употреблено верно и уместно, но пропущен артикль.',stretch:"That's just the shadow of a tree."}),example:"It's a shadow."});
+  await c.checkDaily();
+  assert.match(f.feedback.innerHTML,/feedback ok/);
+  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю\./);
+  assert.match(f.feedback.innerHTML,/Пропущен артикль/);
+  assert.match(f.feedback.innerHTML,/It's a shadow/);
+  assert.match(f.feedback.innerHTML,/вариант чуть сложнее/);
+  assert.doesNotMatch(f.feedback.innerHTML,/Целевое слово|Исправить ответ/);
+  assert.equal(c.daily.attempts,1);assert.equal(c.daily.mistakes,0);
+  assert.equal(rules.evidence(c.state.history).sentence,true);
+ }finally{f.restore()}
+});
+test('wrong word, synonym, copied answer and ambiguous AI output never provide sentence proof',()=>{
+ const practice=vm.runInContext('librarySentencePractice',c),w={en:'oversleep',ru:'проспать'};
+ const wrong=practice.classify(practice.parse(structured('wrong','oversleep','invalid',false,'длинное пояснение'),'I oversleep the bus.'),w,true);
+ assert.equal(wrong.display.tone,'error');assert.equal(wrong.display.note,'');assert.equal(wrong.proof,false);
+ const synonym=practice.classify(practice.parse(structured('missing','','valid'),'I woke up late.'),w,true);
+ assert.equal(synonym.display.tone,'neutral');assert.equal(synonym.proof,false);
+ const single=practice.classify(practice.parse(structured('correct','oversleep','valid'),'oversleep'),w,false);
+ assert.equal(single.ok,true);assert.equal(single.proof,false);
+ const assisted=practice.classify(practice.parse(structured('correct','overslept','valid'),'I overslept again'),w,false,true);
+ assert.equal(assisted.ok,null);assert.equal(assisted.proof,false);
+ assert.equal(practice.classify(null,w,false).proof,false);
 });
 test('correct irregular verb in own sentence supplies the sentence requirement on the first try',async()=>{
  const f=sentenceFixture('compose',2,true);
