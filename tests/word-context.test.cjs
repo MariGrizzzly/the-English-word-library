@@ -13,7 +13,9 @@ function dom(){
 dom();
 const c=vm.createContext({
  state:{words:[]},page:'words',daily:null,cloudUser:null,club:null,showDaily(){},importWords(){},
- $:id=>id==='wordContextCue'?cue:fields[id],document:{querySelector:()=>root},
+ $:id=>id==='wordContextCue'?cue:fields[id],flipAdaptiveCard(){},
+ libraryFlow:{around(name,wrap){if(name.endsWith('repair-lesson-context'))c.showDaily=wrap(c.showDaily)}},
+ document:{createElement:()=>({}),head:{appendChild(){}},querySelector:()=>root},
  dailyWord(){return c.state.words.find(w=>w.id===c.daily.queue[0].id)},
  esc:s=>String(s).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x])),
  save(){saves++},render(){},persistDaily(){persists++},makeWordId(){return id++}
@@ -45,6 +47,9 @@ assert.equal(c.state.words.length,4);assert.equal(arr('wordContextHints(state.wo
 function task(stage,level=0,extra={}){
  dom();w.level=level;c.page='daily';c.daily={queue:[{id:w.id,stage,...extra}],locked:false};run('showDaily()');
 }
+// Illustrated scenes take precedence. Generic entries retain their imported cues.
+task('intro');assert.match(inserted,/Петунья/);
+w.sources=[];
 task('intro');assert.match(inserted,/Миссис Дурсль/);assert.equal(position,'afterend');assert.ok(!inserted.includes(fields.source.value));assert.ok(!c.daily.queue[0].hintLevel);
 task('recognize');assert.match(inserted,/Вспомнить контекст/);assert.ok(!inserted.includes('Миссис'));button.onclick();assert.match(cue.innerHTML,/Миссис/);assert.equal(c.daily.queue[0].hintLevel,1);assert.equal(persists,1);
 task('write',0,{contextHintShown:true,hintLevel:1});assert.match(inserted,/Миссис/);

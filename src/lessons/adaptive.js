@@ -145,7 +145,8 @@ libraryFlow.base("lessons/adaptive:adaptive-view",function(){
  // The question never waits for a network request. Freeze its available cue now.
  if(['cloze','story','dialogue'].includes(stage)&&t.example)libraryFreezeClozeCue(t,w);
  const contextHtml=stage==='similar'?taskContext(t,w,false):(['context','cloze','story','dialogue','reading'].includes(stage)&&t.example)?taskContext(t,w,['context','reading'].includes(stage)):'';
- $('main').innerHTML=libraryLessonView.task({stage,en:w.en,ru:w.ru,example:t.example,question:t.prompt,choices:t.choices,attempts:d.attempts,limit:d.limit,remaining:d.queue.length},contextHtml);
+ $('main').innerHTML=libraryLessonView.task({stage,practice:t,en:w.en,ru:w.ru,example:t.example,question:t.prompt,choices:t.choices,attempts:d.attempts,limit:d.limit,remaining:d.queue.length},contextHtml);
+ if(d.routeVersion===1)libraryWordPractice.bind(t);
  focusAnswer();
 });
 function playDailyWord(){try{const u=new SpeechSynthesisUtterance(dailyWord().en);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){$('feedback').textContent='Озвучка недоступна. Можно пропустить.'}}

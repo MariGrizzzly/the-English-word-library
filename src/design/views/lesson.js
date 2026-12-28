@@ -1,6 +1,6 @@
 /* Daily lesson presentation. Templates accept display values; scheduling, grading and persistence stay in controllers. */
 const libraryLessonView=(()=>{
-const dailyLabels={intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
+const dailyLabels={meaning:'Напиши перевод по-русски',bridge:'Вспомни значение · без оценки',scene:'Какое слово описывает ситуацию?',pairs:'Соедини четыре пары',tiles:'Собери предложение',gapChoice:'Выбери слово для пропуска',intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 
 
 function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
@@ -14,9 +14,28 @@ function context(example,en,showWord){
 
 function input(placeholder='Ответ по-английски'){return '<form onsubmit="event.preventDefault();checkDaily()"><input id="dailyResponse" maxlength="400" autocomplete="off" placeholder="'+esc(placeholder)+'"><div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>'}
 
-function task({stage,en,ru,example,question,choices,attempts,limit,remaining},contextHtml){
+function practiceFeedback(text){
+ return '<div class="feedback typo">'+esc(text)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
+}
+function practiceMarkup(t){
+ const button=(text,i,side)=>'<button type="button" class="alt" data-index="'+i+'" data-side="'+side+'" aria-pressed="false">'+esc(text)+'</button>';
+ const note='<p id="practiceNote" class="sentence-instruction" aria-live="polite"></p>';
+ if(t.stage==='pairs'){
+  return '<div id="wordPractice"><div class="word-pairs">'+t.pairs.map((x,i)=>button(x.en,i,'en')+button(t.pairs[t.order[i]].ru,t.order[i],'ru')).join('')+'</div>'+note+'</div>';
+ }
+ return '<div id="wordPractice"><div class="sentence-prompt">'+esc(t.prompt)+'</div><p>Нажимай на слова по порядку.</p>'+note+'<div class="page-actions">'+t.tokens.map((x,i)=>button(x,i,'tile')).join('')+'</div><div class="page-actions"><button data-action="undo" id="undoOrder" class="ghost" disabled>Убрать последнее</button><button data-action="check" id="checkOrder" disabled>Сравнить с примером</button></div></div>';
+}
+function task({stage,practice,en,ru,example,question,choices,attempts,limit,remaining},contextHtml){
  let html='';
- if(stage==='intro'||stage==='reversecard'){
+ if(stage==='pairs'||stage==='tiles'){
+ html=practiceMarkup(practice);
+ }else if(stage==='meaning'||stage==='bridge'){
+ html='<div class="prompt">'+esc(en)+'</div>'+input('Один перевод по-русски');
+ }else if(stage==='scene'){
+ html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Напиши изучаемое слово или выражение по-английски.</p>'+input();
+ }else if(stage==='gapChoice'){
+ html='<div class="sentence-prompt">'+esc(question)+'</div><div class="options" id="wordPractice">'+choices.map((x,i)=>'<button class="alt" data-index="'+i+'">'+esc(x.text)+'</button>').join('')+'</div>';
+ }else if(stage==='intro'||stage==='reversecard'){
  html='<button class="study-card" id="introCard" onclick="flipAdaptiveCard()"><span class="study-term">'+esc(en)+'</span><span class="study-caption">Нажми, чтобы перевернуть</span></button><div id="introActions"></div>';
  }else if(stage==='recognize'||stage==='similar'){
  html=(stage==='similar'?'<p class="prompt-sub">Выбери слово, подходящее по смыслу</p>'+contextHtml:'<div class="prompt">'+esc(en)+'</div>')+'<div class="options">'+choices.map((x,i)=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
@@ -102,5 +121,5 @@ function transition(text,actions){
 function dispute(isNeutral,message,label){
  return '<div class="feedback '+(isNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
 }
- return Object.freeze({context,input,task,adaptiveFeedback,correction,ladderFeedback,sentenceFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
+ return Object.freeze({practiceFeedback,context,input,task,adaptiveFeedback,correction,ladderFeedback,sentenceFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
 })();
