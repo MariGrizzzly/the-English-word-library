@@ -46,4 +46,7 @@
 .chapter-words strong{font:600 14px/1.4 system-ui,sans-serif;color:#475644}
 .chapter-words span{font:19px/1.35 Georgia,serif;color:#243d31}
 .exercise-page textarea.sentence-answer{display:block;box-sizing:border-box;width:100%;min-height:4.7em;max-height:14em;max-height:min(14em,38svh);font-size:16px;line-height:1.5;resize:none;overflow-y:auto;overflow-wrap:anywhere}
-.chapter-words summary{cursor:pointer;padding:6px 0;color:#475644;font-size:15px}
+.chapter-details summary{cursor:pointer;padding:6px 0;color:#475644;font-size:15px}
+.lesson-verdict .librarian-signature{text-align:right;margin:12px 0 0;font:italic 16px/1.45 Georgia,serif;color:#695941}
+.chapter-details{border-top:1px solid #aa8b504d;margin-top:14px;padding-top:6px}
+.chapter-details summary{min-height:44px;line-height:32px}

@@ -30,12 +30,12 @@ test('chapter boundary, new words, no false praise after later error',()=>{
  const g=JSON.parse(f.run('JSON.stringify(report().groups)'));
  assert.deepEqual(g.first,['rain']);assert.deepEqual(g.learned,['snow']);assert.deepEqual(g.retry,['shadow','wind']);
 });
-test('extra and error reviews escape word labels, disclose longer groups and vary wording',()=>{
+test('extra and error reviews escape word labels, show all words inside collapsed details and vary wording',()=>{
  const f=setup();
  f.run("state.history=[];daily.done=daily.ids;daily.deferred=[];state.words[5].en='<img src=x>';daily.ids.forEach(id=>add(id,true))");
  for(const kind of ['extra','errors']){
   f.run("daily.reviewKind='"+kind+"';showLessonEnd()");
-  assert.match(f.root.innerHTML,/Ещё 3/);assert.match(f.root.innerHTML,/&lt;img src=x&gt;/);
+  assert.match(f.root.innerHTML,/<details class="chapter-details"><summary>Подробнее о результате<\/summary>/);assert.match(f.root.innerHTML,/&lt;img src=x&gt;/);
   assert.doesNotMatch(f.root.innerHTML,/<img src=x>/);
  }
  const first=f.root.innerHTML;
@@ -60,4 +60,35 @@ test('textarea grows and shrinks, single-word answers stay single-line',()=>{
    }
   }else assert.equal(el.tagName,'INPUT');
  }
+});
+function librarian(){
+ const f=setup();
+ f.run(`club={id:'test-club'};let calls=0,resolveNote;
+ const note={textContent:'Локальный комментарий',isConnected:true};
+ const pane={querySelector:()=>note};
+ libraryAI=async()=>{calls++;return new Promise(resolve=>{resolveNote=resolve})};
+ const ask=()=>libraryLibrarian.write(pane,daily,report())`);
+ return f;
+}
+test('one AI call per open chapter, preserved fact and local memory across render',async()=>{
+ const f=librarian();
+ const a=f.run('ask()'),b=f.run('ask()');
+ assert.equal(f.run('calls'),1);
+ f.run("resolveNote({feedback:'Даже тень вышла из сумрака!'})");
+ await Promise.all([a,b]);
+ assert.match(f.run('note.textContent'),/Даже тень/);
+ assert.match(f.run('note.textContent'),/wind/);
+ await f.run('ask()');assert.equal(f.run('calls'),1);
+ f.run("daily.createdAt++;state.history.forEach(h=>h.lessonId=daily.createdAt);note.textContent='Другая глава'");
+ const again=f.run('ask()');f.run("resolveNote({feedback:'Даже тень вышла из сумрака!'})");await again;
+ assert.equal(f.run('note.textContent'),'Другая глава');
+});
+test('failed or fabricated AI, navigation and account change retain local copy',async()=>{
+ for(const change of ["page='home'","cloudUser={id:'sister'}","daily={...daily}","note.isConnected=false","club={id:'other'}",""]){
+  const f=librarian(),pending=f.run('ask()');
+  f.run(change+";resolveNote({feedback:"+(change?"'Тень устроилась под книжной полкой!'":"'Ты сделала 75 ошибок!'")+"})");
+  await pending;assert.equal(f.run('note.textContent'),'Локальный комментарий');
+ }
+ const f=librarian();await f.run("libraryAI=async()=>{throw Error('offline')};ask()");
+ assert.equal(f.run('note.textContent'),'Локальный комментарий');
 });
