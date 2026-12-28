@@ -168,7 +168,7 @@ libraryFlow.base("lessons/adaptive:adaptive-finish",function(ok,feedback=''){
  if(success){w.level=rec.errors?Math.max(1,w.level||0):Math.min(6,(w.level||0)+1);w.confidence=2;w.due=Date.now()+((rec.errors||rec.assisted)?1:[0,1,3,7,14,30,90][w.level])*86400000;d.done.push(w.id)}
  else{w.level=Math.max(0,(w.level||0)-1);w.confidence=1;w.due=Date.now()+86400000;d.deferred.push(w.id)}
  }
- save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
+ save();persistDaily();document.querySelectorAll('.exercise-page button,.exercise-page input,.exercise-page textarea').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  if(ok===null||ok===true&&!feedback){$('feedback').innerHTML=ok===true?'<div class="feedback ok">✓ Верно</div>':'';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},ok===null?30:300)}
  else $('feedback').innerHTML=libraryLessonView.adaptiveFeedback(ok,feedback,w.en,w.ru);
 });

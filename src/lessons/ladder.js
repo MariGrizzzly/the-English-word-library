@@ -164,7 +164,7 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
   if(i>0)d.queue.unshift(...d.queue.splice(i,1));
  }
  save();persistDaily();
- document.querySelectorAll('.exercise-page button,.exercise-page input').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
+ document.querySelectorAll('.exercise-page button,.exercise-page input,.exercise-page textarea').forEach(e=>{if(!e.classList.contains('exit-daily'))e.disabled=true});
  const f=$('feedback');if(!f)return;
  if(practice&&feedback){
   f.innerHTML=libraryLessonView.practiceFeedback(feedback);

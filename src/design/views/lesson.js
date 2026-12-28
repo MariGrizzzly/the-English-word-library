@@ -12,7 +12,17 @@ function context(example,en,showWord){
 }
 
 
-function input(placeholder='Ответ по-английски'){return '<form onsubmit="event.preventDefault();checkDaily()"><input id="dailyResponse" maxlength="400" autocomplete="off" placeholder="'+esc(placeholder)+'"><div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>'}
+function fitSentence(field){
+ // No layout work for ordinary single-word answers.
+ field.style.height='auto';
+ const border=field.offsetHeight-field.clientHeight;
+ field.style.height=(field.scrollHeight+border)+'px';
+}
+function input(placeholder='Ответ по-английски',sentence=false){
+ const attrs='id="dailyResponse" maxlength="400" autocomplete="off" aria-label="'+esc(placeholder)+'" placeholder="'+esc(placeholder)+'"';
+ const field=sentence?'<textarea '+attrs+' rows="2" class="sentence-answer" oninput="libraryLessonView.fitSentence(this)"></textarea>':'<input '+attrs+'>';
+ return '<form onsubmit="event.preventDefault();checkDaily()">'+field+'<div class="page-actions"><button type="submit">Проверить</button><button type="button" class="ghost" onclick="dailyAnswer(false)">Не помню</button></div></form>';
+}
 
 function practiceFeedback(text){
  return '<div class="feedback typo">'+esc(text)+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
@@ -42,12 +52,12 @@ function task({stage,practice,en,ru,example,question,choices,attempts,limit,rema
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&example){
  html= (['context','reading'].includes(stage)?'<p class="prompt-sub">Прочитай и напиши перевод выделенного слова</p>':'')+contextHtml+input(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){
- html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Что бы ты сказала в этой ситуации? Ответь короткой фразой или предложением по-английски.</p>'+input('Твой ответ по-английски');
+ html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Что бы ты сказала в этой ситуации? Ответь короткой фразой или предложением по-английски.</p>'+input('Твой ответ по-английски',true);
  }else if(stage==='compose'){
- html='<p class="sentence-instruction">Составь своё предложение с этим словом или выражением.</p><div class="prompt sentence-target">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Напиши предложение по-английски');
+ html='<p class="sentence-instruction">Составь своё предложение с этим словом или выражением.</p><div class="prompt sentence-target">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Напиши предложение по-английски',true);
  }else if(['paraphrase','translation'].includes(stage)){
  const prompt=stage==='paraphrase'?'Перефразируй, используя '+en+': '+question:question;
- html='<div class="prompt">'+esc(prompt)+'</div>'+input('Напиши предложение по-английски');
+ html='<div class="prompt">'+esc(prompt)+'</div>'+input('Напиши предложение по-английски',true);
  }else if(stage==='dictation'){
  html='<p class="prompt-sub">Послушай и напиши слово</p><button class="alt" onclick="playDailyWord()">🔊 Прослушать</button>'+input();
  }else{
@@ -121,5 +131,5 @@ function transition(text,actions){
 function dispute(isNeutral,message,label){
  return '<div class="feedback '+(isNeutral?'typo':'error')+'">'+esc(message)+'</div><div class="page-actions"><button type="button" class="alt">Продолжить</button><button type="button" class="ghost">'+esc(label)+'</button></div>';
 }
- return Object.freeze({practiceFeedback,context,input,task,adaptiveFeedback,correction,ladderFeedback,sentenceFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
+ return Object.freeze({fitSentence,practiceFeedback,context,input,task,adaptiveFeedback,correction,ladderFeedback,sentenceFeedback,audio,picker,end,introCard,hint,introBack,introRatings,transition,dispute});
 })();
