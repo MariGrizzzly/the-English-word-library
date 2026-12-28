@@ -3,10 +3,6 @@
   const enabled = true;
   if (!enabled) return;
 
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  let optIn = false;
-  try { optIn = window.localStorage.getItem('winter-snow-opt-in') === 'yes'; } catch {}
-  const motion = () => !reduced?.matches || optIn;
   const snow = document.createElement('div');
   snow.id = 'winter-snow';
   snow.setAttribute('aria-hidden', 'true');
@@ -70,7 +66,7 @@
       stopLoadingSnow = null;
       return;
     }
-    if (stopLoadingSnow || !motion()) return;
+    if (stopLoadingSnow) return;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -143,15 +139,9 @@
       canvas.remove();
     };
   }
-  function syncMotion() {
-    document.body.classList.toggle?.('winter-motion',motion());
-    if (!motion()) loading(false);
-    else if (main.querySelector('.entrance-loading')) loading(true);
-  }
-  reduced?.addEventListener?.('change',syncMotion);
   window.libraryWinter = {decorateHome,loading};
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)paintTree(main.querySelector('.winter-lesson-heading'));
   });
-  syncMotion();
+  loading(!!main.querySelector('.entrance-loading'));
 })();
