@@ -22,6 +22,7 @@ function fixture(root='.') {
   remove(){}
   before(){}
   after(){}
+  getContext(){return null} // No canvas rendering in the DOM double.
   focus(){}
   select(){}
   blur(){}

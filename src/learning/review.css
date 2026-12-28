@@ -40,3 +40,14 @@
 #main .lesson-complete .lesson-result-stats{color:#756b59;font-size:13px;line-height:1.55;margin:0 0 18px}
 #main .lesson-complete .extra-actions{margin-top:20px}
 @media(max-width:480px){#main .lesson-complete .lesson-verdict{margin:16px 0 14px;padding:14px 15px}#main .lesson-complete [data-lesson-note]{font-size:19px;line-height:1.5}#main .lesson-complete .lesson-result-stats{font-size:12px}}
+
+.lesson-verdict .chapter-words{list-style:none;padding:0;margin:12px 0 0;text-align:left}
+.chapter-words li{display:grid;gap:3px;padding:9px 0;overflow-wrap:anywhere;border-top:1px solid #aa8b504d}
+.chapter-words strong{font:600 14px/1.4 system-ui,sans-serif;color:#475644}
+.chapter-words span{font:19px/1.35 Georgia,serif;color:#243d31}
+.exercise-page textarea.sentence-answer{display:block;box-sizing:border-box;width:100%;min-height:4.7em;max-height:14em;max-height:min(14em,38svh);font-size:16px;line-height:1.5;resize:none;overflow-y:auto;overflow-wrap:anywhere}
+.chapter-details summary{cursor:pointer;padding:6px 0;color:#475644;font-size:15px}
+.lesson-verdict .librarian-signature{text-align:right;margin:12px 0 0;font:italic 16px/1.45 Georgia,serif;color:#695941}
+.chapter-details{border-top:1px solid #aa8b504d;margin-top:14px;padding-top:6px}
+.chapter-details summary{min-height:44px;line-height:32px}
+.lesson-verdict [data-librarian-aside]{white-space:pre-line}

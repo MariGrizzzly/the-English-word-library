@@ -349,7 +349,7 @@ const baseAnswer=answer;answer=function(ok){if(!session||session.answered)return
 const trainingPageBefore=renderTrain;
 renderTrain=function(m){if(session){trainingPageBefore(m);return}m.innerHTML=libraryCatalogView.practice(themes(),modes)};
 const beforeFocus=focusAnswer;
-focusAnswer=function(){const a=$('dailyResponse')||$('response');if(!a||a.hidden)return;a.setAttribute('autocorrect','off');a.setAttribute('autocapitalize','off');a.setAttribute('autocomplete','off');a.setAttribute('spellcheck','false');a.setAttribute('enterkeyhint','go');a.setAttribute('inputmode','text');beforeFocus()};
+focusAnswer=function(){const a=$('dailyResponse')||$('response');if(!a||a.hidden)return;a.setAttribute('autocorrect','off');a.setAttribute('autocapitalize','off');a.setAttribute('autocomplete','off');a.setAttribute('spellcheck','false');a.setAttribute('enterkeyhint',a.tagName==='TEXTAREA'?'enter':'go');a.setAttribute('inputmode','text');beforeFocus()};
 function dismissKeyboard(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur()}
 
 const oldManualCheck=check;check=function(){dismissKeyboard();oldManualCheck()};
