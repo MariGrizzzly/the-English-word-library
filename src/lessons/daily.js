@@ -20,7 +20,7 @@ function learningPools(words=state.words){
  const eligible=words.filter(w=>(w.due||0)<=Date.now());
  return {fresh:eligible.filter(newWord),review:eligible.filter(w=>!newWord(w)).sort((a,b)=>(a.due||0)-(b.due||0))};
 }
-function estimateLesson(n,r){return Math.max(1,Math.round((n*3+r)*20/60))}
+function estimateLesson(n,r){return Math.max(1,Math.round((n*5+r*2)*20/60))}
 function requestedCount(value,max){const x=Number(value);return Number.isFinite(x)?Math.max(0,Math.min(max,Math.floor(x))):0}
 function planSelected(words,n,reviewLimit=REVIEW_CAP){
  const pools=learningPools(words),ns=pools.fresh.slice(0,requestedCount(n,pools.fresh.length)),reviews=pools.review.slice(0,reviewLimit);
