@@ -126,15 +126,16 @@ test('tree lights only today, resets next day and updates without rebuilding the
  ctx.state={};ctx.cloudUser={id:'b'};visible();assert.equal(tree['is-lit'],false);
 });
 
-test('reduced motion devices can opt into seasonal snow locally, then turn it off',()=>{
- const flags=new Set(),prefs=new Map();let toggle;
- const main={before(){},querySelector(){return null}};
- const document={body:{classList:{add:k=>flags.add(k),toggle:(k,on)=>on?flags.add(k):flags.delete(k)}},
-  getElementById:()=>main,addEventListener(){},querySelector:s=>s==='body > header'?{append:b=>toggle=b}:null,
-  createElement:()=>({style:{setProperty(){}},setAttribute(){},append(){}})};
- const window={matchMedia:()=>({matches:true}),localStorage:{getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)}};
- vm.runInNewContext(script,{document,window});
- assert.equal(flags.has('winter-motion'),false);
- toggle.onclick();assert.ok(flags.has('winter-motion'));assert.equal(prefs.get('winter-snow-opt-in'),'yes');
- toggle.onclick();assert.equal(flags.has('winter-motion'),false);
+test('saved mobile snow remains enabled without a toggle or preference writes',()=>{
+ for(const saved of ['yes','no',null]){
+  const flags=new Set();
+  const main={before(){},querySelector(){return null}};
+  const document={body:{classList:{add:k=>flags.add(k),toggle:(k,on)=>on?flags.add(k):flags.delete(k)}},
+   getElementById:()=>main,addEventListener(){},querySelector:()=>({append(){assert.fail('header changed')}}),
+   createElement(tag){assert.notEqual(tag,'button');return {style:{setProperty(){}},setAttribute(){},append(){}}}};
+  const window={matchMedia:()=>({matches:true}),localStorage:{getItem:key=>key==='winter-snow-opt-in'?saved:null}};
+  vm.runInNewContext(script,{document,window});
+  assert.equal(flags.has('winter-motion'),saved==='yes');
+ }
+ assert.doesNotMatch(script+css,/winter-motion-toggle|Включить снег|Выключить снег/);
 });

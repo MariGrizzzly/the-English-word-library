@@ -147,19 +147,6 @@
     document.body.classList.toggle?.('winter-motion',motion());
     if (!motion()) loading(false);
     else if (main.querySelector('.entrance-loading')) loading(true);
-    document.querySelector?.('.winter-motion-toggle')?.remove();
-    const header = document.querySelector?.('body > header');
-    if (!header || !reduced?.matches) return;
-    const toggle = document.createElement('button');
-    toggle.type='button';
-    toggle.className='winter-motion-toggle';
-    toggle.textContent=optIn?'Выключить снег':'Включить снег';
-    toggle.onclick=()=>{
-      optIn=!optIn;
-      try { window.localStorage.setItem('winter-snow-opt-in',optIn?'yes':'no'); } catch {}
-      syncMotion();
-    };
-    header.append(toggle);
   }
   reduced?.addEventListener?.('change',syncMotion);
   window.libraryWinter = {decorateHome,loading};

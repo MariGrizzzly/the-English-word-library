@@ -108,7 +108,6 @@ body.winter.winter-motion:not(.library-locked):not(:has(input:focus,textarea:foc
  animation:winter-fall linear infinite;
 }
 body:has(#main :is(.exercise-shell,.lesson-picker,.grammar-book)) #winter-snow span:nth-child(n+7) {display:none}
-body.winter .winter-motion-toggle {min-height:44px;margin:12px auto;display:block}
 @keyframes winter-fall {
   0% { transform:translate3d(-50%,0,0) }
   50% { transform:translate3d(var(--drift),53vh,0) }
