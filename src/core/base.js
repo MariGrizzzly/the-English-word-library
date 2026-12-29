@@ -46,7 +46,11 @@ if(!state){
 let page='home', session=null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save = ()=> {localStorage.setItem(cloudUser?'wl-user-'+cloudUser.id:'word-library-v2',JSON.stringify(state));scheduleCloudSave()};
+const save = ()=>{
+ const stateJSON=JSON.stringify(state);
+ localStorage.setItem(cloudUser?'wl-user-'+cloudUser.id:'word-library-v2',stateJSON);
+ scheduleCloudSave({stateJSON});
+};
 const shuffle = a => a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const norm = s => String(s||'').toLowerCase().trim().replace(/ё/g,'е').replace(/[’‘]/g,"'").replace(/[.!?]+$/,'');
 const modes=['Карточки EN → RU','Карточки RU → EN','Выбор перевода','Написание слова','Соединение пар','Сборка слова','Пропущенные буквы','Диктант','Словесное лото','Марафон на время','Работа над ошибками','Пропуски в предложениях'];
