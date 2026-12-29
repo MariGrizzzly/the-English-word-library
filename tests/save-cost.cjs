@@ -1,0 +1,115 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {fixture}=require('./helpers/application-fixture.cjs');
+async function setup(){
+ const f=fixture();
+ await new Promise(setImmediate);
+ f.signIn();
+ f.run(`state.words=state.words.slice(0,1);state.words[0].level=2;
+ state.history=[];daily={version:4,createdAt:100,queue:[{id:1,stage:'write'}],attempts:0};
+ syncedSignature=currentSignature();syncPending=false;`);
+ return f;
+}
+test('one full serialization per changed answer with and without a pending upload',async()=>{
+ for(const pending of [true,false]){
+  const f=await setup();
+  f.run(`daily=null;state.words[0].due=0;beginSelectedLesson(0);
+   syncedSignature=currentSignature();syncPending=${pending};
+   let encoded=0,decoded=0;
+   const encode=JSON.stringify,decode=JSON.parse;
+   JSON.stringify=(x,...a)=>{if(x===state||x?.state?.history)encoded++;return encode(x,...a)};
+   JSON.parse=(x,...a)=>{if(typeof x==='string'&&x.includes('"history"'))decoded++;return decode(x,...a)};
+   finishAdaptive(true);JSON.stringify=encode;JSON.parse=decode`);
+  assert.equal(f.run('encoded'),1);
+  assert.equal(f.run('decoded'),0);
+  assert.equal(f.run('syncPending'),true);
+  assert.equal(JSON.parse(f.store.get('wl-user-test')).history.length,1);
+  assert.equal(JSON.parse(f.store.get('wl-daily-test')).attempts,1);
+  assert.equal([...f.timers.values()].filter(t=>t.delay===350).length,1);
+ }
+});
+test('unchanged saves stay clean, changes in either object survive including escaped text',async()=>{
+ const f=await setup();
+ f.ctx.special='тень " }, "daily": null\n\\🦊';
+ f.run('state.words[0].notes=special;state.unset=undefined;state.values=[NaN,null];syncedSignature=currentSignature();save();persistDaily()');
+ assert.equal(f.run('syncPending'),false);
+ assert.equal(JSON.parse(f.store.get('wl-user-test')).words[0].notes,f.ctx.special);
+ f.run('daily.attempts++;save()');
+ assert.equal(f.run('syncPending'),true);
+ f.run("syncedSignature=currentSignature();syncPending=false;state.words[0].notes+='!';persistDaily()");
+ assert.equal(f.run('syncPending'),true);
+ f.run('syncedSignature=currentSignature();syncPending=false;daily=null;persistDaily()');
+ assert.equal(f.run('syncPending'),true);
+ assert.equal(f.store.get('wl-daily-test'),'null');
+});
+test('offline retry retains the lesson and sends new answers only once',async()=>{
+ const f=await setup();
+ f.run(`const sent=[];
+ cloud.from=()=>{throw Error('offline')};
+ state.history.push({id:1,ok:true,at:102,mode:'guided-write'});
+ daily.attempts++;save();persistDaily();`);
+ await assert.rejects(f.run('flushCloud()'),/offline/);
+ assert.equal(f.run('syncPending'),true);
+ assert.equal(JSON.parse(f.store.get('wl-daily-test')).attempts,1);
+ assert.ok([...f.timers.values()].some(x=>x.delay===5000));
+ f.run(`cloud.from=table=>({
+  upsert:async rows=>{sent.push(...rows);return {data:[]}},
+  select(){return this},eq(){return this},order(){return this},range:async()=>({data:[]}),
+  maybeSingle:async()=>({data:null}),insert:async()=>({data:[]})
+ })`);
+ await f.run('flushCloud()');
+ await f.run('flushCloud()');
+ assert.equal(f.run('sent.length'),1);
+ assert.equal(f.run('syncPending'),false);
+ assert.equal(f.run('daily.attempts'),1);
+ assert.equal(f.run('state.history.length'),1);
+});
+test('a second answer during upload is neither overwritten nor marked synced',async()=>{
+ const f=await setup();
+ f.run(`page='daily';const uploads=[];let release;
+ sendJournal=async()=>{};readJournal=async(user,s)=>s;
+ cloud.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:null}),
+ insert:async row=>{uploads.push(row);if(uploads.length===1)await new Promise(r=>release=r);return {data:[]}}});
+ state.history.push({at:1,id:1,ok:true});daily.attempts=1;save();persistDaily()`);
+ const pending=f.run('flushCloud()');
+ await new Promise(setImmediate);
+ f.run("state.history.push({at:2,id:1,ok:false});daily.attempts++;save();persistDaily();release()");
+ await pending;
+ assert.equal(f.run('uploads[0].data.state.history.length'),1);
+ assert.equal(f.run('uploads[0].data.daily.attempts'),1);
+ assert.equal(f.run('syncPending'),true);
+ await f.run('flushCloud()');
+ assert.equal(f.run('uploads[1].data.state.history.length'),2);
+ assert.equal(f.run('uploads[1].data.daily.attempts'),2);
+ assert.equal(f.run('syncPending'),false);
+});
+test('conflict retries merge both devices without doubling shared answers',async()=>{
+ const f=await setup();
+ f.run(`const shared={id:1,at:1,ok:true},writes=[];
+ state.history=[shared,{id:1,at:2,ok:false}];daily.attempts=1;
+ sendJournal=async()=>{};readJournal=async(user,s)=>s;
+ const remote=syncSnapshot();remote.state.history=[shared,{id:1,at:3,ok:true}];remote.daily.attempts=2;
+ cloud.from=()=>({eq(){return this},select(){return this},update(row){writes.push(row);return this},
+ maybeSingle:async()=>({data:{data:writes.length?remote:{...remote,state:{...remote.state,history:[shared]}},updated_at:'revision'}}),
+ then(resolve){resolve({data:writes.length===1?[]:[{user_id:'test'}]})}});
+ save();persistDaily()`);
+ await f.run('flushCloud()');
+ assert.equal(f.run('writes.length'),2);
+ assert.equal(f.run('state.history.map(x=>x.at).join()'),'1,2,3');
+ assert.equal(f.run('daily.attempts'),2);
+ assert.equal(f.run('syncPending'),false);
+});
+test('a late save result cannot replace a different account',async()=>{
+ const f=await setup();
+ f.run(`let release;sendJournal=async()=>{};readJournal=async(user,s)=>s;
+ cloud.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:null}),
+ insert:async()=>{await new Promise(r=>release=r);return {data:[]}}});
+ daily.attempts=1;persistDaily()`);
+ const pending=f.run('flushCloud()');
+ await new Promise(setImmediate);
+ f.run("cloudUser={id:'second'};state=seedState();daily=null;syncPending=true;release()");
+ await pending;
+ assert.equal(f.run('daily'),null);
+ assert.equal(f.run('syncPending'),true);
+ assert.equal(f.store.has('wl-daily-second'),false);
+});
