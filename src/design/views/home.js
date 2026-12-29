@@ -37,11 +37,10 @@ function adaptive(right,{fresh,review,remaining,active,tasks}){
  const p=right.querySelector('p');if(p)p.textContent=remaining?'В уроке: '+tasks+' заданий · до 24 за урок':'На сегодня всё повторено';
  const b=right.querySelector('button');if(b)b.textContent=active?'Продолжить урок →':remaining?'Начать урок →':'Урок завершён';if(b&&!remaining)b.disabled=true;
 }
-function goalLesson(right,{fresh,review,active,tasks,estimate}){
+function goalLesson(right,{fresh,review,active,tasks}){
  counts(right,fresh,review);
- const p=right.querySelector('p');if(p)p.textContent=active?'Осталось '+tasks+' заданий':fresh?'Выбери объём нового урока':review?'До 10 слов на повторение · ~'+estimate+' мин':'На сегодня всё повторено';
- const b=right.querySelector('button');if(b){b.disabled=!active&&!fresh&&!review;b.textContent=active?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён';
- if(!active&&(fresh||review))b.insertAdjacentHTML('afterend','<button class="ghost" onclick="showLessonPicker()">Выбрать количество слов</button>')}
+ const p=right.querySelector('p');if(p)p.textContent=active?'Осталось '+tasks+' заданий':fresh?'Выбери объём нового урока':review?'Выбери объём повторения':'На сегодня всё повторено';
+ const b=right.querySelector('button');if(b){b.disabled=!active&&!fresh&&!review;b.textContent=active?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён';}
 }
 function goalStats(m,{today,goal,masteredCount}){
  const desk=m.querySelector('.desk-head');
