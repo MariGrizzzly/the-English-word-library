@@ -20,7 +20,7 @@ function learningPools(words=state.words){
  const eligible=words.filter(w=>(w.due||0)<=Date.now());
  return {fresh:eligible.filter(newWord),review:eligible.filter(w=>!newWord(w)).sort((a,b)=>(a.due||0)-(b.due||0))};
 }
-function estimateLesson(n,r){return Math.max(1,Math.round((n*3+r)*20/60))}
+function estimateLesson(n,r){return Math.max(1,Math.round((n*5+r*2)*20/60))}
 function requestedCount(value,max){const x=Number(value);return Number.isFinite(x)?Math.max(0,Math.min(max,Math.floor(x))):0}
 function planSelected(words,n,reviewLimit=REVIEW_CAP){
  const pools=learningPools(words),ns=pools.fresh.slice(0,requestedCount(n,pools.fresh.length)),reviews=pools.review.slice(0,reviewLimit);
@@ -35,19 +35,26 @@ function planSelected(words,n,reviewLimit=REVIEW_CAP){
  return {ids:[...ns,...reviews].map(w=>w.id),newIds:ns.map(w=>w.id),queue};
 }
 function showLessonPicker(){
- const pools=learningPools(),max=pools.fresh.length,review=Math.min(REVIEW_CAP,pools.review.length),today=todayLearning();
- if(!max){beginSelectedLesson(0);return}
+ if(activeDaily()||daily?.grammarStage==='pending')return startDaily();
+ const pools=learningPools(),max=pools.fresh.length,review=Math.min(REVIEW_CAP,pools.review.length),reviewMax=Math.min(20,pools.review.length);
+ if(!max&&!reviewMax){beginSelectedLesson(0);return}
  const recommended=Math.min(max,10);
- lessonSelection={max,review,count:recommended};
+ lessonSelection={max,review,reviewMax,count:recommended};
  page='lessonPicker';renderNav();
- $('main').innerHTML=libraryLessonView.picker({max,review,recommended,estimated:estimateLesson(recommended,review)});
+ $('main').innerHTML=libraryLessonView.picker({max,review,reviewMax,recommended,estimated:estimateLesson(recommended,review)});
  updateLessonEstimate(recommended);
+}
+function setReviewCount(n){
+ if(!lessonSelection)return;
+ lessonSelection.review=requestedCount(n,lessonSelection.reviewMax);
+ $('lessonReview').textContent=lessonSelection.review;
+ updateLessonEstimate(lessonSelection.count);
 }
 function setLessonCount(n){if(!lessonSelection)return;const value=requestedCount(n,lessonSelection.max);$('lessonCount').value=value;updateLessonEstimate(value)}
 function updateLessonEstimate(n){
  if(!lessonSelection)return;const value=requestedCount(n,lessonSelection.max);lessonSelection.count=value;
  $('lessonRange').value=value;$('lessonNew').textContent=value;$('lessonTime').textContent='~'+estimateLesson(value,lessonSelection.review)+' мин';
- $('lessonPlanInfo').textContent=(value*3+lessonSelection.review)+' основных заданий'+(value>5?' · короткие главы по 5 новых слов':'')+(lessonSelection.review?' · повторение включено':'');
+ $('lessonPlanInfo').textContent='Число заданий зависит от ответов. Можно продолжить позже.';
  $('beginSelected').disabled=value+lessonSelection.review===0;
 }
 function beginSelectedLesson(n){

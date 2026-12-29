@@ -83,12 +83,22 @@ function installLibraryKnowledge(){
   const fresh=d.newIds.includes(w.id);
   const advance=before!==3||(proof.ready&&rec.lastStage==='write');
   const failedToday=rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now));
+  if(rec.review&&(!success||rec.review.needed||rec.errors||rec.assisted)){
+   // Repair in this chapter never cancels a lapse or costs another level.
+   w.due=now+K.DAY;
+   if(success)countDone(d,w);
+   else if(!d.deferred.includes(w.id))d.deferred.push(w.id);
+   return;
+  }
   if(rows.some(h=>h.lessonId===d.createdAt&&h.lapse)){
    w.due=now+K.DAY;
    if(!d.deferred.includes(w.id))d.deferred.push(w.id);
    return;
   }
-  const qualified=clean||fresh||(before>=4&&rec.used[0]==='situation');
+  // Already saved chapters may still start with a situation. A subsequent
+  // correct written response advances training, but never supplies the final
+  // mastery recall unless it was independently confirmed.
+  const qualified=clean||fresh||(before!==3&&rec.used[0]==='situation'&&rec.written);
   const scheduled=d.reviewKind!=='extra' && K.canPromote(w,rows,lessonLedger(),now);
   if(success && advance && qualified && scheduled && !rec.errors && !failedToday){
    priorComplete(d,w,rec,true);
@@ -129,6 +139,10 @@ function installLibraryKnowledge(){
    if(rec.used.some(s=>['situation','correction','relearn'].includes(s)))return null;
    const allowed=options(w);
    const target=K.target(profile(w),allowed);
+   if(daily.routeVersion===1&&w.level<3){
+    if(target==='recognize')return 'meaning';
+    if(target==='write'&&allowed.includes('cloze'))return 'cloze';
+   }
    if(['cloze','dictation','listenMeaning'].includes(target)&&!rec.used.includes(target))return target;
    return mastery.follow(w,rec,events(w),allowed);
   }
@@ -152,6 +166,11 @@ function installLibraryKnowledge(){
    if(daily.version!==LADDER_VERSION&&activeDaily())return startDaily();
    const t=daily.queue[0],w=dailyWord();
    if(w&&daily.version===LADDER_VERSION){
+    if(daily.routeVersion===1&&t.kind==='review'&&!w.level&&w.confidence===1&&!daily.reviewKind){
+     // An unfinished first encounter keeps its learning requirements.
+     const rec=lessonRecord(w);
+     if(!rec.used.length&&events(w).at(-1)?.wordRoute)rec.route={};
+    }
     if(!t.stage)t.stage=t.kind==='intro'?'intro':ladderReview(w);
     if(['listenMeaning','dictation'].includes(t.stage)&&!options(w).includes(t.stage)){
      if(daily.records?.[w.id]?.written){
@@ -189,8 +208,8 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
 
  libraryFlow.around("learning/engine:track-submission",(oldCheck)=>function(){
   const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
-  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','cloze','dictation'].includes(t.stage)){
-   if(!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
+  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','scene','cloze','dictation','meaning'].includes(t.stage)){
+   if(t.stage!=='meaning'&&!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
    submitted.add(t);
   }
   return oldCheck.apply(this,arguments);

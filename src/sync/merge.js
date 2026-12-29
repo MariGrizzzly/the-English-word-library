@@ -1,7 +1,10 @@
 /* Cross-device progress synchronization: merge activity, never push a clean stale view. */
 let syncedSignature='',syncPending=false,personalRefreshBusy=false;
-const syncSnapshot=()=>JSON.parse(JSON.stringify({state,daily}));
 const syncSignature=x=>JSON.stringify(x);
+// Compare the wire representation directly. Only an asynchronous merge needs
+// an isolated object: it can mutate its input while the learner keeps typing.
+const currentSignature=()=>syncSignature({state,daily});
+const syncSnapshot=()=>JSON.parse(currentSignature());
 const grammarStageRank=d=>({pending:1,none:2,complete:3}[d?.grammarStage]||0);
 const dailyCompletionStamp=s=>Number.isFinite(s?.lastDailyCompletedAt)&&s.lastDailyCompletedAt>0?s.lastDailyCompletedAt:0;
 function mergeProgress(local,remote){
@@ -43,9 +46,17 @@ function hasUnsyncedProgress(a,b){
  for(const [day,v] of Object.entries(a.state.lessonDays||{}))for(const k of ['fresh','review'])if((v[k]||[]).some(id=>!b.state.lessonDays?.[day]?.[k]?.includes(id)))return true;
  return false;
 }
-scheduleCloudSave=function(){
+// Reuse only the serialization from this synchronous save. No cached state
+// across calls: state and daily can both be edited in place. Both fragments
+// are JSON.stringify output, never raw user text.
+function matchesSavedProgress(stateJSON){
+ if(typeof stateJSON!=='string'||daily===undefined)return currentSignature()===syncedSignature;
+ return '{"state":'+stateJSON+',"daily":'+JSON.stringify(daily)+'}'===syncedSignature;
+}
+scheduleCloudSave=function(saved){
  if(!cloudUser||!cloudReady)return;
- if(syncSignature(syncSnapshot())===syncedSignature&&!syncPending)return;
+ // A pending upload already needs the newest state. Still restart the timer.
+ if(!syncPending&&matchesSavedProgress(saved?.stateJSON))return;
  syncPending=true;statusCloud(navigator.onLine?'Сохранение…':'Нет сети · сохранено на устройстве');clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloud().catch(()=>{}),350);
 };
 flushCloud=function(){
@@ -53,8 +64,9 @@ flushCloud=function(){
  const user=cloudUser.id;
  cloudBusy=cloudBusy.catch(()=>{}).then(async()=>{
  if(cloudUser?.id!==user||!cloudReady)return;
- const local=syncSnapshot(),signature=syncSignature(local),cid=club?.id;
+ const signature=currentSignature(),cid=club?.id;
  if(!syncPending&&signature===syncedSignature)return;
+ const local=JSON.parse(signature);
  try{
  const rows=cid?local.state.words.map(wordRow):[],changed=rows.filter(w=>wordBaseline.get(w.word_id)!==JSON.stringify(w));
  if(changed.length){unwrap(await cloud.from('library_words').upsert(changed));changed.forEach(w=>wordBaseline.set(w.word_id,JSON.stringify(w)))}
@@ -72,9 +84,9 @@ flushCloud=function(){
  }
  if(!committed)throw Error('Данные изменились на другом устройстве; повторим синхронизацию');
  if(cloudUser?.id!==user)return;
- if(syncSignature(syncSnapshot())===signature){
+ if(currentSignature()===signature){
  // Do not change the active question beneath the learner.
- if(page!=='daily'&&!session){state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=syncSignature(syncSnapshot())}
+ if(page!=='daily'&&!session){state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=currentSignature()}
  else syncedSignature=signature;
  syncPending=false;
  }else{syncPending=true;scheduleCloudSave()}
@@ -89,13 +101,13 @@ async function refreshPersonalProgress(){
  personalRefreshBusy=true;const user=cloudUser.id;
  try{
  await flushCloud();if(cloudUser?.id!==user||page==='daily'||session)return;
- const before=syncSignature(syncSnapshot());
+ const before=currentSignature();
  const remote=unwrap(await cloud.from('library_state').select('data').eq('user_id',user).maybeSingle());
- if(cloudUser?.id!==user||page==='daily'||session||syncPending||syncSignature(syncSnapshot())!==before)return;
- if(remote?.data?.state){const merged=await readJournal(user,mergeProgress(syncSnapshot(),remote.data));
- if(cloudUser?.id!==user||syncPending||syncSignature(syncSnapshot())!==before)return;
+ if(cloudUser?.id!==user||page==='daily'||session||syncPending||currentSignature()!==before)return;
+ if(remote?.data?.state){const merged=await readJournal(user,mergeProgress(JSON.parse(before),remote.data));
+ if(cloudUser?.id!==user||syncPending||currentSignature()!==before)return;
  const changed=syncSignature(merged)!==before;
- state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=syncSignature(syncSnapshot());
+ state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=currentSignature();
  if(changed&&['home','stats','club','account'].includes(page))render();
  statusCloud('Синхронизировано с облаком')}
  }catch(e){statusCloud('Не удалось обновить прогресс: '+e.message)}finally{personalRefreshBusy=false}

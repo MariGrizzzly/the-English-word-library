@@ -4,7 +4,7 @@ function createLibraryKnowledge(){
  const labels={meaning:'Значение',recall:'Написание',listening:'Аудирование',dictation:'Диктант',context:'Контекст',unknown:'Нужна проверка'};
  const map={
   0:'meaning',1:'recall',2:'meaning',3:'recall',4:'meaning',5:'recall',6:'recall',7:'dictation',8:'meaning',9:'meaning',10:'meaning',11:'context',
-  'guided-rate':'meaning','guided-recognize':'meaning','guided-recognition':'meaning','guided-similar':'meaning','guided-reversecard':'meaning',
+  'guided-meaning':'meaning','guided-scene':'context','guided-rate':'meaning','guided-recognize':'meaning','guided-recognition':'meaning','guided-similar':'meaning','guided-reversecard':'meaning',
   'guided-write':'recall','guided-support':'recall','guided-recall':'recall','guided-dictation':'dictation','guided-listenMeaning':'listening',
   'listening-meaning':'listening','listening-context':'listening','guided-context':'context','guided-reading':'context','guided-cloze':'context',
   'guided-story':'context','guided-dialogue':'context','guided-compose':'context','guided-translation':'context','guided-paraphrase':'context','guided-situation':'context'

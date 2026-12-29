@@ -37,6 +37,8 @@ test('all scripts load in index order; login, home, progress, club, catalog, and
 });
 test('real lesson entry, language guard, single correct answer, persisted route and resume',async()=>{
  const f=fixture();await idle();f.signIn();f.run("go('home');startDaily()");
+ assert.equal(f.run('page'),'lessonPicker');
+ f.run('beginSelectedLesson(lessonSelection.count,lessonSelection.review)');
  assert.equal(f.run('page'),'daily');assert.equal(f.run('daily.version'),4);assert.equal(f.run('daily.queue[0].stage'),'intro');
  seedReview(f,'write',2);
  f.ids.get('dailyResponse').value='русский';await f.run('checkDaily()');
@@ -58,6 +60,7 @@ test('wrong answer is recorded only after the learner resolves the dispute; stal
   buttons[Number(accept)].onclick();buttons[Number(accept)].onclick();
   assert.equal(f.run('state.history.length'),1);assert.equal(f.run('daily.attempts'),1);
   assert.equal(f.run('state.history[0].ok'),accept);assert.equal(f.run('state.words[0].level')<4,!accept);
+  if(accept){const html=f.ids.get('feedback').innerHTML;assert.match(html,/✓ Верно · Ответ засчитан\./);assert.equal((html.match(/Верно/gi)||[]).length,1)}
  }
  const f=fixture();await idle();f.signIn();seedReview(f);
  f.run("libraryAI=async()=>({correct:false})");f.ids.get('dailyResponse').value='wrong answer';await f.run('checkDaily()');
@@ -70,4 +73,41 @@ test('chapter completion still waits for grammar decision and writes completion 
  await idle();assert.equal(f.run('daily.grammarStage'),'none');assert.equal(f.run('state.lastDailyCompletedAt'),f.run('daily.createdAt'));
  assert.match(f.main.innerHTML,/Глава завершена/);
  f.run('showLessonEnd()');assert.equal(f.run('state.lastDailyCompletedAt'),f.run('daily.createdAt'));
+});
+
+test('actual daily flow: old bank cue is repaired, skip shows answer and one Continue records once',async()=>{
+ const f=fixture();await idle();f.signIn();
+ f.run("state.words[0].en='oversleep';state.words[0].ru='проспать';state.words[0].level=2;daily={version:4,queue:[{id:1,stage:'situation',prompt:'Вы просыпаетесь в десять утра, а будильник звонил в семь. Какое английское слово вы используете?'}],records:{},attempts:0,limit:12,mistakes:0,newIds:[],createdAt:Date.now(),done:[],deferred:[],ids:[1]};page='daily';showDaily()");
+ assert.match(f.main.innerHTML,/class="sentence-prompt"/);assert.doesNotMatch(f.main.innerHTML,/Какое английское слово/);
+ f.run("var deliverExample;libraryAI=()=>new Promise(r=>deliverExample=r)");
+ const pending=f.run('dailyAnswer(false)');const fb=f.ids.get('feedback');assert.match(fb.innerHTML,/oversleep — проспать/);assert.equal(f.run('daily.attempts'),0);
+ const next=fb.querySelector('[data-sentence-continue]').onclick;next();next();
+ assert.equal(f.run('daily.attempts'),1);assert.equal(f.run('daily.queue[0].stage'),'write');assert.equal(f.run('daily.mistakes'),0);
+ f.run("deliverExample({correct:false,example:'I overslept again.'})");await pending;
+ assert.equal(f.run('state.history.length'),1);assert.doesNotMatch(f.ids.get('feedback').innerHTML,/I overslept again/);
+});
+test('first review opens the picker, 203 due words can be reduced to 6, resume skips picker',async()=>{
+ const f=fixture();await idle();f.signIn();
+ f.run(`state.words=Array.from({length:203},(_,i)=>({id:i+1,en:'word'+i,ru:'слово'+i,level:2,due:0}));
+ state.history=[];go('home');startDaily()`);
+ assert.equal(f.run('page'),'lessonPicker');
+ assert.equal(f.run('lessonSelection.review'),10);
+ assert.equal(f.run('lessonSelection.max'),0);
+ assert.equal(f.run('daily'),null);
+ f.run('setReviewCount(6);beginSelectedLesson(lessonSelection.count,lessonSelection.review)');
+ assert.equal(f.run('daily.ids.length'),6);
+ const id=f.run('daily.queue[0].id');
+ f.run("go('home');startDaily()");
+ assert.equal(f.run('page'),'daily');
+ assert.equal(f.run('daily.queue[0].id'),id);
+ assert.equal(f.run('daily.ids.length'),6);
+});
+test('register keeps all commit links inside collapsed daily notes',()=>{
+ const f=fixture();
+ const html=f.run('adminChangeRegister()');
+ const ids=Array.from(f.run('libraryChangeLog.flatMap(x=>[x.sha,...(x.related||[]).map(r=>r.sha)])'));
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual([...html.matchAll(/commit\/([a-f0-9]{40})/g)].map(m=>m[1]).sort(),ids.sort());
+ assert.doesNotMatch(html,/<details open/);
+ assert.equal((html.match(/>Подробнее<\/summary>/g)||[]).length,f.run('Object.keys(libraryChangeNotes).length'));
 });

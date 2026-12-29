@@ -98,17 +98,16 @@ body.winter .lesson-complete .eyebrow {
   background:url("winter-bell.svg?v=1") center top / 56px 40px no-repeat;
 }
 
-/* Compositor-friendly motion. No event listeners, timers or layout reads. */
-@media (prefers-reduced-motion:no-preference) {
-  body.winter:not(.library-locked):has(#main > :is(.desk-scene,.club-journal,.exercise-shell,.lesson-picker)):not(:has(input:focus,textarea:focus,[contenteditable=true]:focus)) #winter-snow {
-    display:block; position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5;
-  }
-  #winter-snow span {
-    position:absolute; top:-24px; color:#fffaf0;
-    animation:winter-fall linear infinite;
-  }
-  body:has(#main > :is(.exercise-shell,.lesson-picker)) #winter-snow span:nth-child(n+7) { display:none }
+/* Snow follows the shared winter theme. */
+body.winter:not(.library-locked):not(:has(input:focus,textarea:focus,[contenteditable=true]:focus)) #winter-snow {
+ display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5;
 }
+#winter-snow span {
+ position:absolute;top:-24px;color:#fff;line-height:1;
+ text-shadow:0 1px 2px #435a7980;
+ animation:winter-fall linear infinite;
+}
+body:has(#main :is(.exercise-shell,.lesson-picker,.grammar-book)) #winter-snow span:nth-child(n+7) {display:none}
 @keyframes winter-fall {
   0% { transform:translate3d(-50%,0,0) }
   50% { transform:translate3d(var(--drift),53vh,0) }
@@ -143,13 +142,13 @@ body.winter.library-locked #main:has(> .entrance-loading) { position:relative; z
 body.winter .entrance-page.entrance-loading {
   position:relative; pointer-events:auto; text-align:center; isolation:isolate;
   border:1px solid #e7d7b6; border-radius:12px; border-left:1px solid #e7d7b6;
-  padding:50px 37px 43px!important;
+  overflow:visible!important; padding:50px 37px 43px!important;
   background:#fcf5e7!important; box-shadow:0 5px 0 #d9c6a9,0 15px 50px #06102570;
 }
 body.winter .entrance-loading::before {
-  content:""; position:absolute; left:-2px; right:-2px; top:-13px; height:22px;
-  background:url("winter-snowbank.svg?v=1") left bottom / 180px 22px repeat-x;
-  pointer-events:none; border-radius:14px 14px 4px 4px;
+  content:""; position:absolute; left:-7px; right:-7px; top:-49px; height:76px; z-index:2;
+  background:url("winter-loader-drift.svg?v=1") center / 100% 100% no-repeat;
+  pointer-events:none; filter:drop-shadow(0 4px 3px #26405a42);
 }
 body.winter .entrance-loading::after {
   content:""; position:absolute; inset:-4px; z-index:-1;

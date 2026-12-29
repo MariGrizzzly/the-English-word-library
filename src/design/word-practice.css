@@ -1,0 +1,5 @@
+.word-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#wordPractice button{overflow-wrap:anywhere;white-space:normal;min-width:0;max-width:100%;min-height:44px}
+.word-pairs button[aria-pressed=true]{background:#294b3b;color:white;outline:2px solid #bb9354}
+#wordPractice button:disabled{opacity:.5}
+#practiceNote{min-height:1.6em;overflow-wrap:anywhere}

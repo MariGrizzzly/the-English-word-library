@@ -79,8 +79,9 @@ function installLibraryReviewScreens(){
   const root=$('main').querySelector('.lesson-complete,.exercise-page');if(!root)return;
   const d=daily,p=learningPools(),remaining=p.fresh.length+p.review.length;
   root.classList.add('lesson-complete');
-  root.innerHTML=libraryReviewView.end({reviewKind:d?.reviewKind,remaining,available:remaining?false:available().length,grammar:d?.grammarStats,attempts:d?.attempts,count:d?.done?.length||0,deferred:d?.deferred?.length||0});
-  libraryLessonNote(root,d);
+  const recap=d?.createdAt&&!d.queue?.length?libraryChapterRecap(d,state.words,R.events,lessonLedger(),localDay,DAILY_GOAL):null;
+  root.innerHTML=libraryReviewView.end({recap,reviewKind:d?.reviewKind,remaining,available:remaining?false:available().length,grammar:d?.grammarStats,attempts:d?.attempts,count:d?.done?.length||0,deferred:d?.deferred?.length||0});
+  if(recap)void libraryLibrarian.write(root,d,recap);
  });
 
  libraryFlow.around("learning/review:review-progress",(oldStats)=>function(m){

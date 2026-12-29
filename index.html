@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The English Word Library by MariNastya</title>
-<link rel="stylesheet" href="src/design/library.css?v=5">
+<link rel="stylesheet" href="src/design/library.css?v=6">
 <link rel="stylesheet" href="src/design/desk.css?v=3">
 <link rel="stylesheet" href="src/design/desktop-overrides.css?v=1">
 <link rel="stylesheet" href="src/design/mobile-overrides.css?v=1">
@@ -29,12 +29,13 @@
 </style>
 <link rel="stylesheet" href="src/training/audio.css?v=3">
 <style>.recovery-card .card-flip-area{background:transparent!important;color:#294438!important;border:0;box-shadow:none!important;text-align:center}.recovery-card .study-term{color:inherit!important}</style>
-<link rel="stylesheet" href="src/learning/review.css?v=2">
+<link rel="stylesheet" href="src/learning/review.css?v=5">
 <style>.error-book-metrics{grid-template-columns:1fr!important}.exercise-page .feedback .library-audio,.exercise-page .context-sentence .library-audio,.exercise-page .study-term .library-audio{display:inline-flex!important;vertical-align:middle;margin-left:8px;min-width:32px;width:auto!important;padding:5px!important}.exercise-page .feedback .library-audio{margin-block:0}</style>
 <style>.daily-hint{margin:8px 0 12px!important;display:flex;flex-direction:column;align-items:center;gap:6px}.daily-hint .hint-note{font-size:clamp(14px,3.8vw,18px);line-height:1.4;margin:0!important}.daily-hint .hint-trigger{font-size:13px!important;border:0!important;box-shadow:none!important;background:transparent!important;text-decoration:underline;text-underline-offset:3px;padding:7px!important;color:inherit}.daily-hint #dailyHintText:empty{display:none}</style>
 <style>header .brand,header .brand:focus,header .brand:focus-visible,header .brand:active{outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}</style>
-<link rel="stylesheet" href="src/design/winter.css?v=4">
+<link rel="stylesheet" href="src/design/winter.css?v=7">
 
+<link rel="stylesheet" href="src/design/word-practice.css?v=1">
 </head>
 <body class="library-locked">
 <header>
@@ -49,36 +50,41 @@
   </div>
 </header>
 <main id="main"><section class="page account-page entrance-page entrance-loading"><h1>The English Word Library by MariNastya</h1><p role="status">Проверяем вход…</p></section></main>
-<script src="src/design/winter.js?v=4"></script>
+<script src="src/design/winter.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="src/core/flows.js?v=1"></script>
 <script src="src/design/views/catalog.js?v=2"></script>
 <script src="src/design/views/club.js?v=1"></script>
 <script src="src/design/views/grammar.js?v=1"></script>
-<script src="src/design/views/home.js?v=2"></script>
-<script src="src/design/views/lesson.js?v=2"></script>
+<script src="src/design/views/home.js?v=4"></script>
+<script src="src/design/views/lesson.js?v=8"></script>
 <script src="src/design/views/progress.js?v=2"></script>
-<script src="src/design/views/review.js?v=2"></script>
-<script src="src/core/base.js?v=10"></script>
+<script src="src/design/views/review.js?v=6"></script>
+<script src="src/core/base.js?v=12"></script>
 <script src="src/sync/account-base.js?v=6"></script>
 <script src="src/auth/session.js?v=4"></script>
 <script src="src/club/setup.js?v=4"></script>
 <script src="src/ai/context.js?v=2"></script>
-<script src="src/lessons/adaptive.js?v=13"></script>
+<script src="src/lessons/adaptive.js?v=15"></script>
 <script src="src/learning/personal-streak.js?v=1"></script>
-<script src="src/lessons/daily.js?v=4"></script>
+<script src="src/lessons/daily.js?v=6"></script>
 <script src="src/packs/collections.js?v=5"></script>
 <script src="src/design/desk.js?v=4"></script>
 <script src="src/packs/renewable.js?v=3"></script>
-<script src="src/lessons/context-cards.js?v=12"></script>
-<script src="src/admin/changelog.js?v=16"></script>
-<script src="src/admin/dashboard.js?v=6"></script>
+<script src="src/lessons/context-cards.js?v=13"></script>
+<script src="src/admin/changelog.js?v=27"></script>
+<script src="src/admin/dashboard.js?v=7"></script>
 <script src="src/progress/stages.js?v=4"></script>
 <script src="src/auth/access.js?v=4"></script>
 <script src="src/training/grading.js?v=5"></script>
-<script src="src/sync/merge.js?v=5"></script>
-<script src="src/learning/mastery.js?v=1"></script>
-<script src="src/lessons/ladder.js?v=12"></script>
+<script src="src/sync/merge.js?v=6"></script>
+<script src="src/learning/mastery.js?v=3"></script>
+<script src="src/learning/word-route.js?v=2"></script>
+<script src="src/learning/review-route.js?v=1"></script>
+<script src="src/learning/review-order.js?v=1"></script>
+<script src="src/lessons/review-material.js?v=1"></script>
+<script src="src/lessons/word-practice.js?v=2"></script>
+<script src="src/lessons/ladder.js?v=17"></script>
 <script src="src/sync/journal.js?v=2"></script>
 <script src="src/training/alternatives.js?v=7"></script>
 <script src="src/training/catalog.js?v=2"></script>
@@ -90,11 +96,12 @@
 <script src="src/club/journal.js?v=26"></script>
 <script src="src/grammar/grammar.js?v=14"></script>
 <script src="src/training/audio.js?v=19"></script>
-<script src="src/training/input-language.js?v=2"></script>
-<script src="src/learning/knowledge.js?v=2"></script>
-<script src="src/learning/engine.js?v=12"></script>
-<script src="src/learning/lesson-note.js?v=4"></script>
-<script src="src/learning/review.js?v=11"></script>
+<script src="src/training/input-language.js?v=3"></script>
+<script src="src/learning/knowledge.js?v=3"></script>
+<script src="src/learning/engine.js?v=15"></script>
+<script src="src/learning/lesson-note.js?v=7"></script>
+<script src="src/ai/librarian.js?v=2"></script>
+<script src="src/learning/review.js?v=13"></script>
 <script src="src/core/import-duplicates.js?v=2"></script>
 <script src="src/sync/checkpoints.js?v=1"></script>
 <script src="src/club/secret-catalog.js?v=5"></script>

@@ -64,7 +64,7 @@ test('CSS protects lessons and reduced motion; only lesson screens receive the t
   }
 });
 
-test('loader snow is bounded, responds to pointer, and releases every frame and listener on exit',()=>{
+for(const reduced of [true,false]) test('mobile loader animates and cleans up with reduced motion = '+reduced,()=>{
  const active=new Map(), listeners=new Map(), canvases=[];
  let id=0, renderArcs=0, removed=false;
  const context={setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},arc(){renderArcs++}};
@@ -72,7 +72,7 @@ test('loader snow is bounded, responds to pointer, and releases every frame and 
  const document={body:{classList:{add(){}}},addEventListener(){},getElementById(){return main},createElement(tag){
   return {tag,style:{setProperty(){}},setAttribute(){},append(){},getContext(){return context},remove(){removed=true}};
  }};
- const window={innerWidth:390,innerHeight:844,devicePixelRatio:3,matchMedia(){return {matches:false}},
+ const window={innerWidth:390,innerHeight:844,devicePixelRatio:3,matchMedia(){return {matches:reduced}},
   addEventListener(name,fn){listeners.set(name,fn)},removeEventListener(name,fn){assert.equal(listeners.get(name),fn);listeners.delete(name)}};
  vm.runInNewContext(script,{document,window,performance:{now:()=>33},
   requestAnimationFrame(fn){active.set(++id,fn);return id},cancelAnimationFrame(n){active.delete(n)}});
@@ -84,11 +84,7 @@ test('loader snow is bounded, responds to pointer, and releases every frame and 
  window.libraryWinter.loading(false);
  assert.equal(active.size,0);assert.equal(listeners.size,0);assert.equal(removed,true);
 });
-test('loader respects reduced motion, and runs before external auth dependency',()=>{
- const main={before(){},querySelector(){return {}}};
- const document={body:{classList:{add(){}}},getElementById(){return main},createElement(tag){assert.notEqual(tag,'canvas');return {style:{setProperty(){}},append(){},setAttribute(){}}},addEventListener(){}};
- const window={matchMedia(){return {matches:true}}};
- vm.runInNewContext(script,{document,window});
+test('loader runs before external auth dependency',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.ok(html.indexOf('class="page account-page entrance-page entrance-loading"')<html.indexOf('src/design/winter.js'));
  assert.ok(html.indexOf('src/design/winter.js')<html.indexOf('@supabase/supabase-js'));
@@ -124,4 +120,10 @@ test('tree lights only today, resets next day and updates without rebuilding the
  assert.equal(tree['is-lit'],false);assert.equal(caption.textContent,'Пройди урок и зажги ёлку');
  ctx.state={lastDailyCompletedAt:now};visible();assert.equal(tree['is-lit'],true);
  ctx.state={};ctx.cloudUser={id:'b'};visible();assert.equal(tree['is-lit'],false);
+});
+
+test('snow is shared across devices without local preferences or controls',()=>{
+ assert.doesNotMatch(script,/matchMedia|localStorage|winter-motion-toggle/);
+ assert.match(css,/body\.winter:not\(\.library-locked\).*#winter-snow/);
+ assert.doesNotMatch(css,/winter-motion/);
 });
