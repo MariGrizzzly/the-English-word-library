@@ -46,9 +46,15 @@ if(!state){
 let page='home', session=null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// A failed local write must not interrupt grading or block an online upload.
+const unsavedKeys=new Set();
+function writeProgress(key,value){
+ try{localStorage.setItem(key,value);unsavedKeys.delete(key);return true}
+ catch{unsavedKeys.add(key);return false}
+}
 const save = ()=>{
  const stateJSON=JSON.stringify(state);
- localStorage.setItem(cloudUser?'wl-user-'+cloudUser.id:'word-library-v2',stateJSON);
+ writeProgress(cloudUser?'wl-user-'+cloudUser.id:'word-library-v2',stateJSON);
  scheduleCloudSave({stateJSON});
 };
 const shuffle = a => a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -277,7 +283,7 @@ function showExercise(){
 
 let daily=null, advanceTimer=null;
 try{daily=JSON.parse(localStorage.getItem('word-library-guided-v1'))}catch{}
-function persistDaily(){localStorage.setItem(cloudUser?'wl-daily-'+cloudUser.id:'word-library-guided-v1',JSON.stringify(daily));scheduleCloudSave()}
+function persistDaily(){writeProgress(cloudUser?'wl-daily-'+cloudUser.id:'word-library-guided-v1',JSON.stringify(daily));scheduleCloudSave()}
 function activeDaily(){return daily&&Array.isArray(daily.queue)&&daily.queue.length&&daily.queue.every(t=>state.words.some(w=>w.id===t.id))}
 
 function dailyWord(){return state.words.find(w=>w.id===daily.queue[0].id)}

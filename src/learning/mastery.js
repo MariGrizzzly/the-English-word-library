@@ -138,7 +138,7 @@ const librarySentencePractice=(()=>{
    const note=needsGrammar?(compactNote(info.note,base.example)||'Вот как сказать это грамматически правильно.'):!info.appropriate&&free?'Для этой ситуации лучше так:':info.sentence==='fragment'&&!free?'Для подтверждения навыка нужно своё предложение.':'';
    const correction=info.sameExample?'':base.example;
    const stretch=info.sameStretch||key(info.stretch)===key(correction)?'':info.stretch||'';
-   return {ok:helped?null:true,proof,display:{...base,tone:'ok',title:helped?'Исправлено!':'Вспомнено нужное слово! Засчитываю.',note:helped?'Тренировка с подсказкой.':note,example:correction,stretch}};
+   return {ok:helped?null:true,proof,display:{...base,tone:'ok',title:helped?'Исправлено!':'Вспомнено нужное слово! Засчитываю',note:helped?'Тренировка с подсказкой.':note,example:correction,stretch}};
   }
   if(info.target==='missing'&&free&&info.appropriate){
    return {ok:true,proof:false,display:{...base,tone:'neutral',title:'Подходящий вариант',note:''}};

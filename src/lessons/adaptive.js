@@ -73,7 +73,7 @@ async function warmExerciseBank(ids){
  }bankMessage='';
  }catch(e){bankMessage='Новые варианты пока недоступны. Урок работает с сохранёнными заданиями.';console.warn(e)}finally{bankGeneration=false}
 }
-const accountBeforeBank=loadAccount;loadAccount=async function(user){exerciseBank=new Map();bankOwner='';await accountBeforeBank(user);if(club){await loadExerciseBank();warmExerciseBank(due().slice(0,10).map(w=>w.id))}};
+const accountBeforeBank=loadAccount;loadAccount=async function(user){exerciseBank=new Map();bankOwner='';const original=await accountBeforeBank(user);if(club){await loadExerciseBank();warmExerciseBank(due().slice(0,10).map(w=>w.id))}return original};
 function newWord(w){return !w.level&&!w.correct&&!w.wrong&&w.confidence==null}
 function planWords(words){
  const now=Date.now(),eligible=words.filter(w=>(w.due||0)<=now);

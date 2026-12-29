@@ -34,7 +34,7 @@ flushCloud=function(){
  if(!cloudUser||!cloudReady)return oldFlushJournal();
  const user=cloudUser.id;
  // Local state is retained before starting network work, including a failed upload.
- writeLocalSync();
+ if(syncPending||localFailure())writeLocalSync();
  return oldFlushJournal();
 };
 const journalLoad=loadAccount;
@@ -53,9 +53,19 @@ loadAccount=async function(user){
 const journalLogout=logoutLibrary;
 logoutLibrary=async function(){await journalLogout();if(!cloudUser&&journalChannel){await cloud.removeChannel(journalChannel);journalChannel=null;knownAnswers.clear();knownDays.clear()}};
 const statusBeforeIndicator=statusCloud;
-statusCloud=function(t){statusBeforeIndicator(t);const el=document.getElementById('syncIndicator');if(el){el.textContent=t;el.title=t}};
-
-libraryFlow.around("sync/journal:sync-indicator",(renderBeforeIndicator)=>function(){renderBeforeIndicator();if(!cloudReady||!cloudUser)return;const head=document.querySelector('header');if(!head)return;let el=document.getElementById('syncIndicator');if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');el.style.cssText='display:block;text-align:right;font-size:11px;padding:3px 12px;color:inherit;opacity:.85';head.appendChild(el)}el.textContent=syncPending?'Сохранение…':cloudStatus||'Облачное сохранение';});
-
+function paintSyncWarning(el,message){
+ if(!el)return;
+ el.hidden=!/^(Нет сети|Не удалось|Ошибка|Тренировка сохранена на устройстве)/.test(message);
+ el.textContent=el.hidden?'':message;
+}
+statusCloud=function(t){statusBeforeIndicator(t);paintSyncWarning($('syncIndicator'),t)};
+libraryFlow.around("sync/journal:sync-indicator",(renderBeforeIndicator)=>function(){
+ renderBeforeIndicator();
+ if(!cloudReady||!cloudUser)return;
+ const head=document.querySelector('header');if(!head)return;
+ let el=$('syncIndicator');
+ if(!el){el=document.createElement('small');el.id='syncIndicator';el.setAttribute('role','status');head.appendChild(el)}
+ paintSyncWarning(el,cloudStatus);
+});
 
 libraryFlow.around("sync/journal:persist-lesson-on-exit",(goBeforeLessonSave)=>function(p){if(page==='daily'&&p!=='daily'&&cloudReady){persistDaily();flushCloud().catch(()=>{});}goBeforeLessonSave(p)});
