@@ -155,7 +155,7 @@ test('full local storage does not stop grading and the answer still reaches the 
  assert.equal(f.run('sent.daily.attempts'),1);
  assert.equal(f.run('syncPending'),false);
 });
-test('quiet timer checks only revision, changed remote and periodic fallback both trigger full reads',async()=>{
+test('quiet timer checks only revision, only changed versions trigger full reads',async()=>{
  const f=await setup();
  f.run(`render=()=>{};const fields=[],other=syncSnapshot();let revision='a';page='account';
  readJournal=async(u,s)=>s;
@@ -168,8 +168,8 @@ test('quiet timer checks only revision, changed remote and periodic fallback bot
  await f.run('pollPersonalProgress()');
  assert.equal(f.run('daily.attempts'),3);
  assert.equal(f.run('state.history.length'),1);
- await f.run('lastFullRead-=300001;pollPersonalProgress()');
- assert.equal(f.run('fields.at(-1)'),'data,updated_at');
+ await f.run('pollPersonalProgress()');
+ assert.equal(f.run('fields.at(-1)'),'updated_at');
  assert.equal(f.run('state.history.length'),1);
 });
 test('only warnings stay visible in the header',async()=>{
@@ -219,4 +219,38 @@ test('phone to laptop and back with a shared cloud snapshot, no duplicate answer
   assert.equal(receiver.run('state.history.length'),version);
  }
  assert.equal(version,2);
+});
+test('snapshot commits level, answer and lesson before the redundant journal, interrupted copy retries',async()=>{
+ const f=await setup();
+ f.run(`let server=null,fail=true;const copies=[];
+ state.words[0].level=4;const event={id:1,at:400,ok:false,mode:'guided-write'};
+ mastery.lapse(state.words[0],event);state.history=[event];daily.attempts=1;
+ cloud.from=table=>({select(){return this},eq(){return this},order(){return this},
+ range:async()=>({data:[]}),maybeSingle:async()=>({data:server}),
+ insert:async row=>{server=row;return {data:[]}},update(row){server=row;return this},
+ then(resolve){resolve({data:[{updated_at:server.updated_at}]})},
+ upsert:async rows=>{if(!server)throw Error('journal before snapshot');if(fail)throw Error('interrupted');copies.push(...rows);return {data:[]}}});
+ save();persistDaily()`);
+ await assert.rejects(f.run('flushCloud()'),/interrupted/);
+ assert.equal(f.run('server.data.state.words[0].level'),2);
+ assert.equal(f.run('server.data.daily.attempts'),1);
+ assert.equal(f.run('server.data.state.history.length'),1);
+ assert.equal(f.run('syncPending'),true);
+ await f.run('fail=false;flushCloud()');
+ assert.equal(f.run('copies.length'),1);
+ assert.equal(f.run('server.data.state.history.length'),1);
+ assert.equal(f.run('syncPending'),false);
+});
+test('recover only a missing latest mastery loss and never replay over a later answer',async()=>{
+ const f=await setup();
+ f.run(`state.words[0].level=4;
+ const loss={id:1,at:400,ok:false,mode:'guided-write',lapse:true,demoted:true};
+ cloud.from=table=>({select(){return this},eq(){return this},order(){return this},
+ range:async()=>({data:table==='library_answer_events'?[{event_key:journalKey(loss),payload:loss}]:[]})})`);
+ const next=await f.run("readJournal('test',syncSnapshot())");
+ assert.equal(next.state.words[0].level,2);
+ assert.equal(next.state.words[0].due,86400400);
+ assert.equal(f.run('state.words[0].level'),4);
+ f.run("state.history=[{id:1,at:500,mode:'guided-write',ok:true}]");
+ assert.equal((await f.run("readJournal('test',syncSnapshot())")).state.words[0].level,4);
 });

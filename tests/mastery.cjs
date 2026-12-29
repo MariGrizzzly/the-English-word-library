@@ -282,3 +282,20 @@ test('an ordinary task is preferred over another consecutive free-response task 
  c.finishAdaptive(null,'Пример');
  assert.equal(c.daily.queue[0].stage,'write');assert.equal(c.daily.queue[1].stage,'compose');
 });
+test('a specific grammar explanation precedes the correction, then the stretch example, only when needed',()=>{
+ const practice=vm.runInContext('librarySentencePractice',c),w={en:'oversleep',ru:'проспать'};
+ const note='Вместо oversleeping здесь нужно overslept. Ты уже проснулась и рассказываешь о завершённом событии, поэтому нужен Past Simple.';
+ for(const errors of [true,false]){
+  const value=errors?'I oversleeping again':'I overslept again.';
+  const result=structured(errors?'form':'correct',errors?'oversleeping':'overslept',errors?'invalid':'valid',true,note);
+  result.feedback=JSON.stringify({...JSON.parse(result.feedback),stretch:'I overslept because my alarm failed.'});
+  const v=practice.classify(practice.parse(result,value),w,true);
+  const html=vm.runInContext('libraryLessonView',c).sentenceFeedback(v.display);
+  const text=html.replace(/<[^>]*>/g,'');
+  assert.equal(v.ok,true);
+  assert.doesNotMatch(text,/Нажми на слово|Засчитываю\./);
+  assert.match(text,/Вариант чуть сложнееI overslept because/);
+  if(errors)assert.ok(text.includes('ЗасчитываюНо внимательно следи за грамматикой:'+note+'I overslept again.Вариант чуть сложнее'));
+  else assert.doesNotMatch(text,/грамматикой|Past Simple|Можно сказать так/);
+ }
+});

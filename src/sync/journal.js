@@ -14,11 +14,16 @@ async function sendJournal(snapshot,user){
  for(let i=0;i<days.length;i+=200){const batch=days.slice(i,i+200);unwrap(await cloud.from('library_day_events').upsert(batch,{onConflict:'user_id,day,kind,word_id',ignoreDuplicates:true}));if(cloudUser?.id!==user)return;batch.forEach(r=>knownDays.add(dayKey(r.day,r.kind,r.word_id)))}
 }
 async function readJournal(user,snapshot){
+ const missingDemotions=new Map();
  const history=new Map((snapshot.state.history||[]).map(h=>[journalKey(h),h]));
  const ledger=JSON.parse(JSON.stringify(snapshot.state.lessonDays||{}));
  for(let offset=0;;offset+=500){
  const rows=unwrap(await cloud.from('library_answer_events').select('event_key,payload').eq('user_id',user).order('event_key').range(offset,offset+499));
- for(const r of rows){history.set(r.event_key,r.payload);knownAnswers.add(r.event_key)}
+ for(const r of rows){
+  const h=r.payload;
+  if(!history.has(r.event_key)&&h?.demoted===true&&h.lapse===true&&h.ok===false&&Number.isFinite(h.at))missingDemotions.set(h.id,h);
+  history.set(r.event_key,h);knownAnswers.add(r.event_key);
+ }
  if(rows.length<500)break;
  }
  for(let offset=0;;offset+=500){
@@ -27,6 +32,21 @@ async function readJournal(user,snapshot){
  if(rows.length<500)break;
  }
  const next={state:{...snapshot.state,history:[...history.values()].sort((a,b)=>a.at-b.at),lessonDays:ledger},daily:snapshot.daily};
+ // Legacy interrupted saves: replay only a missing, latest confirmed mastery loss.
+ // A later answer may already have restored mastery. Never replay older errors over it.
+ if(missingDemotions.size){
+  for(const h of next.state.history){
+   const loss=missingDemotions.get(h.id);
+   if(loss&&h!==loss&&h.at>=loss.at)missingDemotions.delete(h.id);
+  }
+  next.state.words=next.state.words.map(w=>{
+   const loss=missingDemotions.get(w.id);
+   if(!loss||Number(w.level)<4)return w;
+   const restored={...w};
+   mastery.lapse(restored,{...loss});
+   return restored;
+  });
+ }
  return next;
 }
 const oldFlushJournal=flushCloud;

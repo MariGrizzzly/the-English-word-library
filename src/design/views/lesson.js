@@ -86,15 +86,17 @@ function ladderFeedback(ok,feedback,en,ru,typoNeutral){
  return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?correctFeedback(feedback):feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
 }
 
-function sentenceFeedback({tone,title,term,meaning,note,example,stretch},{review=false,retry=false}={}){
+function sentenceFeedback({tone,title,term,meaning,note,example,stretch,grammar},{review=false,retry=false}={}){
  const style=tone==='ok'?'ok':tone==='error'?'error':'typo';
  const answer=tone==='ok'?'':'<p class="sentence-solution" data-sentence-text><strong>'+esc(term)+' — '+esc(meaning)+'</strong></p>';
  const detail=note?'<p data-sentence-text>'+esc(note)+'</p>':'';
- const line=(label,text)=>'<div class="sentence-line"><span>'+label+'</span><p class="sentence-example" lang="en">'+tokenMarkup(text,true)+'</p></div>';
- const sample=example?line(tone==='ok'?'Можно сказать так':'Пример ответа',example):'';
- const more=stretch?line('Вариант чуть сложнее',stretch):'';
- const hint=stretch?'<small>Нажми на слово, чтобы узнать перевод и добавить его в библиотеку</small>':'';
- return '<div class="feedback '+style+' sentence-feedback"><strong>'+esc(title)+'</strong>'+answer+detail+sample+more+hint+'</div><div class="page-actions">'+(review?'<button type="button" class="alt" data-sentence-continue>Продолжить</button>'+(retry?'<button type="button" class="ghost" data-sentence-retry>Исправить ответ</button>':''):'<button class="alt" onclick="showDaily()">Продолжить</button>')+'</div>';
+ const sentence=text=>'<p class="sentence-example" lang="en">'+tokenMarkup(text,true)+'</p>';
+ const line=(label,content)=>'<div class="sentence-line"><span>'+label+'</span>'+content+'</div>';
+ const sample=grammar
+  ?line('Но внимательно следи за грамматикой:',detail+(example?sentence(example):''))
+  :detail+(example?line(tone==='ok'?'Можно сказать так':'Пример ответа',sentence(example)):'');
+ const more=stretch?line('Вариант чуть сложнее',sentence(stretch)):'';
+ return '<div class="feedback '+style+' sentence-feedback"><strong>'+esc(title)+'</strong>'+answer+sample+more+'</div><div class="page-actions">'+(review?'<button type="button" class="alt" data-sentence-continue>Продолжить</button>'+(retry?'<button type="button" class="ghost" data-sentence-retry>Исправить ответ</button>':''):'<button class="alt" onclick="showDaily()">Продолжить</button>')+'</div>';
 }
 
 function audio({recovery,example,en,choices,attempts,remaining}){

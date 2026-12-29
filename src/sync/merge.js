@@ -1,6 +1,6 @@
 /* Cross-device progress synchronization: merge activity, never push a clean stale view. */
 let syncedSignature='',syncPending=false,personalRefreshBusy=false;
-let personalRevision=null,lastFullRead=0;
+let personalRevision=null,hasFullRead=false;
 const pendingKey=user=>'wl-pending-'+user;
 function localFailure(){
  const id=cloudUser?.id;
@@ -89,7 +89,7 @@ flushCloud=function(){
  try{
  const rows=cid?local.state.words.map(wordRow):[],changed=rows.filter(w=>wordBaseline.get(w.word_id)!==JSON.stringify(w));
  if(changed.length){unwrap(await cloud.from('library_words').upsert(changed));changed.forEach(w=>wordBaseline.set(w.word_id,JSON.stringify(w)))}
- await sendJournal(local,user);
+ if(cloudUser?.id!==user)return;
  let merged=null,committed=false,revision=null;
  for(let attempt=0;attempt<3;attempt++){
  const remote=unwrap(await cloud.from('library_state').select('data,updated_at').eq('user_id',user).maybeSingle());
@@ -107,7 +107,11 @@ flushCloud=function(){
  }
  if(!committed)throw Error('Данные изменились на другом устройстве; повторим синхронизацию');
  if(cloudUser?.id!==user)return;
- personalRevision=revision;lastFullRead=0;
+ // Commit the answer, word and lesson together before copying to the redundant journal.
+ // A failed copy leaves the save pending. Replay uses the existing unique keys.
+ personalRevision=revision;hasFullRead=false;
+ await sendJournal(merged,user);
+ if(cloudUser?.id!==user)return;
  if(currentSignature()===signature){
  // Do not change the active question beneath the learner.
  if(page!=='daily'&&!session){state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=currentSignature()}
@@ -123,12 +127,12 @@ flushCloud=function(){
 // Only timer ticks can use the shortcut. Focus, reconnect and realtime always reconcile.
 async function pollPersonalProgress(){
  if(!cloudUser||!cloudReady||personalRefreshBusy||page==='daily'||session)return;
- if(!personalRevision||!lastFullRead||Date.now()-lastFullRead>=300000)return refreshPersonalProgress();
+ if(!hasFullRead)return refreshPersonalProgress();
  const user=cloudUser.id,revision=personalRevision;
  try{
   const row=unwrap(await cloud.from('library_state').select('updated_at').eq('user_id',user).maybeSingle());
   if(user!==cloudUser?.id||syncPending||revision!==personalRevision)return;
-  if(row?.updated_at!==revision)return refreshPersonalProgress();
+  if((row?.updated_at||null)!==revision)return refreshPersonalProgress();
  }catch{if(user===cloudUser?.id&&!syncPending)return refreshPersonalProgress()}
 }
 async function refreshPersonalProgress(){
@@ -139,9 +143,10 @@ async function refreshPersonalProgress(){
  const before=currentSignature();
  const remote=unwrap(await cloud.from('library_state').select('data,updated_at').eq('user_id',user).maybeSingle());
  if(cloudUser?.id!==user||page==='daily'||session||syncPending||currentSignature()!==before)return;
+ if(!remote){personalRevision=null;hasFullRead=true;return}
  if(remote?.data?.state){const merged=await readJournal(user,mergeProgress(JSON.parse(before),remote.data));
  if(cloudUser?.id!==user||page==='daily'||session||syncPending||currentSignature()!==before)return;
- personalRevision=remote.updated_at||null;lastFullRead=Date.now();
+ personalRevision=remote.updated_at||null;hasFullRead=true;
  const changed=syncSignature(merged)!==before;
  state=merged.state;daily=merged.daily;writeLocalSync();syncedSignature=currentSignature();
  if(changed&&['home','stats','club','account'].includes(page))render();
@@ -150,7 +155,7 @@ async function refreshPersonalProgress(){
 }
 const accountLoadWithRecovery=loadAccount;
 loadAccount=async function(user){
- clearTimeout(cloudTimer);syncPending=false;syncedSignature='';personalRevision=null;lastFullRead=0;
+ clearTimeout(cloudTimer);syncPending=false;syncedSignature='';personalRevision=null;hasFullRead=false;
  let pending=null;try{pending=localStorage.getItem(pendingKey(user.id))}catch{}
  let cached=null;try{const raw=localStorage.getItem('wl-user-'+user.id);if(raw)cached={state:JSON.parse(raw),daily:JSON.parse(localStorage.getItem('wl-daily-'+user.id)||'null')}}catch(e){}
  const original=await accountLoadWithRecovery(user);
