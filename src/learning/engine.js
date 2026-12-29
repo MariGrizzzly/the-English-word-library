@@ -83,6 +83,13 @@ function installLibraryKnowledge(){
   const fresh=d.newIds.includes(w.id);
   const advance=before!==3||(proof.ready&&rec.lastStage==='write');
   const failedToday=rows.some(h=>K.failure(h)&&K.day(Number(h.at))===K.day(now));
+  if(rec.review&&(!success||rec.review.needed||rec.errors||rec.assisted)){
+   // Repair in this chapter never cancels a lapse or costs another level.
+   w.due=now+K.DAY;
+   if(success)countDone(d,w);
+   else if(!d.deferred.includes(w.id))d.deferred.push(w.id);
+   return;
+  }
   if(rows.some(h=>h.lessonId===d.createdAt&&h.lapse)){
    w.due=now+K.DAY;
    if(!d.deferred.includes(w.id))d.deferred.push(w.id);

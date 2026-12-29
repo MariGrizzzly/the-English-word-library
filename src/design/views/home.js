@@ -40,7 +40,8 @@ function adaptive(right,{fresh,review,remaining,active,tasks}){
 function goalLesson(right,{fresh,review,active,tasks,estimate}){
  counts(right,fresh,review);
  const p=right.querySelector('p');if(p)p.textContent=active?'Осталось '+tasks+' заданий':fresh?'Выбери объём нового урока':review?'До 10 слов на повторение · ~'+estimate+' мин':'На сегодня всё повторено';
- const b=right.querySelector('button');if(b){b.disabled=!active&&!fresh&&!review;b.textContent=active?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён'}
+ const b=right.querySelector('button');if(b){b.disabled=!active&&!fresh&&!review;b.textContent=active?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён';
+ if(!active&&(fresh||review))b.insertAdjacentHTML('afterend','<button class="ghost" onclick="showLessonPicker()">Выбрать количество слов</button>')}
 }
 function goalStats(m,{today,goal,masteredCount}){
  const desk=m.querySelector('.desk-head');
