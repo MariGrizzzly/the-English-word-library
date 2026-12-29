@@ -101,8 +101,16 @@ let currentVolume=0;
 function openTheme(i){currentVolume=i;go('volume')}
 function openSourceIndex(i){go('words');$('filterSource').value=sources()[i];listWords()}
 function renderVolume(m){const t=themes()[currentVolume];if(!t){go('home');return}const st=themeStats(t);m.innerHTML=libraryCatalogView.volume({theme:t,index:currentVolume,words:st.ws,masteredCount:st.masteredCount,progress:st.progress,sources:[...new Set(st.ws.flatMap(w=>w.sources))]})}
+let catalogViewState=null, wordEdit=null;
+function catalogOwner(){return cloudUser?.id||null}
 function renderWords(m){
   m.innerHTML=libraryCatalogView.catalog(themes(),sources());
+  if(catalogViewState?.owner===catalogOwner()){
+   $('search').value=catalogViewState.q;
+   $('filterTheme').value=themes().includes(catalogViewState.t)?catalogViewState.t:'';
+   $('filterSource').value=sources().includes(catalogViewState.s)?catalogViewState.s:'';
+   $('filterStage').value=catalogViewState.stage;
+  }
   listWords();
 }
 function renderTrain(m){
@@ -137,18 +145,53 @@ function renderTrain(m){
     </section>`;
 }
 
-function listWords(){const q=norm($('search')?.value||''),t=$('filterTheme')?.value||'',s=$('filterSource')?.value||'';const ws=state.words.filter(w=>(!t||w.theme===t)&&(!s||w.sources.includes(s))&&norm([w.en,w.ru,w.theme,w.sources.join(' ')].join(' ')).includes(q));$('wordlist').innerHTML=libraryCatalogView.words(ws);}
+function catalogFilterWords(words,{q,t,s,stage}){
+ const query=norm(q);
+ return words.filter(w=>(!t||(w.theme||'General Collection')===t)&&(!s||w.sources.includes(s))&&(!stage||progressStage(w)===stage)&&norm([w.en,w.ru,w.theme,w.sources.join(' ')].join(' ')).includes(query));
+}
+function listWords(){
+ const list=$('wordlist');if(!list)return;
+ const filters={owner:catalogOwner(),q:$('search')?.value||'',t:$('filterTheme')?.value||'',s:$('filterSource')?.value||'',stage:$('filterStage')?.value||''};
+ catalogViewState=filters;
+ list.innerHTML=libraryCatalogView.words(catalogFilterWords(state.words,filters).map(w=>({id:w.id,en:w.en,ru:w.ru,theme:w.theme,stageLabel:progressStages.find(g=>g.key===progressStage(w))?.label,reviewLabel:nextReviewLabel(w)})));
+}
 function editWord(id){
-  const w = state.words.find(x=>x.id===id);
-  const en = prompt('Английское слово', w.en); if(!en?.trim()) return;
-  const ru = prompt('Переводы через точку с запятой', w.ru); if(!ru?.trim()) return;
-  const theme = prompt('Тема / книга', w.theme || ''); if(theme===null) return;
-  const source = prompt('Источники через точку с запятой', w.sources.join('; ')); if(source===null) return;
-  const note = prompt('Короткая заметка', wordOrdinaryNotes(w.notes)); if(note===null) return;
-  const context = prompt('Контекстная подсказка (необязательно; несколько через |)', wordContextHints(w.notes).join(' | ')); if(context===null) return;
-  const ex = prompt('Предложение с пропуском ___', w.example || ''); if(ex===null) return;
-  w.en = en.trim(); w.ru = ru.trim(); w.theme = theme.trim() || 'General Collection'; w.sources = source.split(';').map(x=>x.trim()).filter(Boolean); w.notes = wordNotesWithContext(note,context.split('|')); w.example = ex.trim();
-  save(); render();
+ const w=state.words.find(x=>x.id===id);if(!w)return;
+ closeWordEdit();
+ wordEdit={word:w,owner:catalogOwner(),page,theme:themes()[currentVolume],focus:document.activeElement};
+ $('main').insertAdjacentHTML('beforeend',libraryCatalogView.editor({en:w.en,ru:w.ru,theme:w.theme||'',sources:w.sources.join('; '),note:wordOrdinaryNotes(w.notes),context:wordContextHints(w.notes).join(' | '),example:w.example||''}));
+ const dialog=$('wordEditor');if(!dialog){wordEdit=null;return}
+ dialog.addEventListener('close',()=>{if($('wordEditor')===dialog)closeWordEdit()});
+ dialog.showModal();
+}
+function closeWordEdit(restoreFocus=true){
+ const old=wordEdit;wordEdit=null;
+ const dialog=$('wordEditor');if(dialog)dialog.remove();
+ if(restoreFocus&&old?.focus?.isConnected)old.focus.focus();
+}
+function wordEditValues(values){
+ const en=values.en.trim(),ru=values.ru.trim();if(!en||!ru)return null;
+ return {en,ru,theme:values.theme.trim()||'General Collection',sources:values.sources.split(';').map(x=>x.trim()).filter(Boolean),notes:wordNotesWithContext(values.note,values.context.split('|')),example:values.example.trim()};
+}
+function saveWordEdit(){
+ const old=wordEdit;
+ if(!old||old.owner!==catalogOwner()||old.page!==page){closeWordEdit();return}
+ if(!state.words.includes(old.word)){$('editMessage').textContent='Словарь обновился. Закрой и снова открой карточку, чтобы не перезаписать новые данные.';return}
+ const values=Object.fromEntries(['En','Ru','Theme','Sources','Note','Context','Example'].map(k=>[k.toLowerCase(),$('edit'+k).value]));
+ const changes=wordEditValues(values);
+ if(!changes){$('editMessage').textContent='Укажи английское слово и перевод';return}
+ const previousY=window.scrollY;Object.assign(old.word,changes);save();closeWordEdit(false);
+ if(page==='words'){
+  for(const [id,items,placeholder] of [['filterTheme',themes(),'Все книги / темы'],['filterSource',sources(),'Все источники']]){
+   const field=$(id),value=field.value;field.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>'<option>'+esc(x)+'</option>').join('');field.value=items.includes(value)?value:'';
+  }
+  listWords();
+  const button=$('wordlist').querySelector('[onclick="editWord('+old.word.id+')"]');if(button)button.focus({preventScroll:true});window.scrollTo(0,previousY);
+ }else if(page==='volume'){
+  const y=previousY,index=themes().indexOf(old.theme);
+  if(index<0){go('words');return}
+  currentVolume=index;render();window.scrollTo(0,y);
+ }else render();
 }
 function importWords(){
   const source = $('source').value.trim();
@@ -351,7 +394,20 @@ const baseAnswer=answer;answer=function(ok){if(!session||session.answered)return
 
 
 const trainingPageBefore=renderTrain;
-renderTrain=function(m){if(session){trainingPageBefore(m);return}m.innerHTML=libraryCatalogView.practice(themes(),modes)};
+function practiceRecommendation(profiles,audioAvailable,hasExample){
+ const options=[{key:'meaning',mode:2,action:'Выбор перевода'},{key:'recall',mode:3,action:'Написание слова'},{key:'listening',mode:'listen',action:'Услышь и пойми'},{key:'dictation',mode:7,action:'Диктант'},{key:'context',mode:11,action:'Пропуски в предложениях'}];
+ const ranked=options.filter(o=>audioAvailable||!['listening','dictation'].includes(o.key)).map(o=>({...o,label:libraryKnowledge.labels[o.key],count:profiles.filter(p=>p.active.some(b=>b.key===o.key)&&(o.key!=='context'||hasExample(p.word))).length})).filter(o=>o.count).sort((a,b)=>b.count-a.count);
+ return ranked[0]||null;
+}
+function currentPracticeRecommendation(){
+ return practiceRecommendation(libraryKnowledgeRuntime.profiles(),!!window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'&&!window.libraryAudioPaused?.(),w=>validLessonBlank(w.example,w.en));
+}
+function startRecommendedPractice(){
+ const r=currentPracticeRecommendation();if(!r)return;
+ // The recommendation chooses a mechanic, not a new learning queue. Existing scope stays explicit.
+ if(r.mode==='listen')window.libraryListenStart('meaning');else start(r.mode,$('scope')?.value||'all');
+}
+renderTrain=function(m){if(session){trainingPageBefore(m);return}m.innerHTML=libraryCatalogView.practice(themes(),modes);const rec=currentPracticeRecommendation();if(rec)m.querySelector('.practice-shelf')?.insertAdjacentHTML('beforebegin',libraryCatalogView.recommendation(rec))};
 const beforeFocus=focusAnswer;
 focusAnswer=function(){const a=$('dailyResponse')||$('response');if(!a||a.hidden)return;a.setAttribute('autocorrect','off');a.setAttribute('autocapitalize','off');a.setAttribute('autocomplete','off');a.setAttribute('spellcheck','false');a.setAttribute('enterkeyhint',a.tagName==='TEXTAREA'?'enter':'go');a.setAttribute('inputmode','text');beforeFocus()};
 function dismissKeyboard(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur()}

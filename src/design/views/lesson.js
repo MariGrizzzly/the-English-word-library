@@ -63,7 +63,7 @@ function task({stage,practice,en,ru,example,question,choices,attempts,limit,rema
  }else{
  html='<div class="prompt">'+esc(ru)+'</div>'+(stage==='support'&&practice?.mask?'<p class="prompt-sub">'+esc(practice.mask)+'</p><p>Напиши слово целиком.</p>':stage==='support'?'<p class="prompt-sub">'+en.trim().split(/\s+/).map((word,j)=>'<span style="display:inline-block;margin:0 .28em;white-space:nowrap">'+esc([...word].map((c,i)=>j===0&&i===0||!/[a-z]/i.test(c)?c:'·').join(' '))+'</span>').join(' ')+'</p>':'')+input();
  }
-  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+esc(practice?.caption||dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(attempts+1,limit)+' / '+Math.min(attempts+remaining,limit)+' заданий</small></div><div class="progress"><i style="width:'+100*attempts/Math.max(1,attempts+remaining)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
+  return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Слова · '+esc(practice?.caption||dailyLabels[stage]||'Повторение')+'</small><small>'+Math.min(attempts+1,limit)+' / '+Math.min(attempts+remaining,limit)+' заданий</small></div><div class="progress"><i style="width:'+100*attempts/Math.max(1,attempts+remaining)+'%"></i></div>'+html+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
 function adaptiveFeedback(ok,feedback,en,ru){
@@ -71,7 +71,7 @@ function adaptiveFeedback(ok,feedback,en,ru){
 }
 
 function correction(en,ru,message){
- return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(message)+'</p><div class="prompt">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';
+ return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Слова · Закрепляем написание</small><small>Тренировка без оценки</small></div><p>'+esc(message)+'</p><div class="prompt">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Введи английское слово').replace('Не помню','Пропустить')+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
 // The view owns the positive verdict; callers and AI sometimes include it in the detail.
@@ -95,7 +95,7 @@ function sentenceFeedback({tone,title,term,meaning,note,example,stretch},{review
 
 function audio({recovery,example,en,choices,attempts,remaining}){
 const content=recovery?'<p class="prompt-sub">Кажется, это слово решило ускользнуть из памяти. Давай его вернём!</p><div class="study-card recovery-card context-first-card" id="recoveryCard" tabindex="0" aria-label="Перевернуть карточку" style="cursor:pointer"><div class="card-flip-area"><span class="study-term">'+esc(en)+'</span></div>'+(example?'<div class="context-sentence">'+esc(example)+'</div>':'')+'</div><div id="recoveryActions"></div>':'<p class="prompt-sub">Послушай слово и выбери его перевод.</p><div class="prompt">♫</div><div class="options">'+choices.map(x=>'<button class="alt" onclick="dailyAnswer('+x.ok+')">'+esc(x.text)+'</button>').join('')+'<button class="ghost" onclick="dailyAnswer(false)">Не помню</button></div>';
- return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>'+(recovery?'Вспоминаем значение':'Аудирование')+'</small><small>'+ (attempts+1)+' / '+(attempts+remaining)+'</small></div>'+content+'<div id="feedback" aria-live="polite"></div></article></div>';
+ return '<div class="exercise-shell"><article class="page exercise-page"><div class="exercise-header"><small>Слова · '+(recovery?'Вспоминаем значение':'Аудирование')+'</small><small>'+ (attempts+1)+' / '+(attempts+remaining)+'</small></div>'+content+'<div id="feedback" aria-live="polite"></div></article></div>';
 }
 
 function picker({max,review,reviewMax,recommended,estimated}){

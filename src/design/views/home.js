@@ -39,7 +39,7 @@ function adaptive(right,{fresh,review,remaining,active,tasks}){
 }
 function goalLesson(right,{fresh,review,active,tasks}){
  counts(right,fresh,review);
- const p=right.querySelector('p');if(p)p.textContent=active?'Осталось '+tasks+' заданий':fresh?'Выбери объём нового урока':review?'Выбери объём повторения':'На сегодня всё повторено';
+ const p=right.querySelector('p');if(p)p.textContent=active?'Осталось '+tasks+' заданий':fresh?'Открываем новую главу вместе':review?'Вспомним знакомые слова?':'На сегодня всё повторено';
  const b=right.querySelector('button');if(b){b.disabled=!active&&!fresh&&!review;b.textContent=active?'Продолжить урок →':fresh||review?'Начать урок →':'Урок завершён';}
 }
 function goalStats(m,{today,goal,masteredCount}){
@@ -68,7 +68,7 @@ function removeMilestones(m){m.querySelectorAll('.library-milestone').forEach(x=
 function reviewOnly(m,right,amount){
  const counts=right.querySelector('.lesson-count'),p=right.querySelector('p'),b=right.querySelector('button');
  if(counts)counts.innerHTML='<div><b>'+amount+'</b><small>'+wordForm(amount)+' ждут повторения</small></div>';
- if(p)p.textContent='Сегодня закрепляем уже знакомые слова';
+ if(p)p.textContent='Новые слова пока отдыхают. Самое время освежить знакомые!';
  if(b){b.disabled=false;b.textContent='Начать повторение →';right.querySelectorAll('.ink-link').forEach(x=>x.remove());b.insertAdjacentHTML('afterend','<button class="ghost review-pack-link" onclick="openPacks()">Пополнить библиотеку →</button>')}
  removeMilestones(m);
 }

@@ -66,8 +66,8 @@ function installLibraryReviewScreens(){
   if(activeDaily()){libraryHomeView.reviewResume(right,daily.reviewKind);return}
   const pools=learningPools();
   if(!pools.fresh.length&&pools.review.length){libraryHomeView.reviewOnly(m,right,pools.review.length);return}
-  if(!pools.fresh.length&&!pools.review.length&&ps.length){
-   libraryHomeView.complete(m,right,libraryReviewView.complete());
+  if(!pools.fresh.length&&!pools.review.length){
+   libraryHomeView.complete(m,right,ps.length?libraryReviewView.complete():libraryReviewView.emptyLibrary());
    const uid=cloudUser?.id;window.libraryGrammarLoad?.().then(ok=>{
     if(ok&&page==='home'&&cloudUser?.id===uid&&right.isConnected&&daily?.grammarStage!=='pending'&&window.libraryGrammarPending?.())libraryHomeView.grammarReady(right);
    });
