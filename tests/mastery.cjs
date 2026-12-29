@@ -204,7 +204,7 @@ test('skip reveals target and translation immediately, does not wait for AI, and
    let resolve;c.libraryAI=()=>new Promise(r=>{resolve=r});
    const pending=c.dailyAnswer(false);
    assert.match(f.feedback.innerHTML,/oversleep — проспать/);
-   assert.match(f.feedback.innerHTML,/I usually oversleep on Sunday/);
+   assert.match(f.feedback.innerHTML.replace(/<[^>]*>/g,''),/I usually oversleep on Sunday/);
    assert.equal(c.daily.attempts,0);assert.equal(c.daily.mistakes,0);
    f.next.onclick();f.next.onclick();
    assert.equal(c.daily.attempts,1);assert.equal(c.daily.mistakes,0);assert.equal(f.w.level,3);
@@ -220,8 +220,8 @@ test('even substantial grammar errors count as remembered lexical usage, without
  try{
   c.libraryAI=async()=>structured('form','oversleeping','invalid',true,'Нужна прошедшая форма.');
   f.input.value='i oversleeping again';await c.checkDaily();
-  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю\./);
-  assert.match(f.feedback.innerHTML,/I overslept again/);
+  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю(?!\.)/);
+  assert.match(f.feedback.innerHTML.replace(/<[^>]*>/g,''),/I overslept again/);
   assert.match(f.feedback.innerHTML,/feedback ok/);
   assert.doesNotMatch(f.feedback.innerHTML,/Исправить ответ/);
   assert.equal(c.daily.attempts,1);assert.equal(c.daily.mistakes,0);assert.equal(f.w.level,3);
@@ -236,10 +236,12 @@ test('shadow without an article receives green feedback, a compact correction an
   c.libraryAI=async()=>({correct:false,feedback:JSON.stringify({v:1,target:'correct',form:'shadow',sentence:'minor',appropriate:true,note:'Целевое слово употреблено верно и уместно, но пропущен артикль.',stretch:"That's just the shadow of a tree."}),example:"It's a shadow."});
   await c.checkDaily();
   assert.match(f.feedback.innerHTML,/feedback ok/);
-  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю\./);
+  assert.match(f.feedback.innerHTML,/Вспомнено нужное слово! Засчитываю(?!\.)/);
   assert.match(f.feedback.innerHTML,/Пропущен артикль/);
-  assert.match(f.feedback.innerHTML,/It's a shadow/);
-  assert.match(f.feedback.innerHTML,/вариант чуть сложнее/);
+  assert.match(f.feedback.innerHTML.replace(/<[^>]*>/g,''),/It's a shadow/);
+  assert.match(f.feedback.innerHTML,/Вариант чуть сложнее/);
+  assert.match(f.feedback.innerHTML,/data-word="tree" onclick="lookupFromText\(this\)"/);
+  assert.match(f.feedback.innerHTML,/data-word="shadow"/);
   assert.doesNotMatch(f.feedback.innerHTML,/Целевое слово|Исправить ответ/);
   assert.equal(c.daily.attempts,1);assert.equal(c.daily.mistakes,0);
   assert.equal(rules.evidence(c.state.history).sentence,true);
@@ -279,4 +281,21 @@ test('an ordinary task is preferred over another consecutive free-response task 
  c.daily={version:4,queue:[{id:1,stage:'situation'},{id:2,stage:'compose'},{id:3,stage:'write'}],records:{1:{used:['write'],errors:0,correct:1,written:true}},attempts:0,limit:12,mistakes:0,newIds:[],createdAt:now,done:[],deferred:[]};
  c.finishAdaptive(null,'Пример');
  assert.equal(c.daily.queue[0].stage,'write');assert.equal(c.daily.queue[1].stage,'compose');
+});
+test('a specific grammar explanation precedes the correction, then the stretch example, only when needed',()=>{
+ const practice=vm.runInContext('librarySentencePractice',c),w={en:'oversleep',ru:'проспать'};
+ const note='Вместо oversleeping здесь нужно overslept. Ты уже проснулась и рассказываешь о завершённом событии, поэтому нужен Past Simple.';
+ for(const errors of [true,false]){
+  const value=errors?'I oversleeping again':'I overslept again.';
+  const result=structured(errors?'form':'correct',errors?'oversleeping':'overslept',errors?'invalid':'valid',true,note);
+  result.feedback=JSON.stringify({...JSON.parse(result.feedback),stretch:'I overslept because my alarm failed.'});
+  const v=practice.classify(practice.parse(result,value),w,true);
+  const html=vm.runInContext('libraryLessonView',c).sentenceFeedback(v.display);
+  const text=html.replace(/<[^>]*>/g,'');
+  assert.equal(v.ok,true);
+  assert.doesNotMatch(text,/Нажми на слово|Засчитываю\./);
+  assert.match(text,/Вариант чуть сложнееI overslept because/);
+  if(errors)assert.ok(text.includes('ЗасчитываюНо внимательно следи за грамматикой:'+note+'I overslept again.Вариант чуть сложнее'));
+  else assert.doesNotMatch(text,/грамматикой|Past Simple|Можно сказать так/);
+ }
 });

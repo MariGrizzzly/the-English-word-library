@@ -14,7 +14,12 @@ function showWordAddedToast(en){
  let toast=$('wordAddedToast');if(!toast){toast=document.createElement('div');toast.id='wordAddedToast';toast.className='word-added-toast';toast.setAttribute('role','status');document.body.appendChild(toast)}
  toast.textContent='✓ '+en+' — добавлено в общий словарь';toast.hidden=false;clearTimeout(wordToastTimer);wordToastTimer=setTimeout(()=>{toast.hidden=true},2600)
 }
-function lookupFromText(button){lookupContext(button.dataset.word,button.dataset.sentence)}
+function lookupFromText(button){
+ const example=button.closest('.sentence-example');
+ if(example&&!$('lookupPanel'))$('feedback')?.insertAdjacentHTML('afterend','<div id="lookupPanel" aria-live="polite"></div>');
+ lookupContext(button.dataset.word,example?.textContent||button.dataset.sentence);
+ if(example)$('lookupPanel')?.scrollIntoView?.({block:'nearest'});
+}
 function linkedEnglish(text,sentence=text){
  return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" data-sentence="'+esc(sentence)+'" onclick="lookupFromText(this)">'+esc(part)+'</button>':esc(part)).join('')
 }

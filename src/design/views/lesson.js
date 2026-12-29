@@ -3,7 +3,9 @@ const libraryLessonView=(()=>{
 const dailyLabels={odd:'Найди лишнее слово',contrastPair:'Различаем слова',meaning:'Напиши перевод по-русски',bridge:'Вспомни значение · без оценки',scene:'Какое слово описывает ситуацию?',pairs:'Соедини четыре пары',tiles:'Собери предложение',gapChoice:'Выбери слово для пропуска',intro:'Знакомство',recognize:'Выбери перевод',context:'Значение в контексте',cloze:'Слово в предложении',story:'История с пропуском',dialogue:'Закончи диалог',situation:'Жизненная ситуация',similar:'Похожие слова',reading:'Мини-история',paraphrase:'Перефразируй',translation:'Переведи предложение',compose:'Составь предложение',reversecard:'Вспомни значение',dictation:'На слух',support:'Восстанови слово',write:'Напиши по-английски'};
 
 
-function tokenMarkup(text){return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="lookupContext(this.dataset.word)">'+esc(part)+'</button>':esc(part)).join('')}
+function tokenMarkup(text,contextual=false){
+ const action=contextual?'lookupFromText(this)':'lookupContext(this.dataset.word)';
+ return text.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/g).map((part,i)=>i%2?'<button type="button" class="context-token" data-word="'+esc(part)+'" onclick="'+action+'">'+esc(part)+'</button>':esc(part)).join('')}
 
 
 function context(example,en,showWord){
@@ -84,13 +86,17 @@ function ladderFeedback(ok,feedback,en,ru,typoNeutral){
  return '<div class="feedback '+(typoNeutral?'typo':ok?'ok':'error')+'">'+esc(ok===true?correctFeedback(feedback):feedback||('Правильный ответ: '+en+' — '+ru))+'</div><button class="alt" onclick="showDaily()">Продолжить</button>';
 }
 
-function sentenceFeedback({tone,title,term,meaning,note,example,stretch},{review=false,retry=false}={}){
+function sentenceFeedback({tone,title,term,meaning,note,example,stretch,grammar},{review=false,retry=false}={}){
  const style=tone==='ok'?'ok':tone==='error'?'error':'typo';
  const answer=tone==='ok'?'':'<p class="sentence-solution" data-sentence-text><strong>'+esc(term)+' — '+esc(meaning)+'</strong></p>';
  const detail=note?'<p data-sentence-text>'+esc(note)+'</p>':'';
- const sample=example?'<p class="sentence-example" data-sentence-text>'+esc(example)+'</p>':'';
- const more=stretch?'<p>А вот вариант чуть сложнее:</p><p class="sentence-example" data-sentence-text>'+esc(stretch)+'</p>':'';
- return '<div class="feedback '+style+' sentence-feedback"><strong>'+esc(title)+'</strong>'+answer+detail+sample+more+'</div><div class="page-actions">'+(review?'<button type="button" class="alt" data-sentence-continue>Продолжить</button>'+(retry?'<button type="button" class="ghost" data-sentence-retry>Исправить ответ</button>':''):'<button class="alt" onclick="showDaily()">Продолжить</button>')+'</div>';
+ const sentence=text=>'<p class="sentence-example" lang="en">'+tokenMarkup(text,true)+'</p>';
+ const line=(label,content)=>'<div class="sentence-line"><span>'+label+'</span>'+content+'</div>';
+ const sample=grammar
+  ?line('Но внимательно следи за грамматикой:',detail+(example?sentence(example):''))
+  :detail+(example?line(tone==='ok'?'Можно сказать так':'Пример ответа',sentence(example)):'');
+ const more=stretch?line('Вариант чуть сложнее',sentence(stretch)):'';
+ return '<div class="feedback '+style+' sentence-feedback"><strong>'+esc(title)+'</strong>'+answer+sample+more+'</div><div class="page-actions">'+(review?'<button type="button" class="alt" data-sentence-continue>Продолжить</button>'+(retry?'<button type="button" class="ghost" data-sentence-retry>Исправить ответ</button>':''):'<button class="alt" onclick="showDaily()">Продолжить</button>')+'</div>';
 }
 
 function audio({recovery,example,en,choices,attempts,remaining}){

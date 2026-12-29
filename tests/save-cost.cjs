@@ -77,6 +77,7 @@ test('a second answer during upload is neither overwritten nor marked synced',as
  await pending;
  assert.equal(f.run('uploads[0].data.state.history.length'),1);
  assert.equal(f.run('uploads[0].data.daily.attempts'),1);
+ assert.notEqual(f.run('cloudStatus'),'Сохранено в облаке');
  assert.equal(f.run('syncPending'),true);
  await f.run('flushCloud()');
  assert.equal(f.run('uploads[1].data.state.history.length'),2);
@@ -112,4 +113,144 @@ test('a late save result cannot replace a different account',async()=>{
  assert.equal(f.run('daily'),null);
  assert.equal(f.run('syncPending'),true);
  assert.equal(f.store.has('wl-daily-second'),false);
+});
+
+test('reload after an offline ungraded change keeps the lesson, hint, note, word and selection',async()=>{
+ const f=await setup();
+ f.run(`const account=syncSnapshot();personalRevision='before';
+ daily.attempts++;daily.queue[0].stage='warmup';daily.queue[0].hintLevel=1;
+ state.words[0].notes='changed';state.words.push({id:42,en:'sparrow',ru:'воробей'});
+ state.packPicker={one:{updatedAt:2}};save();persistDaily();
+ render=()=>{};cloud.channel=()=>({on(){return this},subscribe(){return this}});
+ let saved;
+ cloud.from=table=>({
+  select(){return this},eq(){return this},order(){return this},range:async()=>({data:[]}),
+  maybeSingle:async()=>({data:table==='library_state'?{data:account,updated_at:'before'}:null}),
+  update(row){saved=row.data;return this},upsert:async()=>({data:[]}),
+  then(resolve){resolve({data:table==='library_state'?[{user_id:'test',updated_at:'after'}]:[]})}
+ });`);
+ assert.equal(f.store.get('wl-pending-test'),'before');
+ await f.run("loadAccount({id:'test'})");
+ assert.equal(f.run("saved.daily.queue[0].stage"),'warmup');
+ assert.equal(f.run("saved.state.words[0].notes"),'changed');
+ assert.equal(f.run("saved.state.words[1].en"),'sparrow');
+ assert.equal(f.run("saved.state.packPicker.one.updatedAt"),2);
+ assert.equal(f.store.has('wl-pending-test'),false);
+ f.run("daily.queue[0].hintLevel=2;persistDaily();account.daily=saved.daily;personalRevision='before';localStorage.setItem('wl-pending-test','before');cloud.removeChannel=async()=>{}");
+ await f.run("loadAccount({id:'test'})");
+ assert.equal(f.run("saved.daily.queue[0].hintLevel"),2);
+});
+test('full local storage does not stop grading and the answer still reaches the server',async()=>{
+ const f=await setup();
+ f.run(`daily=null;state.words[0].due=0;beginSelectedLesson(0);page='daily';
+ localStorage.setItem=()=>{throw Error('QuotaExceededError')};
+ let sent;cloud.from=()=>({select(){return this},eq(){return this},order(){return this},
+ range:async()=>({data:[]}),upsert:async()=>({data:[]}),maybeSingle:async()=>({data:null}),
+ insert:async row=>{sent=row.data;return {data:[]}}});
+ finishAdaptive(true)`);
+ assert.equal(f.run('syncPending'),true);
+ assert.match(f.run('cloudStatus'),/Не удалось сохранить/);
+ await f.run('flushCloud()');
+ assert.equal(f.run('sent.state.history.length'),1);
+ assert.equal(f.run('sent.daily.attempts'),1);
+ assert.equal(f.run('syncPending'),false);
+});
+test('quiet timer checks only revision, only changed versions trigger full reads',async()=>{
+ const f=await setup();
+ f.run(`render=()=>{};const fields=[],other=syncSnapshot();let revision='a';page='account';
+ readJournal=async(u,s)=>s;
+ cloud.from=()=>({select(cols){fields.push(cols);this.cols=cols;return this},eq(){return this},
+ async maybeSingle(){return {data:{updated_at:revision,data:this.cols==='updated_at'?undefined:JSON.parse(JSON.stringify(other))}}}})`);
+ await f.run('refreshPersonalProgress()');
+ await f.run('pollPersonalProgress()');
+ assert.equal(f.run('fields.join("|")'),'data,updated_at|updated_at');
+ f.run("revision='b';other.daily.attempts=3;other.state.history.push({id:1,at:Date.now(),mode:'guided-write',ok:true})");
+ await f.run('pollPersonalProgress()');
+ assert.equal(f.run('daily.attempts'),3);
+ assert.equal(f.run('state.history.length'),1);
+ await f.run('pollPersonalProgress()');
+ assert.equal(f.run('fields.at(-1)'),'updated_at');
+ assert.equal(f.run('state.history.length'),1);
+});
+test('only warnings stay visible in the header',async()=>{
+ const f=await setup();
+ f.run("const indicator={};paintSyncWarning(indicator,'Сохранено в облаке')");
+ assert.equal(f.run('indicator.hidden'),true);
+ f.run("paintSyncWarning(indicator,'Нет сети · сохранено на устройстве')");
+ assert.equal(f.run('indicator.hidden'),false);
+});
+test('an example word uses its own sentence, adds once and keeps the current lesson',async()=>{
+ const f=await setup();
+ f.run(`$('main').innerHTML='<div id="lookupPanel"></div>';club={id:'mock'};
+ let lookup;libraryAI=async(kind,data)=>{lookup=data;return {en:'sparrow',ru:'воробей'}};
+ flushCloud=async()=>{};showWordAddedToast=()=>{};
+ lookupFromText({dataset:{word:'sparrow'},closest:()=>({textContent:'A sparrow pecks seeds.'})})`);
+ await new Promise(setImmediate);
+ assert.equal(f.run('lookup.sentence'),'A sparrow pecks seeds.');
+ f.run("$('lookupTranslation').value='воробей'");
+ await f.run('addLookupWord()');
+ await f.run('addLookupWord()');
+ assert.equal(f.run("state.words.filter(w=>w.en==='sparrow').length"),1);
+ assert.equal(f.run('daily.attempts'),0);
+ assert.equal(f.run('daily.queue[0].stage'),'write');
+});
+test('phone to laptop and back with a shared cloud snapshot, no duplicate answers',async()=>{
+ const phone=await setup(),laptop=await setup();
+ let row={data:JSON.parse(phone.run('currentSignature()')),updated_at:'initial'},version=0;
+ for(const f of [phone,laptop]){
+  f.ctx.readRemote=()=>JSON.parse(JSON.stringify(row));
+  f.ctx.commitRemote=(next,expected)=>{
+   if(expected!==row.updated_at)return [];
+   row={data:JSON.parse(JSON.stringify(next.data)),updated_at:'v'+(++version)};
+   return [{user_id:'test',updated_at:row.updated_at}];
+  };
+  f.run(`page='home';render=()=>{};
+   cloud.from=table=>({select(){return this},eq(k,v){if(k==='updated_at')this.expected=v;return this},
+    order(){return this},range:async()=>({data:[]}),upsert:async()=>({data:[]}),
+    maybeSingle:async()=>({data:readRemote()}),update(next){this.next=next;return this},
+    then(resolve){resolve({data:commitRemote(this.next,this.expected)})}
+   })`);
+  await f.run('refreshPersonalProgress()');
+ }
+ for(const [sender,receiver] of [[phone,laptop],[laptop,phone]]){
+  await sender.run("daily.attempts++;state.history.push({at:daily.attempts,id:1,mode:'guided-write',ok:true});save();persistDaily();flushCloud()");
+  await receiver.run('pollPersonalProgress()');
+  assert.equal(receiver.run('daily.attempts'),version);
+  assert.equal(receiver.run('state.history.length'),version);
+ }
+ assert.equal(version,2);
+});
+test('snapshot commits level, answer and lesson before the redundant journal, interrupted copy retries',async()=>{
+ const f=await setup();
+ f.run(`let server=null,fail=true;const copies=[];
+ state.words[0].level=4;const event={id:1,at:400,ok:false,mode:'guided-write'};
+ mastery.lapse(state.words[0],event);state.history=[event];daily.attempts=1;
+ cloud.from=table=>({select(){return this},eq(){return this},order(){return this},
+ range:async()=>({data:[]}),maybeSingle:async()=>({data:server}),
+ insert:async row=>{server=row;return {data:[]}},update(row){server=row;return this},
+ then(resolve){resolve({data:[{updated_at:server.updated_at}]})},
+ upsert:async rows=>{if(!server)throw Error('journal before snapshot');if(fail)throw Error('interrupted');copies.push(...rows);return {data:[]}}});
+ save();persistDaily()`);
+ await assert.rejects(f.run('flushCloud()'),/interrupted/);
+ assert.equal(f.run('server.data.state.words[0].level'),2);
+ assert.equal(f.run('server.data.daily.attempts'),1);
+ assert.equal(f.run('server.data.state.history.length'),1);
+ assert.equal(f.run('syncPending'),true);
+ await f.run('fail=false;flushCloud()');
+ assert.equal(f.run('copies.length'),1);
+ assert.equal(f.run('server.data.state.history.length'),1);
+ assert.equal(f.run('syncPending'),false);
+});
+test('recover only a missing latest mastery loss and never replay over a later answer',async()=>{
+ const f=await setup();
+ f.run(`state.words[0].level=4;
+ const loss={id:1,at:400,ok:false,mode:'guided-write',lapse:true,demoted:true};
+ cloud.from=table=>({select(){return this},eq(){return this},order(){return this},
+ range:async()=>({data:table==='library_answer_events'?[{event_key:journalKey(loss),payload:loss}]:[]})})`);
+ const next=await f.run("readJournal('test',syncSnapshot())");
+ assert.equal(next.state.words[0].level,2);
+ assert.equal(next.state.words[0].due,86400400);
+ assert.equal(f.run('state.words[0].level'),4);
+ f.run("state.history=[{id:1,at:500,mode:'guided-write',ok:true}]");
+ assert.equal((await f.run("readJournal('test',syncSnapshot())")).state.words[0].level,4);
 });
