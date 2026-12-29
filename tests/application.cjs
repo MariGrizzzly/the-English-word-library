@@ -102,3 +102,12 @@ test('first review opens the picker, 203 due words can be reduced to 6, resume s
  assert.equal(f.run('daily.queue[0].id'),id);
  assert.equal(f.run('daily.ids.length'),6);
 });
+test('register keeps all commit links inside collapsed daily notes',()=>{
+ const f=fixture();
+ const html=f.run('adminChangeRegister()');
+ const ids=Array.from(f.run('libraryChangeLog.flatMap(x=>[x.sha,...(x.related||[]).map(r=>r.sha)])'));
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual([...html.matchAll(/commit\/([a-f0-9]{40})/g)].map(m=>m[1]).sort(),ids.sort());
+ assert.doesNotMatch(html,/<details open/);
+ assert.equal((html.match(/>Подробнее<\/summary>/g)||[]).length,f.run('Object.keys(libraryChangeNotes).length'));
+});
