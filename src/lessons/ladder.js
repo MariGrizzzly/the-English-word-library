@@ -42,10 +42,7 @@ libraryFlow.base("lessons/ladder:ladder-start",function(){
  }
  page='daily';renderNav();showDaily();warmExerciseBank(daily.ids);return;
  }
- const pools=learningPools();
- const today=localDay(),entry=lessonLedger()[today],hasDailyToday=!!(daily?.createdAt&&localDay(daily.createdAt)===today)||!!(entry?.fresh?.length||entry?.review?.length);
- if(!hasDailyToday){beginSelectedLesson(Math.min(10,pools.fresh.length));return}
- if(pools.fresh.length||pools.review.length)showLessonPicker();else beginSelectedLesson(0);
+ showLessonPicker();
 });
 const ladderOldAdapt=adaptTask;
 adaptTask=function(t,w){
