@@ -143,3 +143,20 @@ test('matching excludes duplicate meanings and does not introduce unseen distrac
  assert.equal(f.run('daily.queue[0].choices.length'),3);
  assert.doesNotMatch(f.main.innerHTML,/wind|rain/);
 });
+
+test('Russian meanings accept optional notes and only listed translations',()=>{
+ const f=fixture();
+ const ru='взволнованный, выбитый из колеи (обычно от события)';
+ const matches=(value,card=ru)=>f.run(`libraryWordPractice.matchesAnswer(${JSON.stringify(value)},${JSON.stringify(card)})`);
+ for(const value of ['взволнованный','выбитый из колеи','взволнованный, выбитый из колеи',ru,'Выбитый из колеи / взволнованный!']){
+  assert.equal(matches(value),true,value);
+ }
+ for(const value of ['','выбитый','обычно от события','взволнованный, спокойный','выбитый из колеи (ошибка)']){
+  assert.equal(matches(value),false,value);
+ }
+ const card='ключ (от двери, от шкафа); родник';
+ assert.ok(matches('ключ',card));
+ assert.ok(matches('ключ (от двери, от шкафа)',card));
+ assert.ok(!matches('от шкафа',card));
+ assert.ok(!matches('ключ','ключ (от двери'));
+});

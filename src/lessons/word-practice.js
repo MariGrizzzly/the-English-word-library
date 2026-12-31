@@ -5,6 +5,29 @@ const libraryWordPractice=(()=>{
   const expected=meanings(ru);
   return !!ruKey(value)&&(ruKey(value)===ruKey(ru)||expected.includes(ruKey(value)));
  }
+ // Keep punctuation inside explanations out of the list of translations.
+ function answerParts(text,omitNotes=false){
+  const parts=[];
+  let part='',depth=0;
+  for(const ch of String(text||'')){
+   if(!depth&&',;/'.includes(ch)){
+    parts.push(ruKey(part));
+    part='';
+    continue;
+   }
+   if(ch==='(')depth++;
+   if(!omitNotes||!depth)part+=ch;
+   if(ch===')'&&depth)depth--;
+  }
+  if(depth&&omitNotes)return [];
+  parts.push(ruKey(part));
+  return parts.filter(Boolean);
+ }
+ function matchesAnswer(value,ru){
+  const answers=answerParts(value);
+  const allowed=new Set([...answerParts(ru),...answerParts(ru,true)]);
+  return answers.length>0&&answers.every(a=>allowed.has(a));
+ }
  function protectedIds(d){
   if(d.reviewVersion!==1)return new Set();
   return new Set(d.queue.slice(1).filter(t=>!t.stage||['write','scene','cloze','meaning','support','dictation'].includes(t.stage)).map(t=>t.id));
@@ -135,5 +158,5 @@ const libraryWordPractice=(()=>{
    $('undoOrder').disabled=!selected.length;
   };
  }
- return {prepare,bind,matches,protectedIds,diagnose};
+ return {prepare,bind,matches,matchesAnswer,protectedIds,diagnose};
 })();
