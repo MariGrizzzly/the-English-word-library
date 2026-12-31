@@ -193,7 +193,7 @@ libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){
  if(['compose','situation'].includes(t.stage))return checkLessonSentence(d,t,w,input);
  const value=input.value.trim();
  if(t.stage==='meaning'||t.stage==='bridge'){
-  const correct=libraryWordPractice.matches(value,w.ru);
+  const correct=libraryWordPractice.matchesAnswer(value,w.ru);
   finishAdaptive(correct,correct?'':'В карточке — '+w.en+' · '+w.ru);
   return;
  }
