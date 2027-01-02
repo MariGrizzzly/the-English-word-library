@@ -51,3 +51,12 @@
 .chapter-details{border-top:1px solid #aa8b504d;margin-top:14px;padding-top:6px}
 .chapter-details summary{min-height:44px;line-height:32px}
 .lesson-verdict [data-librarian-aside]{white-space:pre-line}
+
+.lesson-complete .chapter-recall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 10px;font:inherit;font-size:14px;line-height:1.35;color:#465642;overflow-wrap:anywhere}
+.chapter-recall>div{display:flex;flex-direction:column}
+.chapter-recall strong{margin-top:auto;padding-top:4px;font-size:1.45em;font-variant-numeric:tabular-nums;color:#27543d}
+.chapter-recall>div:nth-child(2) strong{color:#855514}
+.chapter-recall .recall-track{grid-column:1/-1;flex-direction:row;height:8px;overflow:hidden;border-radius:8px}
+.recall-track i{background:#41745b}
+.recall-track i:nth-child(2){background:#d5a34b}
+.recall-track i:last-child{background:#bd6554}

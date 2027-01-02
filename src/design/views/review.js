@@ -85,13 +85,24 @@ function chapterNote(recap){
  const details=list?'<details class="chapter-details"><summary>Подробнее о результате</summary><ul class="chapter-words">'+list+'</ul></details>':'';
  return '<p data-lesson-note>'+esc(fact)+' <span data-librarian-aside>'+esc((opening||'')+aside+(closing||''))+'</span></p><p class="librarian-signature">— Твой библиотекарь</p>'+details;
 }
+function recallSummary(recap){
+ if(!recap)return '';
+ const {first,recovered,retry}=recap.groups;
+ const repeat=recovered.length+retry.length,total=first.length+repeat;
+ if(!total)return '';
+ const metric=(label,n)=>'<div>'+label+'<strong>'+n+' из '+total+'</strong></div>';
+ return '<section class="chapter-recall" aria-label="Результаты повторения">'+
+  metric('Вспомнила самостоятельно',first.length)+metric('Нужно повторить',repeat)+
+  '<div class="recall-track" aria-hidden="true"><i style="flex:'+first.length+'"></i><i style="flex:'+recovered.length+'"></i><i style="flex:'+retry.length+'"></i></div></section>';
+}
 function end({reviewKind,remaining,available,grammar,attempts,count,deferred,recap}){
   const title=reviewKind==='errors'?'Работа над ошибками завершена!':reviewKind==='extra'?'Дополнительная глава завершена!':'Глава завершена!';
   const actions=remaining?'<button onclick="startDaily()">Начать следующую главу →</button>':(available?'<button onclick="go(\'extraReview\')">Освежить память →</button>':'')+'<button '+(available?'class="alt" ':'')+'onclick="openPacks()">Добавить новые слова</button>';
   const stats=[],taskForm=n=>n%100>=11&&n%100<=14?'заданий':n%10===1?'задание':n%10>=2&&n%10<=4?'задания':'заданий';
-  if(attempts)stats.push(attempts+' '+taskForm(attempts)+' со словами', recap?.adaptiveReview?'Завершено слов — '+count+(deferred?' · Ещё потренируем — '+deferred:''):count+' '+form(count)+' закреплено');
+  if(attempts)stats.push(attempts+' '+taskForm(attempts)+' со словами');
+  if(!recap&&count)stats.push('Завершено слов — '+count);
   if(grammar?.attempts)stats.push(grammar.attempts+' '+taskForm(grammar.attempts)+' по грамматике');
-  return '<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict">'+chapterNote(recap)+'</div>'+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+(deferred&&!recap?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
+  return '<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict">'+chapterNote(recap)+'</div>'+recallSummary(recap)+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+(deferred&&!recap?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
 }
 
 function attention(items){
