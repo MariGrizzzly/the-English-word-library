@@ -187,6 +187,7 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
   f.innerHTML=libraryLessonView.practiceFeedback(feedback,ok);
   return;
  }
+ if(ok===null&&t.translationDeferred){f.textContent='Задание отложено без ошибки.';advanceTimer=setTimeout(()=>{if(page==='daily'&&daily===d&&d.locked)showDaily()},300);return}
  if(t.stage==='relearn'||t.stage==='intro'||ok===true&&!feedback){f.innerHTML=['intro','relearn'].includes(t.stage)?'':'<div class="feedback ok">✓ Верно</div>';advanceTimer=setTimeout(()=>{if(page==='daily')showDaily()},['intro','relearn'].includes(t.stage)?30:300)}
  else{f.innerHTML=t.sentenceResult?libraryLessonView.sentenceFeedback(t.sentenceResult):libraryLessonView.ladderFeedback(ok,feedback,w.en,w.ru,t.typoNeutral)}
 });
@@ -197,11 +198,7 @@ libraryFlow.around("lessons/ladder:ladder-check",(ladderOldCheck)=>function(){
  if(!w||d.locked||!input?.value.trim())return;
  if(['compose','situation'].includes(t.stage))return checkLessonSentence(d,t,w,input);
  const value=input.value.trim();
- if(t.stage==='meaning'||t.stage==='bridge'){
-  const correct=libraryWordPractice.matches(value,w.ru);
-  finishAdaptive(correct,correct?'':'В карточке — '+w.en+' · '+w.ru);
-  return;
- }
+ if(russianAnswerStages.has(t.stage))return ladderOldCheck();
  const grade=gradeText(value,w);
  if(t.stage==='correction'){
  if(grade!=='exact'){const f=$('feedback');f.innerHTML='<div class="feedback typo">Введи английское слово: '+esc(w.en)+'. Можно пропустить и продолжить урок.</div>';input.select();input.focus();return}

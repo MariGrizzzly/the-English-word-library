@@ -34,33 +34,22 @@
 .error-book-page .extra-actions button:first-child:not(.ghost){background:#694237;color:#fff4db;border-color:#694237}
 @media(max-width:420px){.review-page{padding:18px 14px!important}.error-book-art{width:62px;flex-basis:62px}.error-book-metrics{gap:9px}.error-skill-row{gap:7px}}
 
-/* The personal note is the main content, not another statistics line. */
-#main .lesson-complete .lesson-verdict{background:#eae5d1;border-left:4px solid #aa8b50;border-radius:3px 8px 8px 3px;padding:clamp(16px,3vw,25px) clamp(17px,3.8vw,30px);margin:clamp(18px,3vw,28px) 0 18px;box-shadow:0 2px 6px #59462e0d}
-#main .lesson-complete [data-lesson-note]{font:400 clamp(19px,2.7vw,25px)/1.52 Georgia,serif;color:#294438;margin:0;overflow-wrap:anywhere;letter-spacing:0}
-#main .lesson-complete .lesson-result-stats{color:#756b59;font-size:13px;line-height:1.55;margin:0 0 18px}
-#main .lesson-complete .extra-actions{margin-top:20px}
-@media(max-width:480px){#main .lesson-complete .lesson-verdict{margin:16px 0 14px;padding:14px 15px}#main .lesson-complete [data-lesson-note]{font-size:19px;line-height:1.5}#main .lesson-complete .lesson-result-stats{font-size:12px}}
-
-.lesson-verdict .chapter-words{list-style:none;padding:0;margin:12px 0 0;text-align:left}
-.chapter-words li{display:grid;gap:3px;padding:9px 0;overflow-wrap:anywhere;border-top:1px solid #aa8b504d}
-.chapter-words strong{font:600 14px/1.4 system-ui,sans-serif;color:#475644}
-.chapter-words span{font:19px/1.35 Georgia,serif;color:#243d31}
 .exercise-page textarea.sentence-answer{display:block;box-sizing:border-box;width:100%;min-height:4.7em;max-height:14em;max-height:min(14em,38svh);font-size:16px;line-height:1.5;resize:none;overflow-y:auto;overflow-wrap:anywhere}
-.chapter-details summary{cursor:pointer;padding:6px 0;color:#475644;font-size:15px}
-.lesson-verdict .librarian-signature{text-align:right;margin:12px 0 0;font:italic 16px/1.45 Georgia,serif;color:#695941}
-.chapter-details{border-top:1px solid #aa8b504d;margin-top:14px;padding-top:6px}
-.chapter-details summary{min-height:44px;line-height:32px}
-.lesson-verdict [data-librarian-aside]{white-space:pre-line}
-
-.lesson-complete .chapter-recall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 10px;font:inherit;font-size:14px;line-height:1.35;color:#465642;overflow-wrap:anywhere}
-.chapter-recall>div{display:flex;flex-direction:column}
-.chapter-recall strong{margin-top:auto;padding-top:4px;font-size:1.45em;font-variant-numeric:tabular-nums;color:#27543d}
-.chapter-recall>div:nth-child(2) strong{color:#855514}
-.chapter-recall .recall-track{grid-column:1/-1;flex-direction:row;height:8px;overflow:hidden;border-radius:8px}
-.recall-track i{background:#41745b}
-.recall-track i:nth-child(2){background:#d5a34b}
-.recall-track i:last-child{background:#bd6554}
-.chapter-levels{margin:16px 0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
-.chapter-levels summary{padding:9px 0;cursor:pointer}
-.chapter-levels details{border-bottom:1px solid #aa956644}
-.chapter-levels span{display:block;padding-bottom:10px}
+#main .lesson-complete .page-title{font-size:clamp(27px,7vw,38px);line-height:1.15;margin:0 0 8px}
+#main .lesson-complete .lesson-result-stats{color:#665e50;font-size:13px;line-height:1.5;margin:0 0 18px}
+#main .lesson-complete .extra-actions{margin-top:20px}
+.chapter-result{color:#264239;text-align:left;font:16px/1.35 system-ui,sans-serif}
+#main .chapter-result h2{font:600 19px/1.4 Georgia,serif;margin:0 0 6px}
+.chapter-result .result-row{margin:0;padding:0;border-bottom:1px solid #aa8b505e}
+.result-row summary{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;list-style:none}
+.result-row summary::-webkit-details-marker{display:none}
+.result-row summary span{flex:1;overflow-wrap:anywhere}
+.result-row summary b{font-variant-numeric:tabular-nums;font-size:19px}
+.result-row summary:after{content:'';border:solid currentColor;border-width:0 1.5px 1.5px 0;width:7px;height:7px;transform:rotate(45deg);margin:0 4px 4px 0}
+.result-row[open] summary:after{transform:rotate(225deg);margin:4px 4px 0 0}
+.result-repeat summary{color:#865413}
+.result-row ul{list-style:none;margin:0;padding:0 0 10px}
+.result-row li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between;padding:5px 0;overflow-wrap:anywhere}
+.result-row li span{font:18px/1.35 Georgia,serif;min-width:0}
+.result-row small{font-size:13px;color:#625b4b}
+#main .lesson-complete .chapter-note{font:italic 16px/1.4 Georgia,serif;color:#435344;margin:15px 0;overflow-wrap:anywhere}

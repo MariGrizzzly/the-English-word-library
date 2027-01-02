@@ -208,8 +208,8 @@ const libraryKnowledgeRuntime=installLibraryKnowledge();
 
  libraryFlow.around("learning/engine:track-submission",(oldCheck)=>function(){
   const t=daily?.queue[0],w=t&&dailyWord(),input=$('dailyResponse');
-  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','scene','cloze','dictation','meaning'].includes(t.stage)){
-   if(t.stage!=='meaning'&&!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
+  if(page==='daily'&&daily?.version===LADDER_VERSION&&!daily.locked&&w&&input?.value.trim()&&!t.hintLevel&&['write','scene','cloze','dictation','meaning','context','reading'].includes(t.stage)){
+   if(!russianAnswerStages.has(t.stage)&&!/^[a-zA-Z0-9\s'’‘ʼ.,!?;:\-]+$/.test(input.value.trim()))return oldCheck.apply(this,arguments);
    submitted.add(t);
   }
   return oldCheck.apply(this,arguments);
