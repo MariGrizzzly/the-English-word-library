@@ -54,7 +54,11 @@ function task({stage,practice,en,ru,example,question,choices,attempts,limit,rema
  }else if(['context','cloze','story','dialogue','reading'].includes(stage)&&example){
  html= (['context','reading'].includes(stage)?'<p class="prompt-sub">Прочитай и напиши перевод выделенного слова</p>':'')+contextHtml+input(['context','reading'].includes(stage)?'Ответ по-русски':'Ответ по-английски');
  }else if(stage==='situation'){
- html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">Что бы ты сказала в этой ситуации? Ответь короткой фразой или предложением по-английски.</p>'+input('Твой ответ по-английски',true);
+ const meaning=String(ru||'').trim();
+ const cue=meaning&&!String(question).includes('«'+meaning+'»')
+  ?'Используй слово или выражение со значением «<strong>'+esc(meaning)+'</strong>». '
+  :'';
+ html='<div class="sentence-prompt">'+esc(question)+'</div><p class="sentence-instruction">'+cue+'Ответь короткой фразой или предложением по-английски.</p>'+input('Твой ответ по-английски',true);
  }else if(stage==='compose'){
  html='<p class="sentence-instruction">Составь своё предложение с этим словом или выражением.</p><div class="prompt sentence-target">'+esc(en)+'</div><p class="prompt-sub">'+esc(ru)+'</p>'+input('Напиши предложение по-английски',true);
  }else if(['paraphrase','translation'].includes(stage)){
