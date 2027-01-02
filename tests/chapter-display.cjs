@@ -27,3 +27,14 @@ test('life situations give the meaning without supplying English',()=>{
  assert.doesNotMatch(task('Друг спрашивает, с чего начать.','<b>цель'),/<b>цель/);
  assert.equal(task('Передай смысл «поставить цель».','поставить цель').split('поставить цель').length,2);
 });
+test('actual level changes are exclusive and stable after later reviews',()=>{
+ const recap=vm.runInNewContext(fs.readFileSync('src/learning/lesson-note.js','utf8')+'\nlibraryChapterRecap');
+ const moves=[[3,4],[4,5],[2,3],[7,7],[4,2],[undefined,4]];
+ const words=moves.map((_,id)=>({id,en:'word'+id,level:7}));
+ const records=moves.map(([levelBefore,levelAfter])=>({levelBefore,levelAfter}));
+ const data=recap({createdAt:100,done:words.map(w=>w.id),records},words,()=>[],{},()=>1,10);
+ assert.deepEqual(JSON.parse(JSON.stringify(data.changes)),{mastered:['word0'],up:['word1','word2'],same:['word3'],down:['word4']});
+ const html=review.end({recap:data});
+ assert.match(html,/Перешли в «Хорошо освоены» · 1/);
+ assert.match(html,/Повысили уровень · 2/);
+});

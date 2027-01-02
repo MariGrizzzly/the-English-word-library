@@ -85,6 +85,14 @@ function chapterNote(recap){
  const details=list?'<details class="chapter-details"><summary>Подробнее о результате</summary><ul class="chapter-words">'+list+'</ul></details>':'';
  return '<p data-lesson-note>'+esc(fact)+' <span data-librarian-aside>'+esc((opening||'')+aside+(closing||''))+'</span></p><p class="librarian-signature">— Твой библиотекарь</p>'+details;
 }
+function levelSummary(changes){
+ if(!changes)return '';
+ const rows=[[changes.mastered,'Перешли в «Хорошо освоены»'],[changes.up,'Повысили уровень'],[changes.same,'Остались на прежнем уровне'],[changes.down,'Снизили уровень']];
+ const list=rows.filter(([words])=>words.length).map(([words,label])=>
+  '<details><summary>'+label+' · '+words.length+'</summary><span lang="en">'+esc(words.join(', '))+'</span></details>'
+ ).join('');
+ return list?'<section class="chapter-levels"><strong>Как изменился уровень слов</strong>'+list+'</section>':'';
+}
 function recallSummary(recap){
  if(!recap)return '';
  const {first,recovered,retry}=recap.groups;
@@ -102,7 +110,7 @@ function end({reviewKind,remaining,available,grammar,attempts,count,deferred,rec
   if(attempts)stats.push(attempts+' '+taskForm(attempts)+' со словами');
   if(!recap&&count)stats.push('Завершено слов — '+count);
   if(grammar?.attempts)stats.push(grammar.attempts+' '+taskForm(grammar.attempts)+' по грамматике');
-  return '<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict">'+chapterNote(recap)+'</div>'+recallSummary(recap)+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+(deferred&&!recap?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
+  return '<div class="eyebrow">THE DAILY EDITION</div><h1 class="page-title">'+title+'</h1><div class="lesson-verdict">'+chapterNote(recap)+'</div>'+recallSummary(recap)+levelSummary(recap?.changes)+(stats.length?'<p class="lesson-result-stats">'+stats.join(' · ')+'</p>':'')+(deferred&&!recap?'<p class="review-caption">Некоторые слова ещё вернутся на повторение</p>':'')+'<div class="extra-actions">'+actions+'</div>';
 }
 
 function attention(items){

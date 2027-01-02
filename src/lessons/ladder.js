@@ -112,7 +112,9 @@ function ladderNext(stage,ok,assisted,initialRating){
 libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok,feedback=''){
  const d=daily,t=d?.queue[0],w=t&&dailyWord();if(d?.version!==LADDER_VERSION)return ladderOldFinish(ok,feedback);
  if(!w||d.locked||page!=='daily')return;
- d.locked=true;d.attempts++;const rec=lessonRecord(w);rec.used.push(t.stage);d.queue.shift();
+ d.locked=true;d.attempts++;const rec=lessonRecord(w);
+ if(!rec.used.length)rec.levelBefore=Number(w.level)||0;
+ rec.used.push(t.stage);d.queue.shift();
  const review=d.reviewVersion===1&&!rec.route&&!d.newIds.includes(w.id);
  if(review&&!rec.review)rec.review=libraryReviewRoute.begin(libraryKnowledgeRuntime.events(w),d.createdAt);
  const practice=d.routeVersion===1&&libraryWordRoute.practice(t.stage);
@@ -167,7 +169,10 @@ libraryFlow.around("lessons/ladder:ladder-finish",(ladderOldFinish)=>function(ok
  }
  if(next&&rec.used.length<(review?libraryReviewRoute.limit:9)&&d.attempts+d.queue.length<d.limit){
  ladderQueue(d,w.id,next);
- }else if(t.stage!=='bridge'&&!d.queue.some(x=>x.id===w.id))ladderComplete(d,w,rec,!!rec.written&&!next);
+ }else if(t.stage!=='bridge'&&!d.queue.some(x=>x.id===w.id)){
+  ladderComplete(d,w,rec,!!rec.written&&!next);
+  rec.levelAfter=Number(w.level)||0;
+ }
  // Do not stack writing-with-AI exercises when an ordinary exercise is ready.
  if(d.reviewVersion===1)libraryReviewOrder.place(d,t);
  else if(d.routeVersion===1)libraryWordRoute.space(d,t);

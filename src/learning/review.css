@@ -60,3 +60,7 @@
 .recall-track i{background:#41745b}
 .recall-track i:nth-child(2){background:#d5a34b}
 .recall-track i:last-child{background:#bd6554}
+.chapter-levels{margin:16px 0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.chapter-levels summary{padding:9px 0;cursor:pointer}
+.chapter-levels details{border-bottom:1px solid #aa956644}
+.chapter-levels span{display:block;padding-bottom:10px}
